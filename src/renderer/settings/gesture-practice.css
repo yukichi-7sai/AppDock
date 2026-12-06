@@ -1,0 +1,58 @@
+.gesture-practice {
+  box-sizing: border-box;
+  min-height: 124px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 16px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: var(--raised);
+  user-select: none;
+}
+.gesture-practice-icon {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.gesture-practice-icon svg {
+  width: 32px;
+  height: 32px;
+}
+.gesture-practice:is([data-phase='ready'], [data-phase='latched'], [data-phase='confirmed']) {
+  border-style: solid;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--raised));
+}
+.gesture-practice:is([data-phase='ready'], [data-phase='latched'], [data-phase='confirmed'])
+  .gesture-practice-icon {
+  color: var(--accent);
+}
+.gesture-practice-result {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.gesture-practice-distance {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gesture-practice-distance progress {
+  flex: 1 1 60px;
+  min-width: 0;
+  height: 6px;
+  accent-color: var(--accent);
+}
+.gesture-practice-measure {
+  font-size: 1.4em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}

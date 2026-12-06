@@ -1,0 +1,161 @@
+.management-display {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.management-grid-viewport {
+  --data-grid-heading-height: var(--list-heading-height);
+  flex: 1;
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  background: var(--panel);
+  border: 0;
+}
+.management-grid-viewport:has(> .data-grid:not([data-stacked])) {
+  scroll-padding-block-start: var(--data-grid-heading-height);
+}
+.management-grid-viewport > .data-grid > tbody > tr:last-child,
+.management-grid-viewport > .data-grid > tbody > tr:last-child > [data-column] {
+  border-block-end-width: 0;
+}
+.management-view .data-grid thead th:last-child .data-grid-resizer {
+  border-inline-end: 0;
+}
+.management-catalog-grid .data-grid-heading {
+  justify-content: flex-start;
+}
+.management-catalog-grid .management-catalog-cell {
+  padding: var(--management-row-padding, 8px) 12px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.management-catalog-grid[data-stacked] tr[data-navigation-item] {
+  padding-block: var(--management-row-padding, 6px);
+  border-block-end: 1px solid var(--border);
+}
+.management-catalog-grid[data-stacked] .management-catalog-cell {
+  padding-block: 3px;
+  border-block-end: 0;
+}
+.management-catalog-grid[data-stacked] td.management-catalog-cell::before {
+  content: attr(data-label) '  ' / '';
+  color: var(--muted);
+  font-size: 0.9em;
+}
+.management-display-strip {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  padding: 3px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.management-toolbar-content {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  inline-size: 100%;
+  gap: 4px;
+}
+.management-toolbar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.management-toolbar-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  box-sizing: border-box;
+  inline-size: 300px;
+  max-inline-size: 100%;
+  gap: 4px;
+}
+.management-toolbar-search > .page-search {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+.management-toolbar-search > .page-search > svg {
+  flex: none;
+}
+.management-toolbar-search input[type='search'] {
+  min-block-size: 26px;
+}
+.management-toolbar-count {
+  box-sizing: border-box;
+  flex: 0 0 min(110px, 42%);
+  min-inline-size: 0;
+  padding-inline: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: end;
+  overflow: clip;
+  text-overflow: ellipsis;
+}
+.management-display-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 24px;
+  min-block-size: 28px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+.management-display-toolbar :is([aria-pressed='true'], [aria-expanded='true']) {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--border);
+}
+.management-display-toolbar button:enabled:hover {
+  border-color: var(--accent);
+}
+.management-display-toolbar button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+@media (forced-colors: active) {
+  .management-display-toolbar :is([aria-pressed='true'], [aria-expanded='true']),
+  .management-display .split-scroll-mode-toggle[aria-pressed='true'] {
+    outline: 1px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+.management-display-toolbar button:focus-visible,
+.management-display .section-scroll-head button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.management-display [data-page-pane='secondary-left'] > .page-pane-body {
+  display: flex;
+  overflow: hidden;
+}
+.management-display[data-compact] {
+  --management-row-padding: 3px;
+}
+.management-display[data-compact] .ad-tree-row {
+  min-height: 26px;
+}
+.management-display[data-compact] .ad-tree-content {
+  padding-block: 3px;
+}
+.management-display[data-compact] .ad-tree-row button {
+  min-height: 24px;
+}

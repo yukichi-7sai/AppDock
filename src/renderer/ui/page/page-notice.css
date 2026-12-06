@@ -1,0 +1,29 @@
+.page-notice-slot {
+  display: inline-flex;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+}
+.page-notice-slot[data-active='false'] > button {
+  visibility: hidden;
+}
+.page-notice-popover {
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: min(420px, calc(100vw - 24px));
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.page-notice-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 8px;
+}

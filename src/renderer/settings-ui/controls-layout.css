@@ -1,0 +1,191 @@
+/* One global navigation rail, with a contextual selector only where needed. */
+.shell {
+  grid-template-columns: var(--ribbon-width, 56px) minmax(0, 1fr);
+}
+.settings-categories > *:not(.sidebar-resizer) {
+  flex-shrink: 0;
+}
+.sidebar {
+  gap: 16px;
+  position: relative;
+  min-width: 0;
+}
+.sidebar-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.sidebar-resizer:hover,
+.sidebar-resizer:focus-visible {
+  background: var(--accent);
+}
+.sidebar h2 {
+  font-size: 16px;
+}
+.sidebar > input {
+  width: 100%;
+  min-width: 0;
+  font-size: 12px;
+}
+.sidebar-extensions button {
+  padding: 12px 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  text-align: left;
+  min-width: 0;
+}
+.sidebar-extensions button > span {
+  flex: 1;
+  font-size: 12px;
+}
+.sidebar-extensions small {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.page-content {
+  padding: 26px 30px;
+}
+summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.settings-page:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.settings-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  padding-bottom: 38px;
+}
+.settings-layout {
+  align-items: start;
+}
+.settings-form {
+  min-width: 0;
+}
+.state {
+  font-size: 11px;
+}
+.text-button,
+.tabs button {
+  font-size: 12px;
+}
+@media (max-width: 1000px) {
+  .page-content {
+    padding: 22px 20px;
+  }
+  .settings-layout .settings-form {
+    padding: 20px 18px;
+  }
+}
+@media (max-width: 760px) {
+  .sidebar-resizer {
+    display: none;
+  }
+  .shell {
+    grid-template-columns: var(--ribbon-width, 56px) minmax(0, 1fr);
+  }
+  .sidebar h2 {
+    display: none;
+  }
+  .sidebar-extensions {
+    margin-top: 6px;
+  }
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Editable SendKey command definitions supplied by an applet. */
+.send-key-list {
+  min-width: 0;
+  width: 100%;
+  display: grid;
+  gap: 10px;
+}
+.send-key-entry {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.send-key-list p {
+  margin: 0;
+}
+/* Common Applet startup settings and structured JSON editors. */
+.object-list-setting {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+.object-list-item {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+}
+.object-list-item legend {
+  padding: 0 8px;
+  font-weight: 600;
+}
+.source-folders {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.source-folder {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.source-folder input {
+  flex: 1;
+  min-width: 0;
+}
+.applet-page-main {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.applet-page-main > .page-content {
+  padding: 0;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+.applet-page-viewport {
+  width: 100%;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
+}
+.applet-page-body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.web-page-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.web-page-toolbar span {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

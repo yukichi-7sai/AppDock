@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "enabled": false,
+  "executionMode": "all",
+  "entries": [
+    {
+      "id": "aa9b7bf5-c093-4821-8c53-c4d44ceff243",
+      "command": "appdock.windows-desktop.rdp-toggle",
+      "enabled": true,
+      "when": {
+        "scope": "global",
+        "appletIds": []
+      }
+    }
+  ]
+}

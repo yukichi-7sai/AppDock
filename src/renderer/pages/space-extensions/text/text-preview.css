@@ -1,0 +1,183 @@
+.space-text-preview {
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  background: var(--panel);
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+.space-text-preview:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.space-code-block {
+  margin: 0;
+  padding: 0.7rem 1rem;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  color: var(--text);
+  font:
+    0.9em/1.55 var(--appdock-monospace-font,) Consolas,
+    'Cascadia Mono',
+    monospace;
+  tab-size: 4;
+  white-space: pre;
+}
+.space-code-block code {
+  font: inherit;
+}
+/* Give Chromium a selection endpoint after the final newline, including on a blank line. */
+.space-code-line:last-child {
+  display: inline-block;
+  min-inline-size: 1px;
+  min-block-size: 1em;
+}
+.space-code-block[data-numbered] .space-code-line::before {
+  content: attr(data-line);
+  display: inline-block;
+  min-width: max(3ch, var(--space-line-number-width));
+  margin-inline-end: 1.3em;
+  color: var(--muted);
+  text-align: end;
+  user-select: none;
+}
+.space-code-line > span {
+  color: var(--shiki-light, inherit);
+  font-weight: var(--shiki-light-font-weight, inherit);
+  font-style: var(--shiki-light-font-style, inherit);
+  text-decoration: var(--shiki-light-text-decoration, none);
+}
+[data-theme='dark'] .space-code-line > span {
+  color: var(--shiki-dark, inherit);
+  font-weight: var(--shiki-dark-font-weight, inherit);
+  font-style: var(--shiki-dark-font-style, inherit);
+  text-decoration: var(--shiki-dark-text-decoration, none);
+}
+.space-markdown-document {
+  box-sizing: border-box;
+  max-width: 78ch;
+  padding: 0.9rem 1.3rem 1.4rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.space-markdown-document > :first-child {
+  margin-block-start: 0;
+}
+.space-markdown-document :is(p, ul, ol, blockquote, pre, table) {
+  margin-block: 0.65em;
+}
+.space-markdown-document :is(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.25;
+  margin-block: 1em 0.4em;
+}
+.space-markdown-document blockquote {
+  margin-inline: 0;
+  padding-inline-start: 0.8em;
+  border-inline-start: 3px solid var(--border);
+}
+.space-markdown-document table {
+  border-collapse: collapse;
+}
+.space-markdown-document :is(th, td) {
+  border: 1px solid var(--border);
+  padding: 0.2em 0.6em;
+}
+.space-markdown-document :is(pre, :not(pre) > code) {
+  background: var(--bg);
+  border-radius: 4px;
+}
+.space-markdown-document :not(pre) > code {
+  padding: 0.05em 0.25em;
+}
+.space-markdown-document pre {
+  width: auto;
+  min-width: 0;
+  overflow-x: auto;
+}
+.space-markdown-document a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.space-code-surface {
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+}
+.space-markdown-document .space-code-horizontal {
+  margin-block: 0.65em;
+  overflow-x: auto;
+  background: var(--bg);
+  border-radius: 4px;
+}
+.space-code-surface > .space-code-block {
+  margin: 0;
+  width: auto;
+  overflow: visible;
+  background: transparent;
+}
+.space-code-surface[data-numbered] > pre {
+  padding-inline-start: calc(1rem + max(3ch, var(--space-line-number-width)) + 1.3em);
+}
+/* The stable native text owns scrolling, selection, accessibility and clipboard content. */
+.space-code-source {
+  position: relative;
+  z-index: 1;
+  color: transparent;
+}
+.space-code-source ::selection {
+  color: HighlightText;
+  background: Highlight;
+}
+.space-code-source i {
+  display: inline-block;
+  width: 1px;
+  height: 1em;
+}
+.space-code-paint {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  user-select: none;
+}
+.space-code-paint .space-code-line {
+  display: block;
+  position: relative;
+  min-height: 1lh;
+}
+.space-code-paint[data-numbered] .space-code-line::before {
+  position: absolute;
+  inset-inline-end: calc(100% + 1.3em);
+  margin: 0;
+}
+
+.space-code-view {
+  scrollbar-gutter: stable;
+}
+.space-code-view .space-code-block {
+  font: var(--code-font);
+  font-variant-ligatures: none;
+  padding-block: var(--code-block-padding);
+  padding-inline-end: var(--code-inline-padding);
+}
+.space-code-view :is(.space-code-block[data-numbered], .space-code-surface[data-numbered] > pre) {
+  padding-inline-start: calc(
+    var(--code-inline-padding) + var(--code-number-gap) + max(2ch, var(--space-line-number-width))
+  );
+}
+.space-code-view .space-code-line {
+  position: relative;
+  unicode-bidi: plaintext;
+}
+.space-code-view .space-code-block[data-numbered] .space-code-line::before {
+  position: absolute;
+  inset-inline-end: calc(100% + var(--code-number-gap));
+  margin: 0;
+}
+.space-code-view .space-code-line > span {
+  font-weight: inherit;
+  font-style: inherit;
+  text-decoration: none;
+}

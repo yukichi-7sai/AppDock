@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "ollama",
+  "kind": "speech",
+  "label": "Ollama",
+  "labelKey": "settings.ttsSettings.preset.ollama",
+  "order": 40,
+  "adapter": {
+    "id": "openai-speech",
+    "schemaVersion": 1,
+    "config": {
+      "defaults": {
+        "speechPath": "audio/speech",
+        "voicesSource": "manual",
+        "voicesPath": "audio/voices",
+        "instructionsMode": "none",
+        "instructionsParameter": "instructions"
+      },
+      "fillEmpty": {
+        "defaultVoice": "default",
+        "manualVoices": [
+          {
+            "id": "default",
+            "name": "default"
+          }
+        ]
+      }
+    }
+  },
+  "$schema": "../schema.json"
+}

@@ -1,0 +1,65 @@
+{
+  "$schema": "../schema.json",
+  "schemaVersion": 2,
+  "id": "comfyui",
+  "kind": "image",
+  "label": "ComfyUI",
+  "order": 20,
+  "urlPlaceholder": "http://127.0.0.1:8188",
+  "adapter": {
+    "id": "comfyui",
+    "schemaVersion": 1,
+    "config": {
+      "defaults": { "authentication": "none" },
+      "runtime": {
+        "workflow": {},
+        "promptInputs": [],
+        "referenceInputs": [],
+        "randomSeedInputs": [],
+        "outputNodes": []
+      },
+      "fields": [
+        {
+          "key": "workflow",
+          "type": "json",
+          "label": "ワークフロー（API形式JSON）",
+          "labelKey": "comfyui.workflow",
+          "description": "ComfyUIの「Export (API)」で書き出したJSONを貼り付けます。モデル・サイズ・枚数などはこのワークフローで指定します。通常の画面保存用JSONは使えません。",
+          "descriptionKey": "comfyui.workflowHint"
+        },
+        {
+          "key": "promptInputs",
+          "type": "json",
+          "label": "本文の入力先",
+          "labelKey": "comfyui.promptInputs",
+          "description": "本文を入れるノードIDと入力名をJSON配列で指定します。例: [{\"node\":\"6\",\"input\":\"text\"}]。複数の入力先を指定できます。",
+          "descriptionKey": "comfyui.promptInputsHint"
+        },
+        {
+          "key": "referenceInputs",
+          "type": "json",
+          "label": "参照画像の入力先",
+          "labelKey": "comfyui.referenceInputs",
+          "description": "参照画像を渡す順に、LoadImage等のノードIDと入力名を指定します。例: [{\"node\":\"10\",\"input\":\"image\"}]。使わない場合は空配列にします。",
+          "descriptionKey": "comfyui.referenceInputsHint"
+        },
+        {
+          "key": "randomSeedInputs",
+          "type": "json",
+          "label": "毎回シードを変える入力先",
+          "labelKey": "comfyui.randomSeedInputs",
+          "description": "毎回新しい乱数を入れる入力先です。例: [{\"node\":\"3\",\"input\":\"seed\"}]。空配列ならワークフローの固定値を使います。",
+          "descriptionKey": "comfyui.randomSeedInputsHint"
+        },
+        {
+          "key": "outputNodes",
+          "type": "string-list",
+          "label": "画像を取得する出力ノード",
+          "labelKey": "comfyui.outputNodes",
+          "description": "SaveImage等の出力ノードIDを1行ずつ指定します。例: 9。指定したノードの全画像を取得します。",
+          "descriptionKey": "comfyui.outputNodesHint"
+        }
+      ]
+    }
+  }
+}

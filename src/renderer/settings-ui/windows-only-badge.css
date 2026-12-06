@@ -1,0 +1,10 @@
+.windows-only-badge .settings-description-trigger svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (forced-colors: none) {
+  .windows-only-badge {
+    color: color-mix(in srgb, var(--accent) 75%, transparent);
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "executionMode": "all",
+  "blockOriginalInput": false,
+  "entries": [
+    {
+      "id": "5e69cf84-d71f-4b29-b63f-8dfe64efd5f8",
+      "command": "at365.watch.settings.visible.toggle",
+      "enabled": true,
+      "when": {
+        "scope": "global",
+        "appletIds": []
+      }
+    },
+    {
+      "id": "0db45c8f-00f3-4be1-998d-3be011e3d8b3",
+      "command": "at365.watch.settings.showDate.toggle",
+      "enabled": true,
+      "when": {
+        "scope": "global",
+        "appletIds": []
+      }
+    },
+    {
+      "id": "6099b0f9-4c67-4c9c-82c2-6a9ca75cfc1b",
+      "command": "at365.frame.settings.slideshowEnabled.toggle",
+      "enabled": true,
+      "when": {
+        "scope": "global",
+        "appletIds": []
+      }
+    }
+  ]
+}

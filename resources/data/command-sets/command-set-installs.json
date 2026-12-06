@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "installed": [
+    {
+      "id": "edge",
+      "title": "Microsoft Edge",
+      "file": "edge.json",
+      "localHash": "6ac8181ac9e9bae5a97a28511cfbbd7ea76fdba36da8e78fc99b117def84617d",
+      "remoteHash": "9e6708013e33d1e02a7890ffe03c84ddd523fe52c811761d6fb41fac8569583c",
+      "date": "2026-11-23T00:47:32+09:00"
+    },
+    {
+      "id": "windows",
+      "title": "Windows標準キー",
+      "file": "catalog-windows.json",
+      "localHash": "9e3918ebb06b7c31f4217ac6fb9fdecfc239a3f565ce07b1ce7bd26b9574d60c",
+      "remoteHash": "2d98b8a319acb96a70ddc9a9ba273b43e891c903a684f5fd9e9fcad36c91878e",
+      "date": "2026-11-23T00:47:32+09:00"
+    }
+  ]
+}

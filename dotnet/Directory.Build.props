@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <_PackageJsonPath>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\package.json'))</_PackageJsonPath>
+    <_PackageJsonText Condition="Exists('$(_PackageJsonPath)')">$([System.IO.File]::ReadAllText('$(_PackageJsonPath)'))</_PackageJsonText>
+    <_HostPackageVersion Condition="'$(_PackageJsonText)' != ''">$([System.Text.RegularExpressions.Regex]::Match('$(_PackageJsonText)', '"version"\s*:\s*"([0-9]+\.[0-9]+\.[0-9]+)"').Groups[1].Value)</_HostPackageVersion>
+    <Version Condition="'$(Version)' == '' and '$(_HostPackageVersion)' != ''">$(_HostPackageVersion)</Version>
+    <Version Condition="'$(Version)' == ''">0.10.0</Version>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+  </PropertyGroup>
+</Project>

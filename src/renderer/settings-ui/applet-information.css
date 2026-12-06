@@ -1,0 +1,122 @@
+.applet-identity-icon {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 16px;
+  background: var(--panel);
+  color: var(--accent);
+}
+.applet-identity-icon :is(svg, img) {
+  width: 100%;
+  height: 100%;
+}
+.applet-information-description {
+  margin: 18px 0 0;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.applet-information-state {
+  font-size: 12px;
+}
+.applet-information-details {
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+.applet-information-metadata {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+.applet-information-metadata dt {
+  color: var(--muted);
+  font-size: 11px;
+}
+.applet-information-metadata dd {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.applet-information-requirements {
+  grid-column: 1 / -1;
+}
+.applet-information-requirements dd {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+.applet-information-repository {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  max-width: 100%;
+  color: var(--accent);
+  text-decoration: none;
+}
+.applet-information-repository > span {
+  min-width: 0;
+}
+.applet-information-repository > svg {
+  flex: none;
+  align-self: center;
+}
+.applet-information-repository:hover > span {
+  text-decoration: underline;
+}
+.applet-information-repository:focus-visible {
+  outline: 2px solid var(--accent-focus);
+  outline-offset: 2px;
+}
+.applet-information-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 24px;
+}
+.applet-information .applet-information-description {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0;
+}
+.applet-information .settings-statistic {
+  grid-column: 2;
+  grid-row: 1;
+}
+@container settings-page (max-width: 660px) {
+  .applet-information-metadata {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .applet-information-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .applet-information .settings-statistic {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+  .applet-information .settings-statistic-link {
+    min-height: 28px;
+  }
+  .applet-information .settings-statistic-link > span {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 3px 7px;
+  }
+  .applet-information .settings-statistic-count {
+    font-size: 16px;
+    margin: 0;
+  }
+  .applet-information .settings-statistic small {
+    margin: 0;
+  }
+}

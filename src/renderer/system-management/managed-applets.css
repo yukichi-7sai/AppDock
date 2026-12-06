@@ -1,0 +1,177 @@
+.managed-applets,
+.applet-workspace,
+.applet-workspace .page-pane-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.applet-workspace .applet-grid {
+  --applet-grid-control-size: 24px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.applet-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-inline-size: 0;
+}
+.applet-name-cell > .command-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+}
+.applet-name-cell > .command-link > svg {
+  flex: none;
+}
+.applet-installed-grid[data-stacked] tbody [data-management-row] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.applet-installed-grid[data-stacked] [data-management-row][aria-selected='true'] {
+  background-color: var(--accent-soft);
+}
+.applet-installed-grid[data-stacked] [data-management-row][aria-selected='true'] > [data-column] {
+  background-color: transparent;
+}
+@media (forced-colors: active) {
+  .applet-installed-grid[data-stacked] [data-management-row][aria-selected='true'] {
+    background-color: Highlight;
+  }
+}
+.applet-installed-grid[data-stacked] [data-management-row] > [data-column-id] {
+  grid-column: 1 / -1;
+}
+.applet-installed-grid[data-stacked] [data-management-row] > [data-column-id='name'] {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+}
+.applet-installed-grid[data-stacked] [data-management-row] > [data-column-id='enabled'] {
+  grid-area: 1 / 2;
+}
+.applet-installed-grid[data-stacked] [data-management-row] > [data-column-id='restart'] {
+  grid-area: 1 / 3;
+}
+.applet-installed-grid[data-stacked]
+  td.management-catalog-cell:is([data-column-id='enabled'], [data-column-id='restart']) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 4px 8px;
+}
+.applet-installed-grid[data-stacked]
+  td.management-catalog-cell:is([data-column-id='enabled'], [data-column-id='restart'])::before {
+  content: none;
+}
+.applet-workspace .management-detail-scroll {
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.applet-workspace h2 {
+  font-size: 1rem;
+}
+.applet-grid .data-grid:not([data-stacked]) .management-catalog-cell {
+  height: calc(var(--applet-grid-control-size) + 1px + 2 * var(--management-row-padding, 8px));
+}
+.applet-catalog-edition {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  max-inline-size: 100%;
+  vertical-align: middle;
+}
+.applet-catalog-edition time {
+  white-space: nowrap;
+}
+.applet-grid .applet-restart {
+  inline-size: var(--applet-grid-control-size);
+  block-size: var(--applet-grid-control-size);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  vertical-align: middle;
+}
+.applet-grid .applet-restart:not(:disabled):hover {
+  color: var(--accent);
+}
+.applet-workspace small,
+.applet-workspace time {
+  display: block;
+  color: var(--muted);
+}
+.applet-detail-layout .split-scroll-container {
+  grid-template-columns: minmax(0, 1fr);
+}
+.applet-detail-layout .split-scroll-body {
+  padding: 0;
+}
+.applet-detail-layout .split-scroll-divider {
+  box-shadow: inset 0 1px var(--border), inset 0 -1px var(--border);
+}
+.applet-detail-overview,
+.applet-timing {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.applet-detail-overview :is(h2, p),
+.applet-timing :is(p, dl, dd) {
+  margin: 0;
+}
+.applet-detail-overview h2 {
+  font-size: 1.125rem;
+}
+.applet-detail-summary,
+.applet-detail-links,
+.applet-detail-version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-inline-size: 0;
+}
+.applet-detail-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.applet-detail-state[data-running='true']::before {
+  content: '';
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--success);
+}
+.applet-detail-links .command-link {
+  min-block-size: 24px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.applet-detail-layout .applet-timing-total {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+.applet-timing dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.applet-timing dd {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.applet-timing summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+.applet-timing details > p {
+  margin-block-start: 4px;
+}

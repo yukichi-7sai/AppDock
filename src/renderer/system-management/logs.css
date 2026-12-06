@@ -1,0 +1,123 @@
+.logs-page .log-grid .log-row > [data-column] {
+  padding: var(--management-row-padding, 6px) 12px;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.logs-page .log-row time {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  line-height: 1.8;
+}
+.logs-page .log-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+  text-transform: uppercase;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 5px;
+  width: fit-content;
+  color: var(--blue);
+}
+.logs-page .log-level.warn {
+  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 16%, var(--panel));
+  border-color: color-mix(in srgb, var(--warning) 65%, var(--border));
+  font-weight: 700;
+}
+.logs-page .log-level.error {
+  color: var(--error);
+  background: color-mix(in srgb, var(--error) 16%, var(--panel));
+  border-color: color-mix(in srgb, var(--error) 65%, var(--border));
+  font-weight: 700;
+}
+.logs-page .log-level svg {
+  flex: none;
+  stroke-width: 2;
+}
+.logs-page .log-source {
+  color: var(--muted);
+}
+.logs-page .log-row :is(p, .log-message) {
+  margin-top: 4px;
+  color: var(--text);
+  font-size: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.logs-page .log-message {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.logs-page,
+.logs-page * {
+  box-sizing: border-box;
+}
+.logs-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  padding: 24px;
+  overflow: hidden;
+}
+.logs-page .log-grid .log-level.debug {
+  color: var(--muted);
+}
+.logs-page .log-kind[data-category='audit'] {
+  color: var(--accent);
+}
+.logs-page .log-row [role='gridcell'] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.logs-page > :not(.log-table) {
+  flex-shrink: 0;
+}
+.logs-page[data-embedded='true'] {
+  padding: 0;
+}
+.logs-page .log-file-heading > button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  padding: 8px 10px;
+}
+.logs-page .log-file-heading > button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.logs-page .log-level {
+  font-size: 11px;
+}
+.logs-page .empty {
+  color: var(--muted);
+  font-size: 10px;
+  padding: 24px;
+  text-align: center;
+}
+.logs-page [role='alert'] {
+  color: var(--error);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .logs-page:not([data-embedded='true']) {
+    padding: 16px;
+  }
+}
+@media (max-height: 340px) {
+  .logs-page {
+    overflow: auto;
+  }
+}

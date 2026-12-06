@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="46" fill="#1b2330"/>
+  <g id="puzzle-pieces">
+    <path fill="#fbf8f0" d="M50 51 L176 31 Q195 28 198 48 L207 98
+      L164 113 A34 34 0 1 0 108 147 L49 169 L34 74 Q31 54 50 51 Z"/>
+    <path fill="#85e5c9" d="M50 175 L120 149 A27.5 27.5 0 1 1 159.5 121
+      L208 104 L221 178 Q224 198 204 202 L78 222 Q58 225 55 205 Z"/>
+  </g>
+</svg>

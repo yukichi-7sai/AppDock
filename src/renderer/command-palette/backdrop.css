@@ -1,0 +1,14 @@
+html:root {
+  background: var(--appdock-overlay-background, transparent);
+  overflow: hidden;
+}
+body::after {
+  content: '';
+  position: fixed;
+  left: var(--card-x);
+  top: var(--card-y);
+  width: var(--card-width);
+  height: var(--card-height);
+  border-radius: 12px;
+  box-shadow: var(--appdock-overlay-shadow, var(--shadow));
+}

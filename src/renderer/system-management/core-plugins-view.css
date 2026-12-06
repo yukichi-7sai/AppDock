@@ -1,0 +1,83 @@
+.core-plugins-view .page-pane-main {
+  flex-direction: column;
+}
+.core-plugin-name-icon {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-inline-end: 6px;
+}
+.core-plugins-grid[data-stacked] [data-management-row] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(50%);
+}
+.core-plugins-grid[data-stacked] [data-management-row] > [data-column-id='name'] {
+  grid-area: 1 / 1;
+  align-content: center;
+  padding-inline-end: 4px;
+}
+.core-plugins-grid[data-stacked] [data-management-row] > [data-column-id='state'] {
+  grid-area: 2 / 1;
+}
+.core-plugins-grid[data-stacked] [data-management-row] > [data-column-id='next'] {
+  grid-area: 1 / 2 / 3;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 4px;
+  padding-block: 0;
+  padding-inline: 0 8px;
+}
+.core-plugins-grid[data-stacked] [data-column-id='next']::before {
+  padding-block: 3px;
+}
+.core-plugins-grid[data-stacked] .core-plugin-next > .toggle {
+  margin-block: 3px;
+}
+.core-plugins-grid[data-stacked] .core-plugin-next {
+  display: contents;
+}
+.core-plugins-grid[data-stacked] .core-plugin-next small {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+.core-plugins-grid[data-stacked] [data-management-row][aria-selected='true'] {
+  background-color: var(--accent-soft);
+}
+.core-plugins-grid[data-stacked] [data-management-row][aria-selected='true'] > [data-column] {
+  background-color: transparent;
+}
+@media (forced-colors: active) {
+  .core-plugins-grid[data-stacked] [data-management-row][aria-selected='true'] {
+    background-color: Highlight;
+  }
+}
+.core-plugin-next {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+.core-plugin-next small,
+.core-plugin-restart-status {
+  color: var(--muted);
+}
+.core-plugin-restart-status:empty {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.core-plugin-next > .toggle[aria-disabled='true'] {
+  cursor: default;
+}
+.core-plugin-detail {
+  padding: 12px 14px;
+}
+.management-display[data-compact] .core-plugin-detail {
+  padding: 8px;
+}
+.core-plugin-detail > p {
+  margin: 0 0 8px;
+  color: var(--muted);
+}

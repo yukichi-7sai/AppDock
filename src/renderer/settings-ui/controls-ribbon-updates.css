@@ -1,0 +1,196 @@
+.ribbon-setting-list,
+.ribbon-setting-entry,
+.ribbon-setting-children {
+  min-width: 0;
+}
+.ribbon-setting-list {
+  --bar-drop-marker-color: var(--accent);
+  display: grid;
+  gap: 2px;
+}
+.ribbon-setting-children {
+  padding-bottom: 12px;
+  margin: 2px 0 2px 13px;
+  border-left: 1px solid var(--border);
+  padding-left: 12px;
+  display: grid;
+  gap: 2px;
+}
+@media (forced-colors: active) {
+  .ribbon-setting-list {
+    --bar-drop-marker-color: Highlight;
+  }
+}
+.ribbon-setting-children:is(
+  [data-bar-drop-position='inside'],
+  :has(> .ribbon-setting-entry > [data-bar-drop-position])
+) {
+  border-left-color: var(--bar-drop-marker-color);
+}
+.ribbon-setting-entry:has(> .ribbon-setting-row[data-bar-drop-position]),
+.ribbon-setting-children[data-bar-drop-position='inside'],
+.settings-section-list[data-bar-drop-position='end'] .ribbon-setting-list {
+  position: relative;
+}
+/* The entry includes the whole group, so its after line follows all of its children. */
+.ribbon-setting-entry:has(> .ribbon-setting-row[data-bar-drop-position])::after,
+.ribbon-setting-children[data-bar-drop-position='inside']::after,
+.settings-section-list[data-bar-drop-position='end'] .ribbon-setting-list::after {
+  content: '';
+  position: absolute;
+  inset-inline: 4px;
+  bottom: 0;
+  z-index: 1;
+  border-top: 2px solid var(--bar-drop-marker-color);
+  pointer-events: none;
+  forced-color-adjust: none;
+}
+.ribbon-setting-entry:has(> .ribbon-setting-row[data-bar-drop-position='before'])::after {
+  top: -1px;
+  bottom: auto;
+}
+.ribbon-setting-children[data-bar-drop-position='inside']::after {
+  inset-inline-start: 16px;
+  bottom: 5px;
+}
+.ribbon-setting-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.ribbon-setting-name,
+.ribbon-setting-summary small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ribbon-setting-name {
+  flex: 1;
+  min-width: 0;
+}
+.ribbon-setting-summary small {
+  max-width: 45%;
+  flex: 0 1 auto;
+}
+.ribbon-row-controls {
+  display: grid;
+  grid-template-columns: 100px repeat(2, 32px);
+  gap: 8px;
+  align-items: center;
+  flex: none;
+  margin-left: auto;
+}
+.ribbon-action-placeholder {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+@container settings-page (max-width: 600px) {
+  .ribbon-setting-row {
+    flex-wrap: wrap;
+  }
+  .ribbon-setting-row .ribbon-setting-summary {
+    flex-basis: calc(100% - 80px);
+  }
+}
+.ribbon-setting-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 8px;
+}
+.ribbon-setting-row .layout-visibility-check {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 32px;
+  height: 32px;
+  cursor: pointer;
+}
+.layout-visibility-check input {
+  margin: 0;
+}
+@media (pointer: coarse) {
+  .ribbon-setting-row .layout-visibility-check {
+    flex-basis: 44px;
+    height: 44px;
+  }
+}
+.ribbon-setting-row small {
+  display: block;
+  color: var(--muted);
+  margin-top: 0;
+}
+.drag-handle {
+  cursor: grab;
+  opacity: 0.6;
+}
+.ribbon-setting-summary[draggable='true'] {
+  cursor: grab;
+}
+.ribbon-setting-row select {
+  width: 100px;
+  flex-shrink: 0;
+}
+.update-settings {
+  margin-top: 24px;
+  display: grid;
+  gap: 14px;
+}
+
+/* Update actions stay visible; infrequent configuration opens on demand. */
+.update-primary {
+  background: var(--accent);
+  color: var(--accent-text);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: 11px 18px;
+  font-weight: 650;
+  flex-shrink: 0;
+}
+.update-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.update-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.update-settings {
+  margin-top: 0;
+}
+.update-actions {
+  flex-wrap: wrap;
+}
+.update-check-control {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.update-check-control time {
+  white-space: nowrap;
+}
+.version-display,
+.version-available {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.version-display {
+  flex-wrap: wrap;
+}
+.version-available {
+  color: var(--accent);
+}
+.update-check-control time {
+  min-width: 175px;
+}

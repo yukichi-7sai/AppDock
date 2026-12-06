@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 1,
+  "corePlugins": {
+    "generation-ai": { "enabled": true },
+    "mcp-integration": { "enabled": true },
+    "space": { "enabled": true },
+    "key-gestures": { "enabled": true },
+    "mouse-gestures": { "enabled": true },
+    "touchpad-gestures": { "enabled": true }
+  },
+  "appletOrder": [],
+  "touchpadGestures": {
+    "indicatorPosition": "cursor-follow",
+    "indicatorStyle": "compact",
+    "indicatorTheme": "appdock",
+    "indicatorHtml": "builtin-pill.html",
+    "indicatorOpacity": 0.9,
+    "indicatorShowNoAction": true,
+    "executionMode": "first",
+    "excludedProcesses": [],
+    "excludeRemoteDesktop": true,
+    "inputs": {
+      "three.tap": false,
+      "three.click": false,
+      "three.up": false,
+      "three.down": false,
+      "three.left": false,
+      "three.right": false,
+      "four.tap": false,
+      "four.click": false,
+      "four.up": false,
+      "four.down": false,
+      "four.left": false,
+      "four.right": false
+    },
+    "recognition": {
+      "moveMm": 5,
+      "preMoveMm": 5,
+      "tapMs": 300,
+      "swipeTiming": "immediate"
+    }
+  },
+  "gestures": {
+    "activateOnStart": true,
+    "excludeRemoteDesktop": true,
+    "excludeExplorerItems": true,
+    "excludedProcesses": [],
+    "distance": 50,
+    "wheelDelayMs": 20,
+    "executionMode": "first",
+    "indicatorPosition": "cursor-follow",
+    "indicatorStyle": "compact",
+    "indicatorTheme": "appdock",
+    "indicatorHtml": "builtin-pill.html",
+    "indicatorOpacity": 0.9,
+    "indicatorShowNoAction": true
+  },
+  "keybindingOptions": {
+    "executionMode": "first",
+    "excludedProcesses": []
+  },
+  "commandTriggerOptions": {
+    "browsers": ["chrome", "msedge", "brave", "vivaldi", "opera", "chromium", "thorium"],
+    "requireChromiumWindowClass": false
+  },
+  "host": {
+    "desktopDisplayOffSeconds": 5,
+    "desktopAutoLockEnabled": false,
+    "desktopAutoLockMinutes": 360,
+    "startAtLogon": false,
+    "runAsAdministrator": false,
+    "trayClickCommand": "appdock.open",
+    "logFileRetentionCount": 30,
+    "debugLogging": false,
+    "auditLogMasking": true,
+    "recordSpeechText": false,
+    "httpErrorLogMasking": true,
+    "ribbonDisplayMode": "expanded",
+    "ribbonExpandOnHover": false,
+    "ribbonExpandedWidth": 200,
+    "ribbonHoverCollapseDelayMs": 200,
+    "ribbonButtonSpacing": "standard",
+    "language": "ja",
+    "zoomFactor": 1,
+    "uiFontFamily": "",
+    "monospaceFontFamily": "",
+    "accentColor": "mint",
+    "customAccentDark": "#217a65",
+    "customAccentLight": "#e1f3ec",
+    "theme": "system",
+    "ribbonTheme": "",
+    "titlebarTheme": "",
+    "statusbarTheme": "",
+    "showHints": true,
+    "overlayBackground": "transparent",
+    "overlayShadow": true,
+    "speechPlaybackEnabled": true,
+    "speechPlaybackVolume": 100,
+    "notificationSoundEnabled": true,
+    "notificationSoundVolume": 100,
+    "notificationSoundMode": "queued",
+    "notificationBannerPosition": "top-center",
+    "notificationBannerShadow": true,
+    "notificationDesktopShadow": true,
+    "titlebarShowName": true,
+    "titlebarShowMark": true,
+    "showStatusBar": true,
+    "closeToTray": true,
+    "startMinimized": false,
+    "startPage": "about",
+    "hardwareAcceleration": true,
+    "graphicsBackend": "auto",
+    "cacheEnabled": true,
+    "cacheRetentionDays": 30,
+    "fileWatchAssistanceEnabled": true,
+    "fileWatchAssistanceIntervalSeconds": 300
+  },
+  "titlebar": {
+    "left": [
+      {
+        "id": "appdock.navigation.back",
+        "kind": "builtin"
+      },
+      {
+        "id": "appdock.navigation.forward",
+        "kind": "builtin"
+      },
+      {
+        "id": "appdock.settings.ribbonExpandOnHover.toggle",
+        "kind": "builtin"
+      }
+    ],
+    "right": [
+      {
+        "id": "appdock.commands.search",
+        "kind": "builtin"
+      },
+      {
+        "id": "appdock.notifications.open",
+        "kind": "builtin"
+      },
+      {
+        "id": "appdock.settings.speechPlaybackEnabled.toggle",
+        "kind": "builtin"
+      }
+    ]
+  },
+  "extensions": {},
+  "updates": {
+    "hostSource": "github:yukichi-7sai/AppDock",
+    "checkHostOnAboutOpen": false,
+    "checkHostOnStartup": false,
+    "checkAppletsOnStartup": false,
+    "startupDelaySeconds": 10,
+    "notifyOnStartup": true,
+    "allowSameVersion": false
+  },
+  "trayMenu": [
+    {
+      "id": "tray.default.open",
+      "type": "command",
+      "command": "appdock.open"
+    }
+  ],
+  "pinnedCommands": [],
+  "ribbon": {
+    "top": [
+      { "id": "ribbon-display-mode", "kind": "builtin" },
+      { "id": "system-management", "kind": "builtin" },
+      { "id": "space", "kind": "builtin" }
+    ],
+    "bottom": [
+      { "id": "theme", "kind": "builtin" },
+      { "id": "settings", "kind": "builtin" }
+    ]
+  }
+}

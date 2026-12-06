@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "openai",
+  "kind": "image",
+  "label": "OpenAI Images API（公式）",
+  "labelKey": "generationPreset.openai-images-official",
+  "order": 0,
+  "adapter": {
+    "id": "openai-images",
+    "schemaVersion": 1,
+    "config": {
+      "models": ["gpt-image-2.6-sunburst", "gpt-image-2.6-flare"],
+      "defaults": {
+        "baseUrl": "https://api.openai.com/v1",
+        "authentication": "bearer",
+        "timeoutSeconds": 1800,
+        "defaults": {
+          "size": "auto",
+          "count": 1,
+          "format": "png",
+          "providerOptions": {
+            "quality": "auto",
+            "moderation": "auto",
+            "background": "auto"
+          }
+        }
+      }
+    }
+  },
+  "$schema": "../schema.json"
+}

@@ -1,0 +1,105 @@
+.binding-editor-panel {
+  min-width: 0;
+}
+.binding-editor-panel > h3 {
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+.binding-condition-scope > .settings-field-label .settings-title-with-hint {
+  display: none;
+}
+.binding-condition-scope > .settings-field-label:not(:has(p)) {
+  display: none;
+}
+.binding-scope-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.binding-scope-picker button {
+  min-height: 44px;
+  padding: 8px 10px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.binding-scope-picker button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.settings-modal .gesture-input-picker .settings-field {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px 0;
+}
+.settings-modal .gesture-input-picker .settings-field-label .settings-title-with-hint {
+  min-height: 0;
+}
+.gesture-input-picker .gesture-family-picker,
+.gesture-input-picker .gesture-choice-grid {
+  margin: 0;
+  gap: 6px;
+}
+.gesture-input-picker .gesture-family-picker button {
+  padding: 8px 4px;
+  gap: 5px;
+}
+.gesture-input-picker .gesture-choice-grid button {
+  min-height: 62px;
+  padding: 8px 4px;
+  gap: 6px;
+}
+.gesture-input-picker .gesture-choice-grid button > span {
+  font-size: 24px;
+}
+.gesture-input-picker .gesture-step-picker button {
+  min-height: 32px;
+  padding: 5px 8px;
+}
+.gesture-direction-sequence {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.gesture-direction-sequence .gesture-choice-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.gesture-input-picker .touchpad-choice-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.binding-input-summary {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  overflow-wrap: anywhere;
+}
+.binding-input-summary small {
+  color: var(--muted);
+}
+.binding-input-summary strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+}
+@container settings-dialog (max-width: 420px) {
+  .gesture-input-picker .touchpad-choice-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .gesture-direction-sequence {
+    gap: 8px;
+  }
+  .gesture-input-picker .gesture-family-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

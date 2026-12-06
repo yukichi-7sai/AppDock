@@ -1,0 +1,195 @@
+/* PC-local integration controls are independent of the shared settings draft. */
+.codex-settings {
+  min-width: 0;
+}
+.codex-network-endpoint input {
+  flex: 1 1 20rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.settings-form .codex-settings h3 {
+  font-size: 16px;
+  color: var(--text);
+}
+.codex-settings > p,
+.codex-settings details > p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.codex-settings details {
+  margin-top: 28px;
+}
+.codex-settings summary {
+  cursor: pointer;
+}
+
+.shell-ribbon-slot {
+  min-height: 0;
+  width: var(--ribbon-display-width, var(--ribbon-width, 56px));
+}
+
+.host-page-slot {
+  width: 100%;
+  min-width: 0;
+  min-height: 140px;
+  outline: none;
+}
+
+/* Common grouped settings dialogs keep actions visible while their content scrolls. */
+.settings-modal[open] {
+  position: fixed;
+  inset-inline: 0;
+  inset-block: var(--dialog-page-top, 0px) var(--dialog-page-bottom, 0px);
+  margin: auto;
+  max-width: calc(100vw - var(--dialog-page-left, 0px) - var(--dialog-page-right, 0px) - 32px);
+  max-height: min(
+    var(--dialog-max-height, 100dvh),
+    calc(100dvh - var(--dialog-page-top, 0px) - var(--dialog-page-bottom, 0px) - 32px)
+  );
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  container: settings-dialog / inline-size;
+}
+.settings-modal > header,
+.settings-modal > footer,
+.settings-modal > .settings-status-area {
+  flex: none;
+}
+.settings-modal[data-dialog-nested]::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.settings-modal[data-dialog-covered]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  /* This stays inside the dialog's native stacking context, below later dialogs. */
+  z-index: 2147483647;
+  pointer-events: none;
+  background: var(--appdock-overlay-background, transparent);
+  backdrop-filter: var(--appdock-overlay-filter, none);
+}
+.settings-group-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: min(640px, calc(100vw - 32px));
+  overflow: hidden;
+  padding: 24px;
+}
+.settings-group-dialog > header,
+.settings-group-dialog > footer {
+  flex: none;
+}
+.settings-group-dialog > header {
+  margin-bottom: 18px;
+}
+.settings-group-dialog > header h2 {
+  margin-top: 0;
+}
+.settings-group-dialog > header p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 8px 0 0;
+  line-height: 1.7;
+}
+.settings-dialog-body {
+  --settings-field-columns: minmax(100px, 0.55fr) minmax(0, 1.45fr);
+  --settings-field-gap: 20px;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px;
+  border: 0;
+  margin: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.settings-dialog-fields {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.settings-group-dialog > footer {
+  margin-top: 18px;
+}
+.settings-dialog-body .settings-field {
+  gap: var(--settings-field-gap);
+  padding: 14px 0;
+}
+.settings-dialog-body .settings-field:is(.settings-field-wide, [data-readonly='true']) {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container settings-dialog (max-width: 520px) {
+  .settings-dialog-body .settings-field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+.settings-dialog-body input:not([type='checkbox']):not([type='radio']) {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.settings-dialog-body select {
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+  justify-self: start;
+  box-sizing: border-box;
+}
+.settings-dialog-body .settings-section {
+  margin-top: 20px;
+}
+.settings-dialog-body .settings-section-card > summary {
+  padding: 14px 16px;
+}
+.settings-dialog-body .settings-section h2 {
+  font-size: 13px;
+}
+.settings-dialog-body .settings-section-content {
+  padding: 0 16px 16px;
+}
+.settings-dialog-body p {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .settings-group-dialog[open] {
+    padding: 18px;
+  }
+  .settings-dialog-body .settings-field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  color: var(--accent-text);
+  filter: none;
+}
+/* Accent actions always switch the surface and foreground together. */
+button:is(.accent-action, .update-primary, .applet-shortcut-add) {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  filter: none;
+}
+button:is(.accent-action, .update-primary, .applet-shortcut-add):hover:enabled {
+  --control-focus-color: var(--accent-text);
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-text);
+  filter: none;
+}
+.toggle[aria-checked='true'] span {
+  background: var(--accent-text);
+}
+
+.settings-field:disabled .settings-field-control {
+  opacity: 0.5;
+}

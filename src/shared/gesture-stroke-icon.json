@@ -1,0 +1,17 @@
+{
+  "size": 28,
+  "strokeWidth": 2,
+  "startRadius": 2.3,
+  "directions": ["right", "down", "left", "up"],
+  "shapes": [
+    { "start": [4.5, 14], "path": "M5 14H24m-6-6 6 6-6 6" },
+    { "start": [4.5, 6], "path": "M5 6h15v17m-5-5 5 5 5-5" },
+    { "start": [5, 7], "path": "M5 7h12a7 7 0 0 1 0 14H5m5-5-5 5 5 5" }
+  ],
+  "turns": [
+    { "shape": 0, "transform": "" },
+    { "shape": 1, "transform": "" },
+    { "shape": 2, "transform": "" },
+    { "shape": 1, "transform": "translate(0 28) scale(1 -1)" }
+  ]
+}

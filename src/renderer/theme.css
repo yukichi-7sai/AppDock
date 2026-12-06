@@ -1,0 +1,10 @@
+:root {
+  font-family: var(--appdock-ui-font,) Inter, 'Segoe UI', 'Yu Gothic UI', Meiryo, sans-serif;
+  font-size: 13px;
+  /* Color tokens and color-scheme are supplied before paint by the shared preload. */
+  background: var(--bg);
+  color: var(--text);
+}
+:root[data-overlay-shadow='off'] {
+  --appdock-overlay-shadow: none;
+}

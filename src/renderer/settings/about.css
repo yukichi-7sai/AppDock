@@ -1,0 +1,52 @@
+.about-overview-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+}
+.about-statistics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(100px, 1fr));
+  flex: none;
+  gap: 10px;
+  margin: 0;
+}
+.about-environment {
+  display: grid;
+  gap: 16px;
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+.about-runtime {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+.about-runtime dt {
+  color: var(--muted);
+  font-size: 11px;
+}
+.about-runtime dd {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+@container settings-page (max-width: 800px) {
+  .about-overview-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 22px;
+  }
+  .about-statistics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container settings-page (max-width: 540px) {
+  .about-runtime {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}

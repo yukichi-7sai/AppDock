@@ -1,0 +1,15 @@
+.settings-field .stack-execution-controls select {
+  field-sizing: content;
+  width: fit-content;
+}
+.stack-execution-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.settings-dialog-body .stack-execution-count input:not([type='checkbox']):not([type='radio']) {
+  width: 6em;
+  min-width: 0;
+}

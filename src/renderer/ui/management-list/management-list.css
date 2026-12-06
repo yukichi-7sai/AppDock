@@ -1,0 +1,60 @@
+.management-order-handle {
+  display: grid;
+  flex: 0 0 22px;
+  inline-size: 22px;
+  block-size: 22px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.management-order-handle:not([aria-disabled='true']):is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.management-order-handle[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.55;
+  touch-action: auto;
+}
+.management-order-handle > svg {
+  rotate: 90deg;
+}
+.management-list-grid[data-reordering],
+.management-list-grid[data-reordering] * {
+  cursor: grabbing;
+}
+.management-list-grid [data-drop-position] {
+  --management-insertion-line: var(--accent);
+}
+.management-list-grid .data-grid:not([data-stacked]) [data-drop-position='before'] > *,
+.management-list-grid .data-grid[data-stacked] [data-drop-position='before'] {
+  box-shadow: inset 0 2px var(--management-insertion-line);
+}
+.management-list-grid .data-grid:not([data-stacked]) [data-drop-position='after'] > *,
+.management-list-grid .data-grid[data-stacked] [data-drop-position='after'] {
+  box-shadow: inset 0 -2px var(--management-insertion-line);
+}
+@media (forced-colors: active) {
+  .management-list-grid .data-grid:not([data-stacked]) [data-drop-position='before'] > *,
+  .management-list-grid .data-grid[data-stacked] [data-drop-position='before'] {
+    border-block-start: 2px solid Highlight;
+  }
+  .management-list-grid .data-grid:not([data-stacked]) [data-drop-position='after'] > *,
+  .management-list-grid .data-grid[data-stacked] [data-drop-position='after'] {
+    border-block-end: 2px solid Highlight;
+  }
+}
+
+.management-draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 8px;
+  padding: 8px 12px;
+}

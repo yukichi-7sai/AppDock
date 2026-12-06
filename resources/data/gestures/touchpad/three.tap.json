@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "executionMode": "first",
+  "entries": [
+    {
+      "id": "4c8aa064-f4a7-4185-8956-d7284b4d2535",
+      "command": "appdock.mouse.click.middle",
+      "enabled": true,
+      "when": {
+        "scope": "global",
+        "appletIds": [],
+        "processes": []
+      }
+    }
+  ]
+}

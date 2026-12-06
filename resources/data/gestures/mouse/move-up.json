@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "executionMode": "first",
+  "entries": [
+    {
+      "id": "6a16c09e-4e38-4bd2-bafa-c86de342af35",
+      "command": "commandset.edge.toggle-fullscreen",
+      "enabled": true,
+      "when": {
+        "scope": "browser",
+        "appletIds": [],
+        "processes": []
+      }
+    },
+    {
+      "id": "a8c9d89d-2a32-49b1-88d7-34e068627321",
+      "command": "appdock.windows-desktop.toggle-maximize",
+      "enabled": true,
+      "when": {
+        "scope": "global",
+        "appletIds": [],
+        "processes": [],
+        "excludeTaskbar": true,
+        "excludeExplorer": false,
+        "excludeDesktop": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+.tts-manual-voices {
+  display: grid;
+  gap: 8px;
+}
+.tts-voice-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.tts-voice-headings {
+  color: var(--muted);
+  font-size: 12px;
+}

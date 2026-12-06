@@ -1,0 +1,163 @@
+.settings-color-picker {
+  container: color-picker / inline-size;
+  --settings-color-invalid: var(--error);
+  display: grid;
+  gap: 14px;
+  width: min(100%, 348px);
+  box-sizing: border-box;
+  margin-top: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--raised) 35%, var(--panel));
+}
+.settings-color-toolbar,
+.settings-color-inputs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.settings-color-toolbar {
+  justify-content: space-between;
+}
+.settings-color-palette-name {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.settings-color-cycle {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.settings-color-cycle:hover:not(:disabled) {
+  background: var(--raised);
+  color: var(--text);
+}
+.settings-color-swatches {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 10px;
+  padding: 3px;
+}
+.settings-color-swatch {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  border-radius: 50%;
+  transition: transform 120ms ease;
+}
+.settings-color-swatch:hover:not(:disabled) {
+  filter: none;
+  transform: translateY(-2px);
+}
+.settings-color-swatch[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--text);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.settings-color-swatch > svg {
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  color: var(--text);
+  background: var(--panel);
+}
+.settings-color-none {
+  flex: none;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
+}
+.settings-color-none[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.settings-color-none-mark {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.settings-color-none-mark::after {
+  content: '';
+  position: absolute;
+  inset: 5px -1px auto;
+  border-top: 1px solid currentColor;
+  transform: rotate(-45deg);
+}
+.settings-color-custom {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel);
+}
+.settings-color-custom.is-invalid {
+  border-color: var(--settings-color-invalid);
+}
+.settings-color-picker .settings-color-custom > input.settings-color-native[type='color'] {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+.settings-color-native::-webkit-color-swatch-wrapper {
+  padding: 2px;
+}
+.settings-color-native::-webkit-color-swatch {
+  border: 1px solid color-mix(in srgb, var(--text) 15%, transparent);
+  border-radius: 4px;
+}
+.settings-color-picker .settings-color-custom > input.settings-color-hex[type='text'] {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--appdock-monospace-font,) Consolas, monospace;
+  font-size: 12px;
+  letter-spacing: 0.4px;
+  outline: none;
+}
+@container color-picker (max-width: 268px) {
+  .settings-color-swatches {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .settings-color-swatch {
+    width: min(100%, 28px);
+    justify-self: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-color-swatch {
+    transition: none;
+  }
+}

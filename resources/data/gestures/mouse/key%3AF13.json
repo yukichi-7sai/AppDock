@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "executionMode": "first",
+  "entries": [
+    {
+      "id": "a151624e-c3c8-4cac-9c3b-a3ead37e59d5",
+      "command": "commandset.windows.explorer",
+      "enabled": true,
+      "when": {
+        "scope": "global",
+        "appletIds": [],
+        "processes": []
+      }
+    }
+  ]
+}

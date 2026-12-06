@@ -1,0 +1,60 @@
+.titlebar-menu-surface {
+  position: fixed;
+  inset: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+}
+.titlebar-menu-panel {
+  --titlebar-menu-width: min(20rem, calc(100% - 8px));
+  position: absolute;
+  top: 0;
+  left: clamp(4px, var(--titlebar-menu-anchor), calc(100% - var(--titlebar-menu-width) - 4px));
+  box-sizing: border-box;
+  width: var(--titlebar-menu-width);
+  max-height: calc(100% - 4px);
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  box-shadow: var(--shadow);
+  background: var(--panel);
+  color: var(--text);
+}
+.titlebar-menu-panel > button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 30px;
+  overflow: hidden;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.titlebar-menu-panel > button[aria-disabled='true'] {
+  color: var(--muted);
+  cursor: default;
+}
+.titlebar-menu-panel > button:hover,
+.titlebar-menu-panel > button:focus-visible {
+  background: var(--raised);
+}
+.titlebar-menu-panel > button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.titlebar-menu-panel > hr {
+  margin: 4px 6px;
+  border: 0;
+  border-top: 1px solid var(--border);
+}

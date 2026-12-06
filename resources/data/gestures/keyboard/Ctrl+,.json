@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "executionMode": "inherit",
+  "entries": [
+    {
+      "id": "legacy.1.0",
+      "command": "appdock.settings.open",
+      "enabled": true,
+      "when": {
+        "scope": "app",
+        "appletIds": []
+      }
+    }
+  ]
+}

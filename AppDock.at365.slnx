@@ -1,0 +1,12 @@
+<Solution>
+  <Project Path="dotnet/AppDock.ElevationHost/AppDock.ElevationHost.csproj" />
+  <Project Path="dotnet/AppDock.ExtensionHost/AppDock.ExtensionHost.csproj" />
+  <Project Path="dotnet/AppDock.FileWatchHost/AppDock.FileWatchHost.csproj" />
+  <Project Path="dotnet/AppDock.InputHost/AppDock.InputHost.csproj" />
+  <Project Path="dotnet/AppDock.ProcessHost/AppDock.ProcessHost.csproj" />
+  <Project Path="dotnet/AppDock.Runtime/AppDock.Runtime.csproj" />
+  <Project Path="dotnet/AppDock.SDK/AppDock.SDK.csproj" />
+  <Project Path="dotnet/AppDock.SpaceHost/AppDock.SpaceHost.csproj" />
+  <Project Path="dotnet/AppDock.Updater/AppDock.Updater.csproj" />
+  <Project Path="dotnet/AppDock.WindowsAdapter/AppDock.WindowsAdapter.csproj" />
+</Solution>

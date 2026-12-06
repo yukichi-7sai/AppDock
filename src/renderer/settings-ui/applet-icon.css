@@ -1,0 +1,5 @@
+.applet-icon-image {
+  display: block;
+  flex: none;
+  object-fit: contain;
+}

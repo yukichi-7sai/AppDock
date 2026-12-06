@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>AppDock.Updater</AssemblyName>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>false</SelfContained>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup><Compile Include="../NativeMessages.cs" Link="NativeMessages.cs" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="../../resources/translations/appdock.json" LogicalName="AppDock.Updater.Messages.json" /></ItemGroup>
+  <ItemGroup><None Include="../../resources/translations/*.json" Link="translations/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" /></ItemGroup>
+</Project>

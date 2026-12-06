@@ -1,0 +1,82 @@
+:root {
+  --settings-error-color: var(--error);
+}
+.settings-status-area {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: none;
+  height: 40px;
+  margin: 8px 0;
+}
+.settings-error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--settings-error-color);
+  background: var(--settings-group-background);
+  box-sizing: border-box;
+}
+.settings-error[data-error='false'] {
+  background: transparent;
+}
+.settings-error[data-message='true'] {
+  --settings-error-color: var(--muted);
+}
+.settings-error-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.settings-error .settings-error-trigger {
+  flex: none;
+  min-height: 28px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--settings-error-color);
+  background: transparent;
+  font-size: 12px;
+}
+.settings-error-trigger:hover,
+.settings-error-trigger:focus-visible {
+  background: color-mix(in srgb, var(--settings-error-color) 10%, transparent);
+}
+.settings-error .settings-error-trigger[data-icon] {
+  order: -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+}
+.settings-error-tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  max-width: min(560px, calc(100dvw - 16px));
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 12px 16px;
+  border: 1px solid var(--settings-error-color);
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

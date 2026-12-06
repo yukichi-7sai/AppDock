@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "executionMode": "inherit",
+  "blockOriginalInput": false,
+  "entries": [
+    {
+      "id": "b99ff990-0826-41e7-8406-32a7540e1003",
+      "command": "appdock.devtools.open",
+      "enabled": true,
+      "when": {
+        "scope": "app",
+        "appletIds": []
+      }
+    }
+  ]
+}

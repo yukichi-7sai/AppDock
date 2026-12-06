@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 2,
+  "id": "mlx-audio",
+  "kind": "speech",
+  "label": "MLX-Audio",
+  "labelKey": "settings.ttsSettings.preset.mlx-audio",
+  "order": 30,
+  "adapter": {
+    "id": "openai-speech",
+    "schemaVersion": 1,
+    "config": {
+      "defaults": {
+        "speechPath": "audio/speech",
+        "voicesSource": "manual",
+        "voicesPath": "audio/voices",
+        "instructionsMode": "json",
+        "instructionsParameter": "instruct"
+      },
+      "fields": [
+        {
+          "key": "ref_audio",
+          "type": "text",
+          "label": "参照音声のパス",
+          "labelKey": "settings.ttsEditor.referenceAudio",
+          "description": "MLX-Audioサーバー上の音声ファイルのパスを入力します。",
+          "descriptionKey": "settings.ttsEditor.referenceAudioDescription"
+        },
+        {
+          "key": "ref_text",
+          "type": "textarea",
+          "label": "参照音声の書き起こし",
+          "labelKey": "settings.ttsEditor.referenceText",
+          "description": "参照音声で話している内容を入力します。",
+          "descriptionKey": "settings.ttsEditor.referenceTextDescription"
+        }
+      ]
+    }
+  },
+  "$schema": "../schema.json"
+}

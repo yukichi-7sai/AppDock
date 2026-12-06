@@ -1,0 +1,582 @@
+import { localizedMetadata } from '../../shared/translation-metadata';
+import { hostText } from '../../shared/i18n';
+import { useHostTranslation } from '../HostTranslation';
+import { PageNavigationLink } from '../settings-ui/PageNavigationLink';
+import { ExternalLink } from '../settings-ui/ExternalLink';
+import { useSettingsFeedback } from '../settings-ui/SettingsStatus';
+import { useState } from 'react';
+import type { SettingsPageAuxiliary } from '../../shared/settings-page';
+import type { FormEditor } from './SettingsForm';
+import type {
+  NotificationPreference,
+  NotificationTypeEntry,
+} from '../../shared/notification-types';
+import {
+  notificationTypeKey,
+  notificationSettingKey,
+  resolveNotificationPolicy,
+} from '../../shared/notification-types';
+import { settingAnchor } from '../settings-ui/setting-anchor';
+import { SettingsMcpScope, SettingsMcpLock } from '../settings-ui/SettingsMcpAccess';
+import { settingsItemId } from '../../shared/settings-catalog';
+import { NotificationTypeDialog } from './NotificationTypeDialog';
+import { SettingsHintIcon } from '../settings-ui/SettingsHintIcon';
+import { SettingsListLayout, ListIcon } from '../settings-ui/SettingsListTable';
+import { SettingsTextarea } from '../settings-ui/SettingsInput';
+import { hostSettingDefinitions } from '../../shared/host-settings';
+import type { NotificationBannerPosition } from '../../shared/notifications';
+import { Toggle } from '../settings-ui/Toggle';
+import {
+  SettingsSection,
+  SettingsField,
+  SettingsContent,
+  SettingsActions,
+} from '../settings-ui/SettingsSections';
+const targetTitles = localizedMetadata(() => ({
+  banner: hostText('settings.notificationSettings.banner'),
+  desktop: hostText('settings.notificationSettings.desktop'),
+  windows: hostText('settings.notificationSettings.windows'),
+}));
+const reasonTitles = localizedMetadata<Record<string, string>>(() => ({
+  'type-definition-changed': hostText('settings.notificationSettings.changed'),
+}));
+const bannerPositionSetting = hostSettingDefinitions.find(
+  (field) => field.key === 'notificationBannerPosition',
+)!;
+export function NotificationSettings({
+  editor,
+  types,
+  auxiliary,
+  generationUnavailable,
+  soundState,
+  invoke,
+  busy,
+  select,
+  onOpenCenter,
+}: {
+  editor: FormEditor;
+  types: NotificationTypeEntry[];
+  generationUnavailable: boolean;
+  auxiliary?: SettingsPageAuxiliary['notificationSpeech'];
+  soundState?: SettingsPageAuxiliary['notificationSound'];
+  invoke(name: string, args?: unknown[]): Promise<unknown>;
+  busy: boolean;
+  select(id: string): void;
+  onOpenCenter(): Promise<unknown>;
+}) {
+  const { t: translate } = useHostTranslation();
+  const settings = editor.value;
+  const speech = settings.notificationPreferences?.speech ?? {};
+  const sound = settings.notificationPreferences?.sound;
+  const connectionId = speech.connectionId ?? auxiliary?.defaultConnectionId;
+  const configured = auxiliary?.connections.find((c) => c.id === connectionId)?.configured;
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const changeSpeech = (key: 'connectionId' | 'instructions', value?: string) => {
+    const next = { ...speech };
+    if (value === undefined) delete next[key];
+    else next[key] = value;
+    editor.edit({
+      ...settings,
+      notificationPreferences: {
+        ...settings.notificationPreferences,
+        overrides: settings.notificationPreferences?.overrides ?? [],
+        speech: next,
+      },
+    });
+  };
+  const run = async (work: string | (() => Promise<unknown>), args?: unknown[]) => {
+    if (pending) return;
+    setPending(true);
+    setError('');
+    try {
+      return await (typeof work === 'string' ? invoke(work, args) : work());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setPending(false);
+    }
+  };
+  const previewActive = auxiliary?.jobs.some((j) =>
+    ['queued', 'generating', 'waitingPlayback', 'playing'].includes(j.state),
+  );
+  const overrides = settings.notificationPreferences?.overrides ?? [];
+  const [editing, setEditing] = useState<{
+    type: NotificationTypeEntry;
+    original: NotificationPreference | null;
+  } | null>(null);
+  const unknown = overrides.filter(
+    (r) => !types.some((t) => notificationTypeKey(t) === notificationTypeKey(r)),
+  );
+  const previewJob = auxiliary?.jobs.at(-1);
+  const previewState =
+    previewJob &&
+    {
+      queued: translate('settings.notificationSettings.queued'),
+      generating: translate('settings.notificationSettings.generating'),
+      waitingPlayback: translate('settings.notificationSettings.waitingPlayback'),
+      playing: translate('settings.notificationSettings.playing'),
+      completed: translate('settings.notificationSettings.completed'),
+      failed: translate('settings.notificationSettings.failed'),
+      canceled: translate('settings.notificationSettings.canceled'),
+    }[previewJob.state];
+  useSettingsFeedback({ busy: pending, error: error || soundState?.error });
+  return (
+    <div className="settings-sections notification-settings">
+      <SettingsSection
+        title={translate('settings.notificationSettings.delivery')}
+        data-testid="notification-delivery"
+        hint={translate('settings.notificationSettings.deliveryHint')}
+        collapsible
+        defaultOpen
+      >
+        <SettingsField
+          title={translate('settings.notificationSettings.center')}
+          description={translate('settings.notificationSettings.centerHint')}
+        >
+          <SettingsActions>
+            <PageNavigationLink
+              kind="page"
+              label={translate('settings.notificationSettings.openCenter')}
+              disabled={busy || pending}
+              onOpen={() => run(onOpenCenter)}
+            />
+          </SettingsActions>
+        </SettingsField>
+        <SettingsSection
+          title={translate('settings.notificationSettings.banner')}
+          description={translate('settings.notificationSettings.bannerSummary', {
+            position: translate(
+              `settings.notificationSettings.position.${settings.host.notificationBannerPosition}`,
+            ),
+            shadow: translate(
+              settings.host.notificationBannerShadow
+                ? 'settings.notificationSettings.shadowEnabled'
+                : 'settings.notificationSettings.shadowDisabled',
+            ),
+          })}
+          data-testid="notification-banner"
+          variant="row"
+          collapsible
+        >
+          <SettingsField
+            title={bannerPositionSetting.title}
+            description={bannerPositionSetting.description}
+            {...settingAnchor('notifications', 'notificationBannerPosition')}
+          >
+            <select
+              aria-label={bannerPositionSetting.title}
+              data-testid="notification-banner-position"
+              disabled={busy}
+              value={settings.host.notificationBannerPosition}
+              onChange={(event) =>
+                editor.edit({
+                  ...settings,
+                  host: {
+                    ...settings.host,
+                    notificationBannerPosition: event.target.value as NotificationBannerPosition,
+                  },
+                })
+              }
+            >
+              {bannerPositionSetting.options?.map((option) => (
+                <option key={String(option.value)} value={String(option.value)}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </SettingsField>
+          <SettingsField
+            title={translate('settings.notificationSettings.bannerShadow')}
+            description={translate('settings.notificationSettings.bannerShadowHint')}
+            {...settingAnchor('notifications', 'notificationBannerShadow')}
+          >
+            <Toggle
+              label={translate('settings.notificationSettings.bannerShadow')}
+              checked={settings.host.notificationBannerShadow}
+              disabled={busy}
+              onChange={(notificationBannerShadow) =>
+                editor.edit({ ...settings, host: { ...settings.host, notificationBannerShadow } })
+              }
+            />
+          </SettingsField>
+        </SettingsSection>
+        <SettingsSection
+          title={translate('settings.notificationSettings.desktop')}
+          description={translate('settings.notificationSettings.desktopSummary', {
+            shadow: translate(
+              settings.host.notificationDesktopShadow
+                ? 'settings.notificationSettings.shadowEnabled'
+                : 'settings.notificationSettings.shadowDisabled',
+            ),
+          })}
+          hint={translate('settings.notificationSettings.desktopHint')}
+          data-testid="notification-desktop"
+          variant="row"
+          collapsible
+        >
+          <SettingsField
+            title={translate('settings.notificationSettings.desktopShadow')}
+            description={translate('settings.notificationSettings.desktopShadowHint')}
+            {...settingAnchor('notifications', 'notificationDesktopShadow')}
+          >
+            <Toggle
+              label={translate('settings.notificationSettings.desktopShadow')}
+              checked={settings.host.notificationDesktopShadow}
+              disabled={busy}
+              onChange={(notificationDesktopShadow) =>
+                editor.edit({ ...settings, host: { ...settings.host, notificationDesktopShadow } })
+              }
+            />
+          </SettingsField>
+        </SettingsSection>
+        <SettingsField
+          title={translate('settings.notificationSettings.windows')}
+          description={translate('settings.notificationSettings.windowsDurationHint')}
+        >
+          <SettingsActions>
+            <ExternalLink
+              href="ms-settings:notifications"
+              disabled={busy || pending}
+              onOpen={() => void run('notificationOpenWindows')}
+            >
+              {translate('settings.notificationSettings.openWindowsSettings')}
+            </ExternalLink>
+          </SettingsActions>
+        </SettingsField>
+        <SettingsSection
+          title={translate('settings.notificationSettings.sound')}
+          description={sound?.name ?? translate('settings.notificationSettings.noSound')}
+          hint={translate('settings.notificationSettings.soundHint')}
+          data-testid="notification-sound"
+          variant="row"
+          collapsible
+        >
+          <SettingsField
+            title={translate('settings.notificationSettings.sound')}
+            {...settingAnchor('notifications', 'sound')}
+            description={
+              soundState?.enabled === false
+                ? translate('settings.notificationSettings.soundDisabled')
+                : soundState?.playback
+                  ? translate(
+                      soundState.playback.state === 'playing'
+                        ? 'settings.notificationSettings.playing'
+                        : 'settings.notificationSettings.waitingPlayback',
+                    )
+                  : undefined
+            }
+          >
+            <SettingsActions>
+              <button
+                disabled={busy || pending}
+                onClick={() => void run('notificationSoundSelect')}
+              >
+                {translate('settings.notificationSettings.selectSound')}
+              </button>
+              <button
+                disabled={
+                  busy ||
+                  pending ||
+                  !sound ||
+                  soundState?.enabled === false ||
+                  !!soundState?.playback
+                }
+                onClick={() => void run('notificationSoundPreview')}
+              >
+                {translate('settings.notificationSettings.preview')}
+              </button>
+              <button
+                disabled={pending || !soundState?.playback}
+                onClick={() => void run('notificationSoundStop')}
+              >
+                {translate('settings.notificationSettings.stopPreview')}
+              </button>
+              <button
+                disabled={busy || pending || !sound}
+                onClick={() => {
+                  void run('notificationSoundStop');
+                  editor.edit({
+                    ...settings,
+                    notificationPreferences: {
+                      ...settings.notificationPreferences,
+                      overrides,
+                      sound: undefined,
+                    },
+                  });
+                }}
+              >
+                {translate('settings.notificationSettings.clearSound')}
+              </button>
+            </SettingsActions>
+          </SettingsField>
+        </SettingsSection>
+        <SettingsSection
+          title={translate('settings.notificationSettings.speech')}
+          data-testid="notification-speech"
+          description={
+            auxiliary?.connections.find((c) => c.id === connectionId)?.name ??
+            translate('settings.notificationSettings.unset')
+          }
+          variant="row"
+          collapsible
+        >
+          <SettingsField
+            title={translate('settings.notificationSettings.ttsSettings')}
+            description={translate('settings.notificationSettings.ttsHint')}
+          >
+            <SettingsActions>
+              <PageNavigationLink
+                kind="setting"
+                label={translate('settings.notificationSettings.openSettings')}
+                onOpen={() => select('tts')}
+              />
+            </SettingsActions>
+          </SettingsField>
+          <SettingsField
+            title={translate('settings.notificationSettings.connection')}
+            storageBadge="device"
+            hint={translate('settings.notificationSettings.connectionHint')}
+            {...settingAnchor('notifications', 'speech.connectionId')}
+          >
+            <select
+              aria-label={translate('settings.notificationSettings.connection')}
+              value={speech.connectionId ?? ''}
+              onChange={(event) => changeSpeech('connectionId', event.target.value || undefined)}
+            >
+              <option value="">
+                {translate('settings.notificationSettings.defaultConnection')}
+              </option>
+              {speech.connectionId &&
+                !auxiliary?.connections.some((c) => c.id === speech.connectionId) && (
+                  <option value={speech.connectionId}>
+                    {translate('settings.ttsServers.missingServer')}
+                  </option>
+                )}
+              {auxiliary?.connections.map((connection) => (
+                <option key={connection.id} value={connection.id}>
+                  {connection.name}
+                </option>
+              ))}
+            </select>
+          </SettingsField>
+          <SettingsField
+            title={translate('settings.notificationSettings.instructions')}
+            hint={translate('settings.notificationSettings.instructionsHint')}
+            {...settingAnchor('notifications', 'speech.instructions')}
+          >
+            <SettingsTextarea
+              aria-label={translate('settings.notificationSettings.instructions')}
+              value={speech.instructions ?? ''}
+              rows={2}
+              placeholder={translate('settings.notificationSettings.instructionsPlaceholder')}
+              onChange={(event) =>
+                changeSpeech(
+                  'instructions',
+                  event.target.value.trim() ? event.target.value : undefined,
+                )
+              }
+            />
+          </SettingsField>
+          <SettingsField
+            title={translate('settings.notificationSettings.preview')}
+            description={
+              !configured
+                ? translate('settings.notificationSettings.previewRequirements')
+                : (previewState ?? translate('settings.notificationSettings.previewHint'))
+            }
+            error={previewJob?.error?.message}
+          >
+            <SettingsActions {...settingAnchor('notifications', 'speech.preview')}>
+              <button
+                className="primary"
+                disabled={generationUnavailable || busy || pending || previewActive || !configured}
+                onClick={() => void run('notificationPreview', [crypto.randomUUID()])}
+              >
+                {translate('settings.notificationSettings.previewAction')}
+              </button>
+              <button
+                disabled={pending || !previewActive}
+                onClick={() => void run('notificationPreviewStop')}
+              >
+                {translate('settings.notificationSettings.stopPreview')}
+              </button>
+            </SettingsActions>
+          </SettingsField>
+        </SettingsSection>
+      </SettingsSection>
+      <SettingsContent>
+        <SettingsListLayout
+          title={translate('settings.notificationSettings.list')}
+          tableClassName="notification-types-table"
+          toolbar={null}
+          frame={{
+            count: (
+              <span role="status">
+                {translate('settings.settingsListTable.unlimitedCount', { count: types.length })}
+              </span>
+            ),
+          }}
+        >
+          <thead>
+            <tr>
+              <th scope="col">{translate('settings.notificationSettings.name')}</th>
+              <th scope="col">{translate('settings.notificationSettings.targets')}</th>
+              <th scope="col">{translate('settings.notificationSettings.durationTitle')}</th>
+              <th scope="col">{translate('settings.notificationSettings.sound')}</th>
+              <th scope="col">{translate('settings.notificationSettings.speech')}</th>
+              <th scope="col" className="settings-list-actions-heading">
+                {translate('settings.notificationSettings.editColumn')}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {types.map((type) => {
+              const policy = resolveNotificationPolicy(type, settings);
+              const row = overrides.find(
+                (item) => notificationTypeKey(item) === notificationTypeKey(type),
+              );
+              const duration =
+                type.lifetimePolicy === 'condition'
+                  ? translate('settings.notificationSettings.untilResolved')
+                  : policy.durationSeconds === null
+                    ? translate('settings.notificationSettings.untilClosed')
+                    : translate('settings.notificationSettings.durationValue', {
+                        durationSeconds: policy.durationSeconds,
+                      });
+              const owner =
+                type.ownerKind === 'applet' && type.ownerId.startsWith('at365.')
+                  ? type.ownerTitle
+                      .replace(/^Applet\./, '')
+                      .replace(/\.at365$/, '')
+                      .trim() || type.ownerTitle
+                  : type.ownerTitle;
+              return (
+                <tr
+                  key={notificationTypeKey(type)}
+                  {...settingAnchor('notifications', notificationSettingKey(type))}
+                >
+                  <td className="settings-list-wrap">
+                    <span className="command-provider-badge" title={type.ownerTitle}>
+                      {owner}
+                    </span>
+                    <div className="settings-list-title">
+                      <strong>{type.title}</strong>
+                      <SettingsHintIcon title={type.title} hint={type.description} />
+                      <SettingsMcpLock
+                        title={type.title}
+                        itemId={settingsItemId('notifications', notificationSettingKey(type))}
+                      />
+                    </div>
+                    {type.ownerKind === 'applet' &&
+                      !['starting', 'running'].includes(type.ownerState) && (
+                        <small>{translate('settings.notificationSettings.appletStopped')}</small>
+                      )}
+                    {policy.reason && <small>{reasonTitles[policy.reason] ?? policy.reason}</small>}
+                  </td>
+                  <td className="settings-list-wrap">
+                    {policy.selectedTargets.length
+                      ? policy.selectedTargets.map((target) => (
+                          <div key={target}>
+                            {targetTitles[target]}
+                            {type.requiredTargets.includes(target) &&
+                              `（${translate('settings.notificationSettings.requiredMark')}）`}
+                          </div>
+                        ))
+                      : translate('settings.notificationSettings.center')}
+                  </td>
+                  <td className="settings-list-wrap">
+                    {duration}
+                    {type.lifetimePolicy !== 'userDuration' && (
+                      <small>{translate('settings.notificationSettings.fixed')}</small>
+                    )}
+                  </td>
+                  <td className="settings-list-wrap">
+                    {row?.sound === true ? 'ON' : 'OFF'}
+                    {row?.sound === true && !sound && (
+                      <small>{translate('settings.notificationSettings.soundUnset')}</small>
+                    )}
+                  </td>
+                  <td className="settings-list-wrap">
+                    {row?.speak === true ? 'ON' : 'OFF'}
+                    {row?.speak === true && !configured && (
+                      <small>
+                        {translate('settings.notificationSettings.speechSettingsRequirements')}
+                      </small>
+                    )}
+                  </td>
+                  <td className="settings-list-actions-cell">
+                    <div className="settings-list-actions">
+                      <button
+                        type="button"
+                        className="settings-list-icon"
+                        disabled={busy}
+                        aria-label={translate('settings.notificationSettings.edit', {
+                          title: type.title,
+                          owner: type.ownerTitle,
+                        })}
+                        onClick={() =>
+                          setEditing({
+                            type: structuredClone(type),
+                            original: row ? structuredClone(row) : null,
+                          })
+                        }
+                      >
+                        <ListIcon kind="pencil" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </SettingsListLayout>
+      </SettingsContent>
+      {editing && (
+        <SettingsMcpScope
+          itemId={settingsItemId('notifications', notificationSettingKey(editing.type))}
+        >
+          <NotificationTypeDialog
+            type={editing.type}
+            original={editing.original}
+            settings={settings}
+            speechConfigured={!!configured}
+            invoke={invoke}
+            onClose={() => setEditing(null)}
+            select={select}
+          />
+        </SettingsMcpScope>
+      )}
+      {!!unknown.length && (
+        <SettingsSection
+          title={translate('settings.notificationSettings.unavailable')}
+          description={translate('settings.notificationSettings.unavailableHint')}
+          aria-label={translate('settings.notificationSettings.unavailableType')}
+          collapsible
+        >
+          {unknown.map((row) => (
+            <SettingsField key={notificationTypeKey(row)} title={row.ownerId + ' / ' + row.typeId}>
+              <SettingsActions>
+                <button
+                  onClick={() =>
+                    editor.edit({
+                      ...settings,
+                      notificationPreferences: {
+                        ...settings.notificationPreferences,
+                        overrides: overrides.filter(
+                          (r) => notificationTypeKey(r) !== notificationTypeKey(row),
+                        ),
+                      },
+                    })
+                  }
+                >
+                  {translate('settings.notificationSettings.deleteType')}
+                </button>
+              </SettingsActions>
+            </SettingsField>
+          ))}
+        </SettingsSection>
+      )}
+    </div>
+  );
+}

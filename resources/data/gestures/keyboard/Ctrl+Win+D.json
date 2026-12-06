@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "enabled": false,
+  "executionMode": "inherit",
+  "entries": [
+    {
+      "id": "144cf54c-9351-403d-8984-c2b4d55ca2ae",
+      "command": "appdock.noop",
+      "enabled": true,
+      "when": {
+        "scope": "global",
+        "appletIds": []
+      }
+    }
+  ]
+}

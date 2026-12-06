@@ -1,0 +1,25 @@
+packages:
+  - '.'
+storeDir: .pnpm_store
+minimumReleaseAge: 10080
+minimumReleaseAgeStrict: true
+minimumReleaseAgeIgnoreMissingTime: false
+minimumReleaseAgeExcludePrune: true
+# Runtime updates use the latest stable Electron without a release-age delay.
+minimumReleaseAgeExclude:
+  - 'electron'
+verifyDepsBeforeRun: error
+allowBuilds:
+  electron: true
+  electron-winstaller: false
+# CVE-2026-111181: replace the retained vulnerable transitive version with the compatible fixed release.
+overrides:
+  'body-parser@2.3.0': '2.4.0'
+  # CVE-2026-140006: use patched builder matchers; retain older API families elsewhere.
+  'app-builder-lib>minimatch': '11.0.9'
+  '@electron/universal>minimatch': '11.0.9'
+  # GHSA-9hmx-4f52-v64x: use the patched archive APIs in the build tools that require tar 7.
+  'app-builder-lib>tar': '8.0.2'
+  'node-gyp>tar': '8.0.2'
+patchedDependencies:
+  node-gyp@12.4.0: patches/node-gyp@12.4.0.patch

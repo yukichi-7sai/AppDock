@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "executionMode": "first",
+  "entries": [
+    {
+      "id": "f46a88a2-2518-44d9-8453-827e60dfe907",
+      "command": "appdock.windows-desktop.minimize",
+      "enabled": true,
+      "when": {
+        "scope": "global",
+        "appletIds": []
+      }
+    }
+  ]
+}

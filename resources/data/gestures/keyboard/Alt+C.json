@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "enabled": false,
+  "executionMode": "inherit",
+  "entries": [
+    {
+      "id": "2e374961-61c0-4355-81e9-a58eef4f0444",
+      "command": "at365.palette.history.open",
+      "enabled": true,
+      "when": {
+        "scope": "global",
+        "appletIds": []
+      }
+    }
+  ]
+}

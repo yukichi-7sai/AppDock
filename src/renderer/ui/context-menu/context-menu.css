@@ -1,0 +1,101 @@
+.ad-context-menu,
+.ad-context-menu * {
+  box-sizing: border-box;
+}
+.ad-context-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 5px;
+  width: max-content;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  box-shadow: var(--shadow);
+}
+.ad-context-menu-title {
+  padding: 7px 9px;
+  color: var(--muted);
+  font-size: 11px;
+  max-width: 300px;
+  overflow-wrap: anywhere;
+}
+.ad-context-menu-group + .ad-context-menu-group {
+  border-block-start: 1px solid var(--border);
+  margin-block-start: 4px;
+  padding-block-start: 4px;
+}
+.ad-context-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.ad-context-menu-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ad-context-menu button[data-truncate='true'] .ad-context-menu-label {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ad-context-menu button[data-truncate='true'] .ad-context-menu-shortcut {
+  flex-shrink: 0;
+}
+.ad-context-menu[data-icons='true'] button {
+  justify-content: start;
+  gap: 8px;
+}
+.ad-context-menu-icon {
+  display: inline-flex;
+  width: 16px;
+  flex: 0 0 16px;
+}
+.ad-context-menu[data-icons='true'] .ad-context-menu-label {
+  flex: 1;
+}
+.ad-context-menu[data-icons='true'] .ad-context-menu-shortcut {
+  margin-left: 16px;
+}
+.ad-context-menu-shortcut {
+  min-width: 0;
+  color: var(--muted);
+  font: inherit;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.ad-context-menu button[data-separator='true'] {
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.ad-context-menu button[data-danger='true'] {
+  color: var(--destructive);
+}
+.ad-context-menu button:is(:hover:not(:disabled), :focus-visible) {
+  background: var(--accent-soft);
+}
+.ad-context-menu button:hover:not(:disabled, :focus-visible) {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.ad-context-menu button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "executionMode": "first",
+  "entries": [
+    {
+      "id": "a147e004-37db-490a-b60d-c52180208fb0",
+      "command": "commandset.windows.snap-left",
+      "enabled": true,
+      "when": {
+        "scope": "global",
+        "appletIds": [],
+        "processes": [],
+        "excludeTaskbar": true,
+        "excludeDesktop": true
+      }
+    }
+  ]
+}

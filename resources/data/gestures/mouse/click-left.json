@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "executionMode": "first",
+  "entries": [
+    {
+      "id": "df2696b6-f907-40f5-ba2c-be9886f0dde5",
+      "command": "commandset.edge.close-tab",
+      "enabled": true,
+      "when": {
+        "scope": "browser",
+        "appletIds": [],
+        "processes": []
+      }
+    },
+    {
+      "id": "b34c0f33-fcf2-42fb-9320-803a78e5ef39",
+      "command": "appdock.tab.close",
+      "enabled": true,
+      "when": {
+        "scope": "global",
+        "appletIds": [],
+        "processes": [],
+        "excludeTaskbar": true,
+        "excludeDesktop": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+.ribbon-group-backdrop {
+  position: fixed;
+  inset: 0;
+  background: transparent;
+}
+.ribbon-flyout {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  padding: 6px 0 6px 6px;
+}
+.ribbon-flyout[data-keyboard-focus='false'] :focus-visible,
+.ribbon-flyout[data-keyboard-focus='false']:focus {
+  outline: none;
+}
+.ribbon-flyout-list {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  gap: var(--ribbon-group-gap);
+  scrollbar-gutter: stable;
+}
+.ribbon-flyout[data-direction='up'] .ribbon-children::before {
+  top: auto;
+  bottom: calc(0px - var(--ribbon-group-gap));
+}

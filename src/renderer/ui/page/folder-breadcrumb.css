@@ -1,0 +1,41 @@
+.folder-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.folder-breadcrumb > span {
+  display: inline-flex;
+  align-items: center;
+}
+.folder-breadcrumb button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  padding: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.folder-breadcrumb-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.folder-breadcrumb button > svg {
+  flex: none;
+}
+.folder-breadcrumb button:hover {
+  color: var(--accent);
+  background: var(--raised);
+}

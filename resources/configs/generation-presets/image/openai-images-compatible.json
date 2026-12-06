@@ -1,0 +1,32 @@
+{
+  "$schema": "../schema.json",
+  "schemaVersion": 2,
+  "id": "openai-images-compatible",
+  "kind": "image",
+  "label": "OpenAI Images API 互換サーバー",
+  "labelKey": "generationPreset.openai-images-compatible",
+  "order": 10,
+  "urlPlaceholder": "http://server:8000/v1",
+  "adapter": {
+    "id": "openai-images",
+    "schemaVersion": 1,
+    "config": {
+      "defaults": {
+        "baseUrl": "",
+        "authentication": "none",
+        "defaultModel": "",
+        "defaults": { "count": 1, "format": "png" }
+      },
+      "runtime": {
+        "imageEditing": false,
+        "omitParameters": [
+          "quality",
+          "background",
+          "output_format",
+          "output_compression",
+          "moderation"
+        ]
+      }
+    }
+  }
+}

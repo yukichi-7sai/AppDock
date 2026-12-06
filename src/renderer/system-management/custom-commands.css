@@ -1,0 +1,208 @@
+.settings-surface.custom-commands,
+.custom-management {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.custom-management .page-pane-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.custom-management-detail {
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.custom-management-detail h2 {
+  font-size: 1rem;
+  margin: 0 0 0.6rem;
+}
+.custom-management-detail dl > div {
+  display: grid;
+  grid-template-columns: minmax(5em, 35%) 1fr;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+}
+.custom-management-detail dd {
+  margin: 0;
+}
+.custom-management-editor-pane .page-pane-body {
+  overflow: hidden;
+  min-width: 0;
+}
+.custom-editor-surface,
+.settings-inline-editor {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.custom-command-inline .settings-dialog-fields {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.custom-command-editor {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  container-type: inline-size;
+}
+.custom-command-editor > [role='tabpanel'] {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  padding: 12px;
+}
+.custom-command-editor > [hidden] {
+  display: none;
+}
+.custom-command-inline input:not([type='checkbox']),
+.custom-command-inline textarea,
+.custom-command-inline select {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.custom-management-grid table[data-stacked] td.custom-grid-cell::before {
+  content: attr(data-label);
+  font-size: 0.85em;
+  color: var(--muted);
+  margin-inline-end: 0.5em;
+}
+
+.custom-command-section-switch {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  gap: 4px;
+  padding-inline: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.custom-command-section-switch button {
+  min-height: 34px;
+  padding: 4px 10px;
+  color: var(--muted);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+}
+.custom-command-section-switch button[aria-selected='true'] {
+  color: var(--accent);
+  border-bottom-color: currentColor;
+}
+.custom-command-inline .settings-field {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 0;
+  margin-bottom: 10px;
+  border: 0;
+}
+.custom-command-inline .settings-field-label > .settings-title-with-hint {
+  min-height: 0;
+}
+.custom-command-inline .settings-field-control {
+  min-width: 0;
+}
+.custom-command-inline .settings-field-control > select,
+.custom-command-inline .custom-command-select > select {
+  width: 100%;
+  min-width: 0;
+}
+.custom-command-select {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.custom-command-select > select {
+  flex: 1;
+}
+.custom-command-inline .settings-choice {
+  margin: 8px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  min-height: 28px;
+  align-items: start;
+}
+.custom-command-inline .settings-choice strong {
+  font-size: 12px;
+  font-weight: 400;
+}
+.custom-command-inline textarea {
+  resize: vertical;
+  max-height: 340px;
+}
+.custom-command-editor > [role='tabpanel']:has(.custom-command-document) {
+  display: flex;
+  flex-direction: column;
+}
+.custom-command-inline .custom-command-document {
+  flex: 1 0 9rem;
+  width: 100%;
+  max-height: none;
+  resize: none;
+  font-family: var(--appdock-monospace-font,) var(--font-mono, Consolas, monospace);
+  tab-size: 2;
+}
+.custom-command-schema > summary {
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12px;
+}
+.custom-command-schema {
+  margin-top: 12px;
+}
+.custom-command-inline pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: none;
+  overflow: visible;
+}
+.custom-command-inline .shortcut-capture {
+  flex-wrap: wrap;
+  position: relative;
+}
+.custom-command-inline .shortcut-capture-status {
+  flex-basis: 100%;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.custom-command-inline .shortcut-special-picker {
+  max-height: none;
+  overflow: visible;
+}
+
+.custom-management-grid tbody tr > [data-column] {
+  padding: var(--management-row-padding, 8px) 10px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.custom-management-grid [data-stacked] tr[data-navigation-item] {
+  padding-block: var(--management-row-padding, 6px);
+  border-block-end: 1px solid var(--border);
+}
+.custom-management-grid [data-stacked] tr > [data-column] {
+  padding-block: 3px;
+  border-block-end: 0;
+}
+
+@container (min-width: 390px) {
+  .custom-command-editor > [role='tabpanel'] > .settings-field {
+    grid-template-columns: minmax(7.5em, 29%) minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+  }
+}

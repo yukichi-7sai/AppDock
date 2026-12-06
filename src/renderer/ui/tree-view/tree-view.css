@@ -1,0 +1,135 @@
+.ad-tree,
+.ad-tree * {
+  box-sizing: border-box;
+}
+.ad-tree {
+  display: grid;
+  width: max-content;
+  min-width: 100%;
+  color: var(--text);
+  user-select: none;
+}
+.ad-tree-row {
+  isolation: isolate;
+  --tree-action-size: 26px;
+  --tree-action-gap: 2px;
+  --tree-row-fill: transparent;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 34px;
+  gap: 2px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  font-size: 12px;
+  cursor: pointer;
+}
+.ad-tree-content {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 7px;
+  padding: 7px 8px;
+}
+.ad-tree-content > svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.ad-tree-content > span {
+  width: max-content;
+  flex: none;
+  white-space: nowrap;
+}
+.ad-tree-row[aria-selected='true'] {
+  --tree-row-fill: var(--accent-soft);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.ad-tree-row:hover {
+  border-color: var(--accent);
+}
+.ad-tree-row:hover:not([aria-selected='true']) {
+  --tree-row-fill: var(--raised);
+  background: var(--raised);
+}
+.ad-tree-row:focus,
+.ad-tree-row:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.ad-tree-row button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--tree-action-size);
+  min-height: 28px;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.ad-tree-row button:hover:not(:disabled) {
+  background: var(--raised);
+  border-color: var(--accent);
+  filter: none;
+}
+.ad-tree-row[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+.ad-tree-row .ad-tree-toggle,
+.ad-tree-spacer {
+  flex: 0 0 20px;
+  width: 20px;
+  margin-left: calc(var(--tree-depth, 0) * 12px);
+}
+.ad-tree-row .ad-tree-toggle,
+.ad-tree-row .ad-tree-toggle:hover:not(:disabled) {
+  padding: 3px;
+  border-color: transparent;
+  background: transparent;
+}
+.ad-tree-toggle[aria-expanded='true'] > svg {
+  transform: rotate(90deg);
+}
+.ad-tree-actions {
+  position: sticky;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  flex: none;
+  gap: var(--tree-action-gap);
+  padding-right: var(--tree-actions-padding-end, 0px);
+}
+.ad-tree-label {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ad-tree-label,
+.ad-tree-actions {
+  background: linear-gradient(var(--tree-row-fill), var(--tree-row-fill)), var(--panel, Canvas);
+}
+.ad-tree-status {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.ad-tree-count {
+  flex: none;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}

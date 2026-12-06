@@ -1,0 +1,22 @@
+{
+  "$schema": "../schema.json",
+  "schemaVersion": 2,
+  "id": "speech-cpp",
+  "kind": "speech",
+  "label": "speech.cpp",
+  "order": 70,
+  "urlPlaceholder": "http://127.0.0.1:8080/v1",
+  "adapter": {
+    "id": "openai-speech",
+    "schemaVersion": 1,
+    "config": {
+      "defaults": {
+        "authentication": "none",
+        "instructionsMode": "none",
+        "instructionsParameter": "instructions",
+        "voicesSource": "manual"
+      },
+      "runtime": { "catalogs": { "voices": null } }
+    }
+  }
+}

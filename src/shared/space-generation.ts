@@ -1,0 +1,85 @@
+import type { ImageGenerationOptions, ImageAiCapabilities } from './image-ai';
+import type { SpaceMedia } from './space';
+
+import type { TextEncoding, TextReferenceView } from './text-reference';
+export type SpaceGenerationKind = SpaceMedia | 'text';
+export const spaceGenerationKinds = ['text', 'image', 'sound'] as const satisfies readonly SpaceGenerationKind[];
+
+export interface SpaceGenerationReference {
+  id: string;
+  name: string;
+  source: string;
+}
+export interface SpaceGenerationDraft {
+  connectionId: string;
+  text: string;
+  /** Empty means automatic; a manual value stays independent from subsequent prompt edits. */
+  name: string;
+  options?: Partial<Omit<ImageGenerationOptions, 'providerOptions'>> & {
+    providerOptions?: Partial<ImageGenerationOptions['providerOptions']>;
+  };
+  instructions?: string;
+  input?: string;
+  textFormat?: 'txt' | 'md';
+  encodings?: Record<string, TextEncoding>;
+  maxOutputTokens?: number;
+  references: string[];
+}
+export const emptySpaceGenerationDraft = (): SpaceGenerationDraft => ({
+  connectionId: '',
+  text: '',
+  name: '',
+  references: [],
+});
+export type SpaceGenerationState =
+  'queued' | 'running' | 'saving' | 'saved' | 'unsaved' | 'failed' | 'canceled';
+export interface SpaceGenerationJob {
+  id: string;
+  media: SpaceGenerationKind;
+  name: string;
+  text: string;
+  server: string;
+  folder: string;
+  createdAt: string;
+  state: SpaceGenerationState;
+  active: boolean;
+  error?: string;
+  canResume: boolean;
+  results: { id: string; name?: string; saved: boolean; characters?: number; source?: string }[];
+}
+export interface SpaceGenerationModel {
+  draftRevision: number;
+  targetJobId?: string;
+  active?: SpaceGenerationKind;
+  drafts: Record<SpaceGenerationKind, SpaceGenerationDraft>;
+  references: SpaceGenerationReference[];
+  textServers: { id: string; name: string }[];
+  textReferences: TextReferenceView[];
+  imageServers: {
+    id: string;
+    name: string;
+    defaults: ImageGenerationOptions;
+    controls: readonly string[];
+    capabilities?: ImageAiCapabilities;
+  }[];
+  soundServers: {
+    id: string;
+    name: string;
+    ready: boolean;
+    instructions: string;
+    supportsInstructions: boolean;
+  }[];
+  jobs: SpaceGenerationJob[];
+  error?: string;
+  recoveryIssue?: boolean;
+  playback?: { id: string; state: 'waiting' | 'playing' };
+}
+export type SpaceGenerationAction =
+  | { kind: 'open'; media: SpaceGenerationKind }
+  | { kind: 'close' }
+  | { kind: 'draft'; media: SpaceGenerationKind; draft: SpaceGenerationDraft }
+  | { kind: 'generate'; media: SpaceGenerationKind; draft: SpaceGenerationDraft }
+  | { kind: 'cancel' | 'retry-save' | 'resume' | 'restore' | 'export'; jobId: string }
+  | { kind: 'reference-preview'; id: string; encoding?: TextEncoding }
+  | { kind: 'preview' | 'reveal' | 'open-file' | 'copy-text'; jobId: string; resultId: string }
+  | { kind: 'stop' | 'recovery-folder' };

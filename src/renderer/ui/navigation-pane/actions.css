@@ -1,0 +1,15 @@
+.media-section-heading > button {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12px;
+  padding: 5px 7px;
+  cursor: pointer;
+}
+.media-section-heading > .media-icon-button {
+  flex: 0 0 26px;
+  width: 26px;
+  min-height: 28px;
+  justify-content: center;
+  padding: 3px;
+}

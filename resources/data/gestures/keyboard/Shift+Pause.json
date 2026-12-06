@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "executionMode": "all",
+  "blockOriginalInput": false,
+  "entries": [
+    {
+      "id": "098f855b-e949-45bf-b414-6e8714f8050d",
+      "command": "appdock.windows-desktop.display-off",
+      "enabled": true,
+      "when": {
+        "scope": "global",
+        "appletIds": []
+      }
+    }
+  ]
+}

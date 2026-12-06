@@ -1,0 +1,224 @@
+:root {
+  --list-heading-height: 34px;
+}
+
+.data-grid {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--data-grid-font-size, 12px);
+  color: var(--text);
+}
+.data-grid[data-stacked],
+.data-grid[data-stacked] tbody,
+.data-grid[data-stacked] tbody tr,
+.data-grid[data-stacked] tbody :is(th, td) {
+  display: block;
+}
+.data-grid[data-stacked] :is(thead, colgroup) {
+  display: none;
+}
+.data-grid-caption {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.data-grid :is(th, td) {
+  box-sizing: border-box;
+  text-align: start;
+  font-weight: normal;
+}
+.data-grid thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
+}
+.data-grid thead th {
+  position: relative;
+  padding: 0;
+  color: var(--text);
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.data-grid-heading-content {
+  display: flex;
+  align-items: center;
+}
+.data-grid-heading-content[data-filterable] {
+  padding-inline-end: 8px;
+}
+.data-grid-heading-content[data-column-options] {
+  padding-inline-end: 8px;
+}
+.data-grid thead th:last-child .data-grid-heading-content[data-column-options] {
+  padding-inline-end: 16px;
+}
+.data-grid thead th:last-child .data-grid-heading-content[data-filterable] {
+  padding-inline-end: 16px;
+}
+.data-grid-heading-content[data-movable] {
+  padding-inline-end: 8px;
+}
+.data-grid thead th:last-child .data-grid-heading-content[data-movable] {
+  padding-inline-end: 16px;
+}
+.data-grid-heading-content[data-movable] > button.data-grid-heading:not(:disabled) {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.data-grid[data-column-dragging] thead,
+.data-grid[data-column-dragging] thead * {
+  cursor: grabbing;
+}
+.data-grid thead th[data-column-drop]::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inline-size: 3px;
+  background: var(--accent);
+  z-index: 1;
+  pointer-events: none;
+}
+.data-grid thead th[data-column-drop='before']::after {
+  inset-inline-start: 0;
+}
+.data-grid thead th[data-column-drop='after']::after {
+  inset-inline-end: 0;
+}
+.data-grid-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  flex: 1;
+  min-inline-size: 0;
+  block-size: calc(var(--data-grid-heading-height, var(--list-heading-height)) - 1px);
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.data-grid-heading-content[data-filterable] .data-grid-heading {
+  padding-inline: 8px 2px;
+}
+.data-grid-heading-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.data-grid-sort {
+  display: inline-flex;
+  flex: none;
+  visibility: hidden;
+}
+.data-grid [aria-sort] .data-grid-sort {
+  visibility: visible;
+}
+.data-grid th:not([aria-sort]) .data-grid-heading-content[data-movable] .data-grid-sort {
+  display: none;
+}
+.data-grid [aria-sort='descending'] .data-grid-sort {
+  rotate: 180deg;
+}
+.data-grid[data-frozen-first] :is(thead, tbody) tr > th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+}
+.data-grid tbody [data-column] {
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.data-grid tbody tr[aria-hidden='true'] > td {
+  background: var(--panel);
+}
+.data-grid tbody tr:where([data-virtual-row]):hover > [data-column] {
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+}
+.data-grid tbody tr[aria-selected='true'] > [data-column] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.data-grid :is(tr, th, td, [role='separator']):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+.data-grid-resizer {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block: 0;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  border-inline-end: 1px solid var(--border);
+}
+/* Leave the native overlay scrollbar reachable beside the final resize handle. */
+.data-grid thead th:last-child .data-grid-resizer {
+  inset-inline-end: 8px;
+}
+.data-grid-resizer:is(:hover, :focus-visible) {
+  background: var(--accent);
+}
+.data-grid-stacked-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
+  padding: 4px 8px;
+  background: var(--panel);
+  border-block-end: 1px solid var(--border);
+}
+.data-grid-filter-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 26px;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.data-grid-filter-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.data-grid-filter-button:is(:hover:not(:disabled), [aria-expanded='true']) {
+  background: var(--accent-soft);
+}
+.data-grid-filter-button[data-filter-active='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.data-grid-filter-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.data-grid-empty {
+  color: var(--muted);
+}
+@media (forced-colors: active) {
+  .data-grid-filter-button[data-filter-active='true'] {
+    border-color: Highlight;
+  }
+  .data-grid tbody tr[aria-selected='true'] > [data-column] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

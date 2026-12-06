@@ -1,0 +1,14 @@
+.gesture-preview-stage {
+  min-width: 0;
+  min-height: 250px;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: repeating-conic-gradient(var(--raised) 0% 25%, var(--bg) 0% 50%) 0 / 24px 24px;
+  border-radius: 8px;
+}
+.gesture-preview-hidden {
+  color: var(--muted);
+}

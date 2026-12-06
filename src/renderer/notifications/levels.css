@@ -1,0 +1,15 @@
+/* Shared semantic colors for banner, desktop and notification-center cards. */
+.level-info,
+.level-warning,
+.level-error {
+  --card: var(--panel);
+  --button: var(--accent-soft);
+  --notification-accent: var(--accent);
+  color: var(--text);
+}
+.level-warning {
+  --notification-accent: var(--warning);
+}
+.level-error {
+  --notification-accent: var(--error);
+}

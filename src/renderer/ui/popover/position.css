@@ -1,0 +1,53 @@
+/* Insets retain the host/dialog safe area while Chromium resolves popup geometry. */
+.ad-positioned-popover[popover] {
+  left: max(var(--ad-popup-left), var(--ad-popup-x));
+  right: var(--ad-popup-right);
+  top: max(var(--ad-popup-top), var(--ad-popup-below));
+  bottom: var(--ad-popup-bottom);
+  margin: 0;
+  width: max-content;
+  height: max-content;
+  justify-self: start;
+  align-self: start;
+  position-try-fallbacks:
+    --appdock-above, --appdock-inline-end, --appdock-above-inline-end, --appdock-scroll,
+    --appdock-scroll-inline-end;
+}
+
+@position-try --appdock-above {
+  top: var(--ad-popup-top);
+  bottom: max(var(--ad-popup-bottom), var(--ad-popup-above));
+  align-self: end;
+}
+
+@position-try --appdock-inline-end {
+  left: var(--ad-popup-left);
+  right: var(--ad-popup-right);
+  justify-self: end;
+}
+
+@position-try --appdock-above-inline-end {
+  left: var(--ad-popup-left);
+  right: var(--ad-popup-right);
+  justify-self: end;
+  top: var(--ad-popup-top);
+  bottom: max(var(--ad-popup-bottom), var(--ad-popup-above));
+  align-self: end;
+}
+
+@position-try --appdock-scroll {
+  top: var(--ad-popup-scroll-top);
+  bottom: var(--ad-popup-scroll-bottom);
+  max-height: var(--ad-popup-scroll-height);
+  align-self: var(--ad-popup-scroll-align);
+}
+
+@position-try --appdock-scroll-inline-end {
+  left: var(--ad-popup-left);
+  right: var(--ad-popup-right);
+  justify-self: end;
+  top: var(--ad-popup-scroll-top);
+  bottom: var(--ad-popup-scroll-bottom);
+  max-height: var(--ad-popup-scroll-height);
+  align-self: var(--ad-popup-scroll-align);
+}

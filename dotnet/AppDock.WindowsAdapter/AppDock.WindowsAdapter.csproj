@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AppDock.Runtime/AppDock.Runtime.csproj" />
+    <Compile Include="../NativeDiagnostics.cs" Link="NativeDiagnostics.cs" />
+  </ItemGroup>
+</Project>

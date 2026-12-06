@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "executionMode": "first",
+  "entries": [
+    {
+      "id": "c6f3659a-6a02-413c-8d66-e48cf6ebc3bf",
+      "command": "appdock.windows-desktop.close",
+      "enabled": true,
+      "when": {
+        "scope": "global",
+        "appletIds": [],
+        "excludeTaskbar": true,
+        "excludeDesktop": true
+      }
+    },
+    {
+      "id": "cd971be7-f0e3-44cc-8dd5-4890def18e1d",
+      "command": "appdock.windows-desktop.show-shutdown-dialog",
+      "enabled": true,
+      "when": {
+        "scope": "desktop",
+        "appletIds": []
+      }
+    }
+  ]
+}

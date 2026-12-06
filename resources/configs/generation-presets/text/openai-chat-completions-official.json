@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 2,
+  "id": "openai",
+  "kind": "text",
+  "label": "OpenAI Chat Completions API（公式）",
+  "labelKey": "generationPreset.openai-chat-completions-official",
+  "order": 30,
+  "urlPlaceholder": "https://api.openai.com/v1",
+  "adapter": {
+    "id": "openai-chat-completions",
+    "schemaVersion": 1,
+    "config": {
+      "defaults": {
+        "baseUrl": "https://api.openai.com/v1",
+        "authentication": "bearer",
+        "compatibility": {
+          "tokenLimitField": "max_completion_tokens",
+          "store": "false"
+        }
+      }
+    }
+  },
+  "$schema": "../schema.json"
+}

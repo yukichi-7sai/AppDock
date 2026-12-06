@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "executionMode": "first",
+  "entries": [
+    {
+      "id": "f66488bb-cf7c-4219-8bca-5ba698d64e1b",
+      "command": "commandset.edge.reload",
+      "enabled": true,
+      "when": {
+        "scope": "browser",
+        "appletIds": [],
+        "processes": []
+      }
+    },
+    {
+      "id": "f9de8df8-0bdd-4e13-b01c-0e3e90055328",
+      "command": "appdock.windows-desktop.full-height",
+      "enabled": true,
+      "when": {
+        "scope": "global",
+        "appletIds": [],
+        "processes": [],
+        "excludeTaskbar": true,
+        "excludeExplorer": false,
+        "excludeDesktop": true
+      }
+    }
+  ]
+}

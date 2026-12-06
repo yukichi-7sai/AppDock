@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 2,
+  "id": "custom",
+  "kind": "text",
+  "label": "OpenAI Chat Completions API 互換サーバー",
+  "labelKey": "settings.aiConnectionDialog.otherServer",
+  "order": 10,
+  "urlPlaceholder": "http://server:11434/v1",
+  "adapter": {
+    "id": "openai-chat-completions",
+    "schemaVersion": 1,
+    "config": {
+      "defaults": {
+        "authentication": "none",
+        "compatibility": {
+          "tokenLimitField": "max_tokens",
+          "store": "omit"
+        }
+      }
+    }
+  },
+  "$schema": "../schema.json"
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "executionMode": "first",
+  "entries": [
+    {
+      "id": "3d644e0e-84e7-4be6-a797-94259b9cfd27",
+      "command": "commandset.edge.reopen-tab",
+      "enabled": true,
+      "when": {
+        "scope": "browser",
+        "appletIds": [],
+        "processes": []
+      }
+    }
+  ]
+}

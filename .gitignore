@@ -1,0 +1,12 @@
+.pnpm_store/
+.tools/
+.artifacts/
+node_modules/
+out/
+publish/
+settings.json
+!/resources/data/**/settings.json
+settings.json.*p
+**/bin/
+**/obj/
+/publish.local.json

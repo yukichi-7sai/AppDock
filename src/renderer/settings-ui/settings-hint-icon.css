@@ -1,0 +1,87 @@
+@import '../ui/popover/hint-tooltip.css';
+
+.settings-title-with-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.settings-title-with-hint > :is(h2, strong) {
+  min-width: 0;
+}
+.settings-hint-icon,
+.settings-description-icon {
+  display: inline-flex;
+  flex: none;
+}
+.settings-hint-trigger,
+.settings-description-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  min-width: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: help;
+}
+.settings-hint-trigger svg,
+.settings-description-trigger svg {
+  width: 16px;
+  height: 16px;
+}
+.settings-hint-trigger:hover,
+.settings-description-trigger:hover {
+  color: var(--text);
+  background: var(--raised);
+}
+.settings-description-trigger[data-warning] {
+  color: var(--warning);
+}
+.status-help-icon {
+  display: inline-flex;
+  flex: none;
+  vertical-align: middle;
+}
+.status-help-icon .settings-description-trigger {
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  color: inherit;
+  background: transparent;
+}
+@media (pointer: coarse) {
+  .status-help-icon .settings-description-trigger {
+    min-inline-size: 32px;
+    min-block-size: 32px;
+  }
+}
+.settings-description-button {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  padding: 2px 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.settings-description-popover {
+  max-width: min(560px, calc(100vw - 16px));
+  padding-right: 38px;
+}
+.settings-description-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 2px 8px;
+}
+
+.settings-hint-action {
+  display: block;
+  margin-block-start: 4px;
+}

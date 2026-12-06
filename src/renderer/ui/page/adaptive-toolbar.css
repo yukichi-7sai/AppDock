@@ -1,0 +1,56 @@
+.adaptive-toolbar {
+  flex: none;
+  min-inline-size: 0;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-padding-inline: 12px;
+}
+.adaptive-toolbar[hidden] {
+  display: none;
+}
+.adaptive-toolbar-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  inline-size: max-content;
+  min-inline-size: 100%;
+  padding: 8px 12px;
+}
+.adaptive-toolbar-side,
+.adaptive-toolbar-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.adaptive-toolbar-end {
+  margin-inline-start: auto;
+}
+.adaptive-toolbar-group {
+  gap: 4px;
+}
+.adaptive-toolbar-group[hidden] {
+  display: none;
+}
+.adaptive-toolbar-group + .adaptive-toolbar-group {
+  border-inline-start: 1px solid var(--border);
+  padding-inline-start: 8px;
+}
+.adaptive-toolbar-label {
+  white-space: nowrap;
+}
+.adaptive-toolbar-label[data-label-collapsed='true'] {
+  display: none;
+}
+button.appdock-icon-button-labeled:has(> .adaptive-toolbar-label[data-label-collapsed='true']),
+.ui-action-button[data-icon='true']:has(.adaptive-toolbar-label[data-label-collapsed='true']) {
+  width: 32px;
+  padding-inline: 0;
+  gap: 0;
+}
+
+.detail-toolbar {
+  border-block-end: 1px solid var(--border);
+}

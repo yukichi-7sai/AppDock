@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "executionMode": "first",
+  "entries": [
+    {
+      "id": "159b504c-8c9f-4966-a20e-a357f7a37e0f",
+      "command": "appdock.windows-desktop.right",
+      "enabled": true,
+      "when": {
+        "scope": "global",
+        "appletIds": []
+      }
+    }
+  ]
+}

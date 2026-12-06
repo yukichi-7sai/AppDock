@@ -1,0 +1,7 @@
+* text=auto
+*.bat text eol=crlf
+*.cjs text eol=lf
+*.cs text eol=lf
+patches/*.patch text eol=lf
+# Managed seed receipts identify the exact bytes copied on first run.
+resources/data/command-sets/**/*.[jJ][sS][oO][nN] -text

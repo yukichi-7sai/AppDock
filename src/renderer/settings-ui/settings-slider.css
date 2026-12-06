@@ -1,0 +1,64 @@
+.settings-slider {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-inline-size: 100%;
+}
+
+.settings-slider input {
+  --slider-thumb-size: 16px;
+  --slider-fill: var(--accent);
+  --slider-rail: var(--muted);
+  --slider-end: right;
+
+  appearance: none;
+  inline-size: 11rem;
+  min-inline-size: 0;
+  block-size: var(--settings-control-height, 32px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  /* The thumb center moves between the half-thumb insets at each end. */
+  background: linear-gradient(
+      to var(--slider-end),
+      var(--slider-fill) var(--slider-progress),
+      var(--slider-rail) 0
+    )
+    center / calc(100% - var(--slider-thumb-size)) 5px no-repeat;
+}
+
+.settings-slider input:dir(rtl) {
+  --slider-end: left;
+}
+
+.settings-slider input::-webkit-slider-runnable-track {
+  block-size: var(--slider-thumb-size);
+}
+
+.settings-slider input::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border-radius: 50%;
+  background: var(--slider-fill);
+}
+
+@media (forced-colors: active) {
+  .settings-slider input {
+    --slider-fill: Highlight;
+    --slider-rail: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .settings-slider input:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+.settings-slider span {
+  min-inline-size: 4ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}

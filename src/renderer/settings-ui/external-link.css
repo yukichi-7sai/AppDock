@@ -1,0 +1,24 @@
+.external-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.external-link > span {
+  min-width: 0;
+}
+.external-link > svg {
+  flex: none;
+}
+.external-link[aria-disabled='true'] {
+  opacity: 0.5;
+}
+.external-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}

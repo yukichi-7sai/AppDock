@@ -1,0 +1,128 @@
+{
+  "name": "appdock-at365",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AppDock.at365",
+  "author": "at365",
+  "license": "MIT",
+  "main": "out/main/main/bootstrap.js",
+  "imports": {
+    "#generation-presets": {
+      "browser": "./src/renderer/generation-preset-source.ts",
+      "default": "./out/main/main/core/generation-preset-source.js"
+    },
+    "#accent-colors": {
+      "browser": "./src/renderer/accent-color-source.ts",
+      "default": "./out/main/main/core/accent-color-source.js"
+    },
+    "#accent-color-defaults": {
+      "browser": "./src/renderer/accent-color-defaults.ts",
+      "default": "./out/main/main/core/accent-color-defaults.js"
+    },
+    "#theme-defaults": {
+      "browser": "./src/renderer/theme-defaults.ts",
+      "default": "./out/main/main/core/theme-defaults.js"
+    },
+    "#host-translations": {
+      "browser": "./src/renderer/host-translation-source.ts",
+      "default": "./out/main/main/core/host-translation-source.js"
+    }
+  },
+  "scripts": {
+    "postinstall": "install-electron",
+    "build": "node scripts/build-gesture-html-templates.cjs --check && node scripts/build-main.cjs && vite build",
+    "build:gesture-templates": "node scripts/build-gesture-html-templates.cjs",
+    "start": "pnpm run build && electron --enable-features=OverlayScrollbar .",
+    "build:process-host": "node scripts/build-dotnet.cjs --process-only",
+    "build:dotnet": "node scripts/build-dotnet.cjs",
+    "build:updater": "node scripts/build-updater.cjs",
+    "pack:update": "node scripts/pack-update.cjs",
+    "dist": "pnpm run dist:host",
+    "dist:host": "pnpm run build:dotnet && pnpm run build:updater && pnpm run build && node scripts/build-portable.cjs && node scripts/publish-host.cjs",
+    "typecheck": "tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@shikijs/core": "4.6.0",
+    "@shikijs/engine-javascript": "4.6.0",
+    "@shikijs/langs": "4.6.0",
+    "@shikijs/themes": "4.6.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
+    "markdown-it": "15.0.3",
+    "playwright": "^1.65.1",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  },
+  "build": {
+    "appId": "at365.appdock",
+    "productName": "AppDock.at365",
+    "executableName": "AppDock.at365",
+    "directories": {
+      "output": ".artifacts/host-build",
+      "buildResources": "assets"
+    },
+    "files": [
+      "out/**/*",
+      "resources/data/**/*",
+      "assets/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "LICENSE",
+        "to": "LICENSE.AppDock.txt"
+      },
+      {
+        "from": ".artifacts/updater/AppDock.Updater.exe",
+        "to": "updater/AppDock.Updater.exe"
+      },
+      {
+        "from": ".artifacts/dotnet-host",
+        "to": "dotnet-host"
+      },
+      {
+        "from": "assets/icon.ico",
+        "to": "icon.ico"
+      }
+    ],
+    "extraFiles": [
+      {
+        "from": "resources/translations",
+        "to": "translations",
+        "filter": [
+          "**/*.json"
+        ]
+      },
+      {
+        "from": "resources/configs",
+        "to": "configs",
+        "filter": [
+          "**/*.json",
+          "gesture-indicators/*.html"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "dir"
+      ],
+      "icon": "assets/icon.ico",
+      "signExecutable": false
+    }
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "i18next": "27.2.10",
+    "iconv-lite": "0.7.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "smol-toml": "1.9.1"
+  }
+}

@@ -1,0 +1,51 @@
+.settings-modal.data-folder-dialog[open] {
+  width: 800px;
+  --dialog-max-height: 680px;
+  height: var(--dialog-max-height);
+}
+.data-folder-dialog > .settings-dialog-body {
+  flex: 1 1 auto;
+}
+.data-folder-dialog > footer :is(button.primary, [data-appearance='destructive']) {
+  inline-size: min(18rem, 56cqi);
+  min-block-size: 46px;
+}
+.data-folder-path,
+.data-folder-preview span {
+  display: block;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.data-folder-options,
+.data-folder-preview {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+.data-folder-options {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.data-folder-options legend {
+  margin-bottom: 8px;
+}
+.data-folder-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.data-folder-options input {
+  accent-color: var(--accent);
+}
+.data-folder-preview {
+  margin-block-start: 16px;
+}
+.data-folder-preview + .data-folder-options {
+  margin-block-start: 16px;
+}
+.data-folder-options .data-folder-preview,
+.data-folder-preview p {
+  margin: 0;
+}

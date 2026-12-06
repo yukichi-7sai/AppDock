@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 2,
+  "id": "custom",
+  "kind": "speech",
+  "label": "OpenAI Speech API 互換サーバー",
+  "labelKey": "settings.ttsSettings.preset.custom",
+  "order": 0,
+  "adapter": {
+    "id": "openai-speech",
+    "schemaVersion": 1,
+    "config": {
+      "defaults": { "authentication": "none" }
+    }
+  },
+  "$schema": "../schema.json"
+}

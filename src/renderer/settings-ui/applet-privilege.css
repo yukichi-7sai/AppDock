@@ -1,0 +1,12 @@
+.applet-privilege-normal {
+  color: var(--text);
+}
+.applet-privilege-administrator {
+  color: var(--accent);
+}
+.applet-privilege-administrator svg {
+  fill: color-mix(in srgb, currentColor 18%, transparent);
+}
+.applet-privilege-unknown {
+  color: var(--muted);
+}

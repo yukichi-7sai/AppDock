@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 2,
+  "id": "openai-speech",
+  "kind": "speech",
+  "label": "OpenAI Speech API（公式）",
+  "labelKey": "settings.ttsSettings.preset.openai-speech",
+  "order": 10,
+  "adapter": {
+    "id": "openai-speech",
+    "schemaVersion": 1,
+    "config": {
+      "defaults": {
+        "authentication": "bearer",
+        "speechPath": "audio/speech",
+        "voicesSource": "manual",
+        "voicesPath": "audio/voices",
+        "instructionsMode": "json",
+        "instructionsParameter": "instructions"
+      },
+      "fillEmpty": {
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini-tts",
+        "defaultVoice": "alloy",
+        "manualVoices": [
+          { "id": "alloy", "name": "alloy" },
+          { "id": "ash", "name": "ash" },
+          { "id": "ballad", "name": "ballad" },
+          { "id": "coral", "name": "coral" },
+          { "id": "echo", "name": "echo" },
+          { "id": "fable", "name": "fable" },
+          { "id": "nova", "name": "nova" },
+          { "id": "onyx", "name": "onyx" },
+          { "id": "sage", "name": "sage" },
+          { "id": "shimmer", "name": "shimmer" },
+          { "id": "verse", "name": "verse" },
+          { "id": "marin", "name": "marin" },
+          { "id": "cedar", "name": "cedar" }
+        ]
+      }
+    }
+  },
+  "$schema": "../schema.json"
+}

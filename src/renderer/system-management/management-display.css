@@ -1,0 +1,72 @@
+.center-header-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-inline-size: 0;
+  color: var(--muted);
+}
+.center-header-context:empty {
+  display: none;
+}
+.center-header-context[data-log] {
+  flex: 1 1 16rem;
+}
+.center-header-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.center-header-file strong {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.center-header-file time {
+  flex: none;
+  white-space: nowrap;
+}
+.management-display[data-compact] .gesture-assignment-devices button {
+  padding-block: 3px;
+}
+.management-display[data-compact]
+  :is(
+    .jobs-detail,
+    .notification-detail,
+    .command-center-detail,
+    .command-center-bindings,
+    .set-catalog-detail,
+    .gesture-assignment-details,
+    .log-audit-detail
+  ) {
+  padding: 8px;
+}
+.management-display[data-compact] .management-gesture-target {
+  padding-block: var(--management-row-padding);
+}
+
+.management-detail-pane > .page-pane-body,
+.management-detail-layout {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  overflow: hidden;
+}
+.management-detail-layout,
+.management-detail-scroll {
+  flex: 1;
+}
+.management-detail-scroll {
+  min-block-size: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  overflow-wrap: anywhere;
+}
+.management-detail-scroll h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}

@@ -1,0 +1,18 @@
+.generation-preview-request {
+  min-inline-size: 0;
+}
+
+.generation-preview-request > summary {
+  cursor: pointer;
+}
+
+.generation-preview-request > pre {
+  max-block-size: min(20rem, 40vh);
+  margin: 0.4rem 0 0;
+  padding: 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,101 @@
+.space-files:has(.space-details) {
+  padding: 0;
+}
+.space-details-navigation {
+  min-height: 100%;
+}
+.space-details {
+  --data-grid-font-size: var(--space-item-font-size);
+  user-select: none;
+}
+.space-details thead th {
+  block-size: var(--list-heading-height);
+}
+.space-details-navigation > .data-grid-stacked-filters {
+  box-sizing: border-box;
+  min-block-size: var(--list-heading-height);
+  padding-block: 0;
+}
+.space-details tbody [data-column] {
+  height: var(--space-detail-row-height);
+  padding: 3px 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.space-details
+  tbody
+  :is(
+    [data-column-id='size'],
+    [data-column-id='duration'],
+    [data-column-id='frameRate'],
+    [data-column-id='sampleRate']
+  ) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.space-details[data-stacked] tbody [data-column] {
+  height: auto;
+  text-align: start;
+  border-block-end: 0;
+}
+.space-details[data-stacked] tbody tr[data-image-id] {
+  border-block-end: 1px solid var(--border);
+}
+.space-details[data-stacked] tbody td[data-column]::before {
+  content: attr(aria-description);
+  margin-inline-end: 8px;
+  color: var(--muted);
+}
+/* An empty track takes no space until its cell is reached with the keyboard. */
+.space-details[data-stacked] tbody td[data-column]:empty:not(:focus) {
+  padding-block: 0;
+}
+.space-details[data-stacked] tbody td[data-column]:empty:not(:focus)::before {
+  content: none;
+}
+.space-details[data-stacked] tbody td[data-column]:empty:focus::after {
+  content: '—';
+}
+.space-details .data-grid-heading {
+  padding-inline: 8px;
+}
+.space-details .data-grid-heading-content[data-movable] .data-grid-heading {
+  padding-inline: 6px 0;
+  gap: 2px;
+}
+.space-details .data-grid-heading-text {
+  min-inline-size: 0;
+}
+.space-files.ad-gallery-gesturing .space-details tr[data-image-id] > [data-column] {
+  background: var(--panel);
+  color: var(--text);
+}
+.space-files.ad-gallery-gesturing .space-details tr.ad-gallery-selected > [data-column] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.space-details-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.space-details-name > svg {
+  flex: none;
+  inline-size: var(--space-item-icon-size);
+  block-size: var(--space-item-icon-size);
+}
+.space-details-name > span {
+  min-width: 0;
+}
+.space-details-name span span,
+.space-details-name small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 20px;
+}
+.space-details-name small {
+  color: var(--muted);
+  font-size: 11px;
+}

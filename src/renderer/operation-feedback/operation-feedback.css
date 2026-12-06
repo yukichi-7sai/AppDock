@@ -1,0 +1,39 @@
+.operation-feedback {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  pointer-events: none;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.operation-feedback[data-scrollable='true'] {
+  pointer-events: auto;
+}
+.operation-feedback:popover-open {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+}
+.operation-feedback::backdrop {
+  background: transparent;
+  pointer-events: none;
+}
+.operation-feedback-mark {
+  flex: none;
+  color: var(--accent);
+}
+.operation-feedback-message {
+  min-width: 0;
+}

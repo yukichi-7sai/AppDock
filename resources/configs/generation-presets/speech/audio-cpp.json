@@ -1,0 +1,38 @@
+{
+  "$schema": "../schema.json",
+  "schemaVersion": 2,
+  "id": "audio-cpp",
+  "kind": "speech",
+  "label": "audio.cpp",
+  "order": 60,
+  "urlPlaceholder": "http://127.0.0.1:8080/v1",
+  "adapter": {
+    "id": "openai-speech",
+    "schemaVersion": 1,
+    "config": {
+      "defaults": {
+        "authentication": "none",
+        "instructionsMode": "none",
+        "instructionsParameter": "options.instruct",
+        "voicesSource": "manual"
+      },
+      "runtime": { "catalogs": { "voices": null } },
+      "fields": [
+        {
+          "key": "voice_ref",
+          "type": "text",
+          "label": "参照音声のパス",
+          "labelKey": "settings.ttsEditor.referenceAudio",
+          "descriptionKey": "settings.ttsEditor.audioCppReferenceAudioDescription"
+        },
+        {
+          "key": "reference_text",
+          "type": "textarea",
+          "label": "参照音声の書き起こし",
+          "labelKey": "settings.ttsEditor.referenceText",
+          "descriptionKey": "settings.ttsEditor.referenceTextDescription"
+        }
+      ]
+    }
+  }
+}

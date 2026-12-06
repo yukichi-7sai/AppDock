@@ -1,0 +1,131 @@
+@scope (.ribbon-surface) {
+  button {
+    border: 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font: inherit;
+  }
+  button:hover {
+    background: var(--accent-soft);
+  }
+  button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  :scope.activity-rail {
+    --ribbon-section-gap: 12px;
+    width: 100%;
+    height: 100%;
+    background: var(--rail);
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    gap: var(--ribbon-section-gap);
+    padding: 6px 6px 10px;
+    overflow: hidden;
+  }
+  .ribbon-buttons {
+    flex: 0 1 auto;
+    min-block-size: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    width: 100%;
+  }
+  .ribbon-button-list {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--ribbon-row-gap);
+  }
+  .ribbon-bottom {
+    margin-block-start: auto;
+  }
+  :scope[data-priority-placement='top'] > .ribbon-top,
+  :scope[data-priority-placement='bottom'] > .ribbon-bottom {
+    flex-shrink: 0;
+    /* Keep a button visible in the other section. Split the available height in tiny windows. */
+    max-block-size: max(
+      calc(100% - var(--ribbon-section-gap) - var(--ribbon-button-min-height)),
+      calc((100% - var(--ribbon-section-gap)) / 2)
+    );
+  }
+  .ribbon-group,
+  .ribbon-children {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--ribbon-group-gap);
+    flex-shrink: 0;
+    width: 100%;
+  }
+  .ribbon-children {
+    box-sizing: border-box;
+    padding: 2px 0;
+    position: relative;
+  }
+  .ribbon-group > button:after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--ribbon-group-color, transparent);
+    pointer-events: none;
+  }
+  .ribbon-group > button.active:before {
+    display: none;
+  }
+  .ribbon-children:before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: calc(0px - var(--ribbon-group-gap));
+    width: 2px;
+    height: var(--ribbon-group-gap);
+    background: var(--ribbon-group-color, transparent);
+    z-index: 1;
+    pointer-events: none;
+  }
+  .ribbon-children:after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--ribbon-group-color, transparent);
+    z-index: 1;
+    pointer-events: none;
+  }
+  .ribbon-disclosure {
+    position: absolute;
+    right: 5px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 12px;
+  }
+  .ribbon-group > button {
+    padding-right: 20px;
+  }
+  .rail-label {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  :scope > button.error {
+    position: absolute;
+    bottom: 0;
+    color: var(--error);
+  }
+
+}

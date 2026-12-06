@@ -1,0 +1,57 @@
+{
+  "$schema": "../schema.json",
+  "schemaVersion": 2,
+  "id": "voicevox",
+  "kind": "speech",
+  "label": "VOICEVOX Engine（VOICEVOX・互換サーバー）",
+  "labelKey": "generationPreset.voicevox",
+  "order": 50,
+  "urlPlaceholder": "http://127.0.0.1:50021",
+  "adapter": {
+    "id": "voicevox",
+    "schemaVersion": 1,
+    "config": {
+      "defaults": {},
+      "runtime": {
+        "speakersPath": "speakers",
+        "audioQueryPath": "audio_query",
+        "synthesisPath": "synthesis"
+      },
+      "fields": [
+        {
+          "key": "speedScale",
+          "type": "number",
+          "label": "話速",
+          "labelKey": "settings.tts.voicevox.speed",
+          "description": "0より大きい数値で話す速さを指定します。省略するとサーバーの既定値を使います。",
+          "descriptionKey": "settings.tts.voicevox.speedHint"
+        },
+        {
+          "key": "pitchScale",
+          "type": "number",
+          "label": "音高",
+          "labelKey": "settings.tts.voicevox.pitch",
+          "description": "声の高さを調整します。省略するとサーバーの既定値を使います。",
+          "descriptionKey": "settings.tts.voicevox.pitchHint"
+        },
+        {
+          "key": "intonationScale",
+          "type": "number",
+          "label": "抑揚",
+          "labelKey": "settings.tts.voicevox.intonation",
+          "description": "声の抑揚を調整します。省略するとサーバーの既定値を使います。",
+          "descriptionKey": "settings.tts.voicevox.intonationHint"
+        },
+        {
+          "key": "volumeScale",
+          "type": "number",
+          "label": "音量",
+          "labelKey": "settings.tts.voicevox.volume",
+          "description": "0以上の数値で音量を指定します。0は無音です。省略するとサーバーの既定値を使います。",
+          "descriptionKey": "settings.tts.voicevox.volumeHint",
+          "minimum": 0
+        }
+      ]
+    }
+  }
+}

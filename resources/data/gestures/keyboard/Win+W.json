@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "enabled": false,
+  "executionMode": "first",
+  "entries": [
+    {
+      "id": "d5747385-fd68-4dca-a5cc-a5997ea44b6c",
+      "command": "appdock.windows-desktop.launch-terminal",
+      "enabled": true,
+      "when": {
+        "scope": "global",
+        "appletIds": []
+      }
+    }
+  ]
+}

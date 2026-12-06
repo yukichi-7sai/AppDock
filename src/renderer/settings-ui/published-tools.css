@@ -1,0 +1,70 @@
+.published-tools-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  text-align: start;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.published-tools-popover[popover]:popover-open {
+  width: min(46rem, 100%);
+}
+.published-tools-heading,
+.published-tool-name {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.published-tools-heading {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.published-tools-heading span,
+.published-tools-popover small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.published-tools-popover :is(table, p) {
+  margin: 0;
+}
+.published-tools-popover table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.published-tool-name-column {
+  width: 36%;
+}
+.published-tools-popover :is(th, td) {
+  padding: 8px;
+  border-top: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+.published-tools-popover thead th {
+  font-size: 12px;
+  background: var(--bg);
+}
+.published-tools-popover tbody th {
+  font-weight: normal;
+}
+.published-tool-name span {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 4px;
+  font-size: 12px;
+}
+.published-tools-popover td {
+  white-space: pre-wrap;
+  line-height: 1.6;
+}

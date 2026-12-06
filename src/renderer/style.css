@@ -1,0 +1,87 @@
+@import './settings-ui/controls.css';
+
+:root {
+  --splitter-focus-line: 3px solid var(--accent);
+}
+
+/* Page-local sticky layers stay below the ribbon and window bars. */
+.shell > main {
+  isolation: isolate;
+}
+
+.shell[data-palette-open='true'] > main {
+  filter: var(--appdock-overlay-filter, none);
+}
+
+/* An open native dialog already supplies the ribbon backdrop. */
+body:not(:has(dialog.settings-modal:modal))
+  .shell[data-palette-open='true']
+  > .shell-ribbon-slot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--appdock-overlay-background, transparent);
+  backdrop-filter: var(--appdock-overlay-filter, none);
+}
+
+/* Host pages share layout, focus and modal handling in the root renderer. */
+.host-page-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.space-window-root > .host-page-main {
+  height: 100dvh;
+}
+.host-page-main > .page-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.host-page-main > .error-banner {
+  flex-shrink: 0;
+}
+.host-page-slot {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.shell-bar-slot {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow: hidden;
+}
+.shell-bar-slot[data-region='titlebar'] {
+  grid-row: 1;
+}
+.shell-bar-slot[data-region='statusbar'] {
+  grid-row: 3;
+}
+
+.settings-page:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.shell-ribbon-slot {
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+}
+.shell-bar-slot {
+  position: relative;
+  z-index: 3;
+}

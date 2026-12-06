@@ -1,0 +1,168 @@
+.settings-surface.gesture-assignments,
+.gesture-assignments-page {
+  width: 100%;
+  min-width: 0;
+}
+.gesture-assignments-page {
+  flex: 1;
+}
+.gesture-assignment-work {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.gesture-assignment-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+.gesture-assignment-grid [data-gesture-input] {
+  block-size: var(--management-gesture-row-height, 40px);
+}
+.gesture-assignment-grid [data-gesture-input] > [data-column] {
+  padding: var(--management-row-padding, 5px) 10px;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.gesture-assignment-mark {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.gesture-assignment-mark > svg {
+  flex: none;
+  color: var(--accent);
+}
+.gesture-assignment-mark > span:first-of-type,
+.gesture-assignment-grid [role='gridcell'] > span:not(.gesture-assignment-mark) {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gesture-assignment-method {
+  gap: 5px;
+}
+.gesture-assignment-grid [data-stacked] [data-gesture-input] {
+  display: grid;
+  grid-template:
+    'input method' auto
+    'commands commands' auto
+    'status status' auto
+    'execution execution' auto
+    'block block' auto / minmax(0, 1fr) auto;
+  block-size: auto;
+  border-block-end: 1px solid var(--border);
+}
+.gesture-assignment-grid [data-stacked] [data-gesture-input] > [data-column] {
+  min-inline-size: 0;
+  border-block-end: 0;
+}
+.gesture-assignment-grid [data-stacked] [data-column-id='method'] {
+  grid-area: method;
+  align-content: center;
+  color: var(--muted);
+}
+.gesture-assignment-grid [data-stacked] [data-column-id='input'] {
+  grid-area: input;
+}
+.gesture-assignment-grid [data-stacked] [data-column-id='status'] {
+  grid-area: status;
+}
+.gesture-assignment-grid [data-stacked] [data-column-id='execution'] {
+  grid-area: execution;
+}
+.gesture-assignment-grid [data-stacked] [data-column-id='block'] {
+  grid-area: block;
+}
+.gesture-assignment-grid [data-stacked] [data-column-id='commands'] {
+  grid-area: commands;
+}
+.gesture-assignment-grid
+  [data-stacked]
+  [data-column-id]:not([data-column-id='method'], [data-column-id='input']) {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-block-start: 0;
+}
+.gesture-assignment-grid
+  [data-stacked]
+  [data-column-id]:not([data-column-id='method'], [data-column-id='input']):empty {
+  display: none;
+}
+.gesture-assignment-grid
+  [data-stacked]
+  [data-column-id]:not([data-column-id='method'], [data-column-id='input'], :empty)::before {
+  flex: none;
+  color: var(--muted);
+  content: attr(aria-description) / '';
+}
+.gesture-assignment-details {
+  box-sizing: border-box;
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.gesture-assignment-details h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+.gesture-assignment-details h3 svg {
+  flex: none;
+  color: var(--accent);
+}
+.gesture-assignment-details dl {
+  margin: 0 0 14px;
+}
+.gesture-assignment-details dt,
+.gesture-assignment-details h4 {
+  margin: 0 0 3px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.gesture-assignment-details dd {
+  margin: 0;
+}
+.gesture-assignment-details ol {
+  margin: 0;
+  padding-inline-start: 2em;
+}
+.gesture-assignment-details li {
+  padding: 7px 0;
+  line-height: 1.45;
+}
+.gesture-assignment-details li + li {
+  border-top: 1px solid var(--border);
+}
+.gesture-assignment-condition {
+  display: block;
+  margin-block-start: 2px;
+  color: var(--muted);
+}
+.gesture-file-issue {
+  color: var(--error);
+}
+.gesture-assignment-details p {
+  overflow-wrap: anywhere;
+}
+.gesture-assignment-details li::marker {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.gesture-assignments-page > .settings-status-area {
+  margin: 0;
+  padding-inline: 10px;
+}

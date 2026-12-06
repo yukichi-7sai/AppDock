@@ -1,0 +1,96 @@
+.ui-action-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  max-width: 100%;
+  min-height: var(--settings-control-height, 34px);
+  padding: var(--settings-control-padding-y, 7px) 12px;
+  line-height: 1.5;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--raised);
+  font-size: 12px;
+}
+.ui-action-button-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.ui-action-button-spinner {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  visibility: hidden;
+}
+.ui-action-button[data-icon='true'] .ui-action-button-label,
+.ui-action-button .ui-action-button-label:has(> svg) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.ui-action-button:where(:hover:not(:disabled, [aria-disabled='true'])) {
+  border-color: var(--accent);
+}
+.ui-action-button[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+.ui-action-button[data-appearance='filled'] {
+  --control-focus-color: var(--accent-text);
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+.ui-action-button[data-appearance='destructive'] {
+  --settings-destructive-foreground: var(--destructive);
+  --settings-destructive-surface: color-mix(in srgb, var(--destructive) 4%, var(--panel));
+  background: var(--settings-destructive-surface);
+  color: var(--settings-destructive-foreground);
+  border-color: var(--settings-destructive-foreground);
+  filter: none;
+}
+[data-theme='dark'] .ui-action-button[data-appearance='destructive'] {
+  --settings-destructive-foreground: color-mix(in srgb, var(--destructive) 70%, var(--text));
+}
+.ui-action-button[data-appearance='destructive']:hover:not(:disabled) {
+  --control-focus-color: var(--settings-destructive-surface);
+  background: var(--settings-destructive-foreground);
+  color: var(--settings-destructive-surface);
+  border-color: var(--settings-destructive-foreground);
+}
+/* Balance the reserved spinner so the label stays centered in both states. */
+.ui-action-button[data-icon='false']:where(:not([data-pending-indicator='center']))::after {
+  content: '';
+  width: 16px;
+  flex: none;
+}
+.ui-action-button-spinner[data-pending='true'] {
+  visibility: visible;
+  animation: ui-action-button-spin 0.8s linear infinite;
+}
+.ui-action-button:is([data-icon='true'], [data-pending-indicator='center']) .ui-action-button-spinner {
+  position: absolute;
+}
+.ui-action-button[data-pending-indicator='center'][aria-busy='true'] .ui-action-button-label {
+  opacity: 0;
+}
+.ui-action-button[data-icon='true'][aria-busy='true'] .ui-action-button-label {
+  visibility: hidden;
+}
+@keyframes ui-action-button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-action-button-spinner[data-pending='true'] {
+    animation: none;
+  }
+}

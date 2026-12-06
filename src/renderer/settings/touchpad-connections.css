@@ -1,0 +1,29 @@
+.touchpad-connections {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+}
+.touchpad-connections .external-link {
+  justify-self: start;
+  font-size: 12px;
+}
+.touchpad-connection-group {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.gesture-input-picker .touchpad-connection-buttons {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.touchpad-connection-buttons .touchpad-connection {
+  position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.touchpad-connection-warning {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-flex;
+  color: var(--warning);
+}
