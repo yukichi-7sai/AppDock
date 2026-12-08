@@ -1992,6 +1992,11 @@ function refreshAfterResume() {
   gestures?.requestRefresh();
 }
 const shortcutInvocation = new AsyncLocalStorage<ShortcutPress>();
+function applySavedMaximization(target: BrowserWindow) {
+  if (!restoreMaximized) return;
+  restoreMaximized = false;
+  target.maximize();
+}
 async function showWindow(invocation?: InputInvocation, additionalWindow?: BrowserWindow) {
   if (!additionalWindow && window && initialWindowPreparation) await initialWindowPreparation;
   const target = additionalWindow ?? window;
@@ -2003,10 +2008,7 @@ async function showWindow(invocation?: InputInvocation, additionalWindow?: Brows
           { session: invocation.session, window: invocation.window },
           target.getNativeWindowHandle().readBigUInt64LE().toString(),
           () => {
-            if (!additionalWindow && restoreMaximized) {
-              restoreMaximized = false;
-              target.maximize();
-            }
+            if (!additionalWindow) applySavedMaximization(target);
             if (target.isMinimized()) target.restore();
             target.showInactive();
           },
@@ -2014,10 +2016,7 @@ async function showWindow(invocation?: InputInvocation, additionalWindow?: Brows
         .catch((error) => log.write('error', 'gestures', String(error)));
       return;
     }
-    if (!additionalWindow && restoreMaximized) {
-      restoreMaximized = false;
-      target.maximize();
-    }
+    if (!additionalWindow) applySavedMaximization(target);
     if (target.isMinimized()) target.restore();
     target.show();
     if (!additionalWindow) notifyUpdatedWindowShown();
@@ -5108,15 +5107,12 @@ async function initialize() {
     if (spaceHtmlPreviewUrl(event.initiator?.url ?? '')) event.preventDefault();
   });
   window.on('close', (event) => {
-    if (!quitting && settings.value.host.closeToTray && tray) {
-      event.preventDefault();
-      window?.hide();
-    } else {
-      if (!quitting) {
-        event.preventDefault();
-        void quitHost();
-      }
-    }
+    if (quitting) return;
+    event.preventDefault();
+    const action = settings.value.host.windowCloseAction;
+    if (action === 'minimize') window?.minimize();
+    else if (action === 'tray' && tray) window?.hide();
+    else void quitHost();
   });
   window.webContents.on('render-process-gone', (_, details) =>
     log.write('error', 'renderer', details.reason),
@@ -5203,7 +5199,14 @@ async function initialize() {
     if (quitting || startupWindow.isDestroyed()) return;
     if (!rendered) log.write('warn', 'host', hostText('services.index.initialUiTimeout'));
     completeInitialWindowPreparation!();
-    if (!smoke && (restoreView || !settings.value.host.startMinimized)) await showWindow();
+    if (smoke) return;
+    const display = settings.value.host.startupWindowDisplay;
+    if (restoreView || display === 'show') await showWindow();
+    else if (display === 'minimize') {
+      // A taskbar restore can open the window without going through showWindow().
+      if (restoreMaximized) startupWindow.once('restore', () => applySavedMaximization(startupWindow));
+      startupWindow.minimize();
+    }
   });
   const inputPreparation = Promise.all([
     (async () => {

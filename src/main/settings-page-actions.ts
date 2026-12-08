@@ -238,6 +238,8 @@ export function buildSettingsPageActions(
     openCommandPalette,
   } = context;
   const actions: Record<string, (args: unknown[]) => Promise<unknown>> = {};
+  const openGenerationAi = async () =>
+    navigation.openManagementCenter({ view: 'core-plugins', pluginId: 'generation-ai' });
   if (page.kind === 'applet' && page.owner) {
     const pageOwner = page.owner;
     actions.providerRecovery = async ([action, inputId]) => {
@@ -756,6 +758,7 @@ export function buildSettingsPageActions(
     };
   }
   if (page.id === 'notifications') {
+    actions.openGenerationAi = openGenerationAi;
     actions.notificationSoundSelect = async () => {
       assertSettingsWritable();
       settingSounds.preview.stop('notification-settings');
@@ -1104,8 +1107,7 @@ export function buildSettingsPageActions(
         await navigation.openManagementCenter({ view: 'core-plugins', pluginId: required.id });
       };
     if (a?.mcpToolModules?.some((module) => module.apiProfile === 'speech'))
-      actions.openGenerationAi = async () =>
-        navigation.openManagementCenter({ view: 'core-plugins', pluginId: 'generation-ai' });
+      actions.openGenerationAi = openGenerationAi;
     if (a?.mcpToolModules?.length) {
       actions.openMcpIntegration = async () =>
         navigation.openManagementCenter({ view: 'core-plugins', pluginId: 'mcp-integration' });

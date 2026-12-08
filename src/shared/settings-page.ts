@@ -291,6 +291,7 @@ export type SettingsPageLinkRequest = Pick<
   'sessionId' | 'pageId' | 'actionId'
 > &
   (
+    | { action: 'openGenerationAi'; target?: never; view?: never; assignment?: never }
     | { target: import('./description-text').PageLinkTarget; view?: never; assignment?: never }
     | {
         view: import('./system-management').ManagementView;

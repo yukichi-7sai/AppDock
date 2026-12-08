@@ -4,6 +4,7 @@ import { pageKey, pageDisplay } from './applet-pages';
 import { aiToolClients, hostSettingsPages, appletSettingsPageId } from './settings-navigation';
 import { pageLinkKey, type PageLinkTarget } from './description-text';
 import { hostText } from './i18n';
+import { legacyWindowSettings } from './window-behavior';
 import { hostSettingDefinitions } from './host-settings';
 import { isSettingVisible, settingVisibilityValues, visibleSettingTarget } from './setting-visibility';
 
@@ -50,6 +51,13 @@ export function pageReferences(
       title,
       available: true,
       settingItem: { pageId, itemKey: key },
+    })),
+    ...legacyWindowSettings.map(({ key, setting }): PageReference => ({
+      kind: 'setting',
+      id: `general:item:${key}`,
+      title: hostText(`general.${setting}.label`),
+      available: true,
+      settingItem: { pageId: 'general', itemKey: setting },
     })),
     ...applets.flatMap((applet): PageReference[] => [
       {

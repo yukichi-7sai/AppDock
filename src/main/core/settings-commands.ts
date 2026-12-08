@@ -39,7 +39,8 @@ import {
   publicListFields,
   validateMcpSetting,
 } from '../../shared/mcp-setting-fields';
-import type { HostSettingDefinition } from '../../shared/host-settings';
+import { legacyWindowSettings, projectLegacyWindowSettings } from '../../shared/window-behavior';
+import { legacyWindowSettingDefinitions, type HostSettingDefinition } from '../../shared/host-settings';
 import {
   configuredAppletDefault,
   createDefaultSettings,
@@ -89,13 +90,16 @@ export class SettingsCommands {
       {
         id: 'appdock',
         title: 'AppDock',
-        fields: hostSettingDefinitions.map((field) => ({
-          ...field,
-          default: defaults[field.key],
-          ...((field.key === 'theme' || isWorkspaceThemeField(field.key)) && {
-            options: [...(field.options ?? []), ...customThemeOptions],
-          }),
-        })),
+        fields: [
+          ...hostSettingDefinitions.map((field) => ({
+            ...field,
+            default: defaults[field.key],
+            ...((field.key === 'theme' || isWorkspaceThemeField(field.key)) && {
+              options: [...(field.options ?? []), ...customThemeOptions],
+            }),
+          })),
+          ...legacyWindowSettingDefinitions(defaults),
+        ],
         available: true,
       },
       ...this.options.applets().map((a) => {
@@ -236,6 +240,7 @@ export class SettingsCommands {
               }
               for (const field of selected)
                 if (
+                  !(owner.id === 'appdock' && legacyWindowSettings.some(({ key }) => key === field.key)) &&
                   Object.hasOwn(actual, field.key) &&
                   sameSetting(actual[field.key], field.default)
                 ) {
@@ -354,6 +359,7 @@ export class SettingsCommands {
         : owner.collection
           ? { ...collectionRecord(settings, owner.collection) }
           : (settings.extensions[owner.id]?.settings ?? {});
+    if (owner.id === 'appdock') projectLegacyWindowSettings(saved);
     return Object.fromEntries(
       fields.map((f) => {
         const value = Object.hasOwn(saved, f.key) ? saved[f.key] : f.default;
@@ -363,7 +369,8 @@ export class SettingsCommands {
   }
   private overrides(owner: Owner) {
     try {
-      return this.options.settings.storedSettingOverrides(owner.id, owner.collection);
+      const saved = this.options.settings.storedSettingOverrides(owner.id, owner.collection);
+      return owner.id === 'appdock' ? projectLegacyWindowSettings({ ...saved }) : saved;
     } catch {
       return undefined;
     }
@@ -542,7 +549,8 @@ export class SettingsCommands {
   private applies(owner: string, key: string) {
     if (this.options.applets().some((a) => a.id === owner && a.collection)) return 'immediate';
     return owner === 'appdock'
-      ? (hostSettingDefinitions.find((field) => field.key === key)?.applies ?? 'immediate')
+      ? (hostSettingDefinitions.find((field) => field.key === key)?.applies ??
+        legacyWindowSettings.find((field) => field.key === key)?.applies ?? 'immediate')
       : 'settingsChanged';
   }
   private update(
@@ -602,11 +610,33 @@ export class SettingsCommands {
     const store = this.options.settings;
     let next = structuredClone(store.value);
     const before = this.values(owner, store.value, fields);
+    const requested = new Set([...Object.keys(changes), ...reset]);
+    const aliases = legacyWindowSettings.filter(
+      ({ key }) => owner.id === 'appdock' && requested.has(key),
+    );
+    // Translate legacy writes before comparing values: false also leaves taskbar minimization.
+    for (const { key, setting, off } of aliases) {
+      const { [key]: enabled, ...rest } = changes;
+      const fallback = createDefaultSettings().host[setting];
+      const action = enabled === undefined ? fallback : enabled ? 'tray' : off;
+      if (
+        (Object.hasOwn(rest, setting) && rest[setting] !== action) ||
+        (reset.includes(setting) && action !== fallback)
+      )
+        throw new SettingsCommandError(
+          'INVALID_ARGUMENT',
+          hostText('services.settingsCommands.invalidSetting'),
+        );
+      changes = rest;
+      if (enabled !== undefined && !reset.includes(setting)) changes[setting] = action;
+      reset = [...new Set(reset.map((input) => input === key ? setting : input))];
+    }
     const originalOverrides = this.overrides(owner);
     const overrides = originalOverrides === undefined ? undefined : { ...originalOverrides };
     if (overrides) {
       Object.assign(overrides, changes);
       for (const key of reset) delete overrides[key];
+      if (owner.id === 'appdock') projectLegacyWindowSettings(overrides);
     }
     if (owner.id === 'appdock') {
       for (const key of ['customAccentDark', 'customAccentLight'])
@@ -665,6 +695,11 @@ export class SettingsCommands {
           originalOverrides !== undefined &&
           Object.hasOwn(originalOverrides, key)),
     );
+    for (const { key, setting } of aliases) {
+      if (!changed.includes(setting)) continue;
+      if (!requested.has(setting)) changed.splice(changed.indexOf(setting), 1);
+      changed.push(key);
+    }
     const removedOverrides = reset.filter(
       (key) => originalOverrides !== undefined && Object.hasOwn(originalOverrides, key),
     );

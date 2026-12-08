@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import { useHostTranslation } from '../HostTranslation';
 import type { Settings } from '../../shared/contracts';
 import type {
@@ -9,7 +9,6 @@ import { resolveNotificationPolicy } from '../../shared/notification-types';
 import { SettingsDialog } from '../settings-ui/SettingsModal';
 import { SettingsField, SettingsChoice } from '../settings-ui/SettingsSections';
 import { SettingsInput } from '../settings-ui/SettingsInput';
-import { PageNavigationLink } from '../settings-ui/PageNavigationLink';
 
 /** A notification's related delivery choices are committed together. */
 export function NotificationTypeDialog({
@@ -17,17 +16,19 @@ export function NotificationTypeDialog({
   original,
   settings,
   speechConfigured,
+  speechStatus,
+  speechSettingsLink,
   invoke,
   onClose,
-  select,
 }: {
   type: NotificationTypeEntry;
   original: NotificationPreference | null;
   settings: Settings;
   speechConfigured: boolean;
+  speechStatus?: string;
+  speechSettingsLink: ReactElement;
   invoke(name: string, args?: unknown[]): Promise<unknown>;
   onClose(): void;
-  select(id: string): void;
 }) {
   const { t: translate } = useHostTranslation();
   const targetTitles = {
@@ -115,7 +116,7 @@ export function NotificationTypeDialog({
           />
           <SettingsChoice
             label={translate('settings.notificationSettings.speech')}
-            description={translate('settings.notificationSettings.speechDescription')}
+            description={speechStatus ?? translate('settings.notificationSettings.speechDescription')}
             ariaLabel={translate('settings.notificationSettings.speechLabel', {
               title: type.title,
             })}
@@ -135,20 +136,17 @@ export function NotificationTypeDialog({
           }}
         />
       </SettingsField>
-      {speaking && !speechConfigured && (
+      {speaking && (
         <SettingsField
           settingKey="speak"
           title={translate('settings.notificationSettings.speechSettings')}
-          description={translate('settings.notificationSettings.speechSettingsRequirements')}
+          description={
+            !speechStatus && !speechConfigured
+              ? translate('settings.notificationSettings.speechSettingsRequirements')
+              : undefined
+          }
         >
-          <PageNavigationLink
-            kind="setting"
-            label={translate('settings.notificationSettings.openSpeech')}
-            onOpen={() => {
-              onClose();
-              select('tts');
-            }}
-          />
+          {speechSettingsLink}
         </SettingsField>
       )}
       {type.lifetimePolicy === 'userDuration' ? (

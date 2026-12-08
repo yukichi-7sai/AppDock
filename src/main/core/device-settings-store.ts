@@ -1,3 +1,4 @@
+import { migrateWindowSettings, migrateDeviceWindowSettings } from '../../shared/window-behavior';
 import { discardRetiredMcpClient } from '../../shared/retired-mcp-client';
 import { removeRetiredMcpClientFiles } from './retired-mcp-client';
 import { discardInvalidStoredAssets } from './settings-optional-assets';
@@ -471,7 +472,7 @@ export class DeviceSettingsStore extends SettingsStore {
     this.gestureFiles = new GestureFiles(path.dirname(file));
     this.customFiles = new CustomCommandFiles(path.dirname(file));
     this.shared = new SettingsStore(file, backups, {
-      cleanStored: (raw) => discardRetiredMcpClient(discardRetiredSettings(raw)),
+      cleanStored: (raw) => migrateWindowSettings(discardRetiredMcpClient(discardRetiredSettings(raw))),
       defaults: createDefaultSettings,
       parse: (raw) => {
         const stored =
@@ -497,7 +498,7 @@ export class DeviceSettingsStore extends SettingsStore {
       path.join(path.dirname(file), `settings-${machineName}.json`),
       deviceBackups,
       {
-        cleanStored: discardRetiredMcpClient,
+        cleanStored: (raw) => migrateDeviceWindowSettings(discardRetiredMcpClient(raw)),
         defaults: () => initialDeviceSettings(machineName),
         parse: (raw) => {
           const value = parseDeviceSettings(raw, machineName);

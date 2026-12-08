@@ -1,5 +1,6 @@
 import { localizedMetadata } from './translation-metadata';
 import type { Command } from './contracts';
+import { legacyWindowSettingDefinitions } from './host-settings';
 import { generatedSettingCommands, hostSettingDefinitions } from './settings-commands';
 import { hostSettingsPageCommands, appletSettingsPageCommands } from './settings-navigation';
 import { updateCommands } from './update-commands';
@@ -160,7 +161,7 @@ const fixedHostCommands = localizedMetadata<UiCommand[]>(() => [
     extension: 'AppDock',
     available: true,
   },
-  ...generatedSettingCommands('appdock', hostSettingDefinitions, true).map((c) => ({
+  ...generatedSettingCommands('appdock', [...hostSettingDefinitions, ...legacyWindowSettingDefinitions()], true).map((c) => ({
     ...c,
     extension: 'AppDock',
   })),

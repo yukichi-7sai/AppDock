@@ -1,3 +1,4 @@
+import { legacyWindowSettings, startupWindowDisplays, windowCloseActions } from './window-behavior';
 import { localizedMetadata } from './translation-metadata';
 import type { HostSettings, SettingDefinition } from './contracts';
 import { hostText } from './i18n';
@@ -414,24 +415,30 @@ const definitions = localizedMetadata(
         minimum: 0,
         automation: true,
       },
-      closeToTray: {
+      windowCloseAction: {
         pageId: 'general',
-        title: hostText('general.closeToTray.label'),
-        description: hostText('general.closeToTray.description'),
-        type: 'boolean',
-        default: true,
+        title: hostText('general.windowCloseAction.label'),
+        description: hostText('general.windowCloseAction.description'),
+        type: 'select',
+        default: 'tray',
+        options: windowCloseActions.map((value) => ({
+          value,
+          label: hostText(`general.windowCloseAction.${value}`),
+        })),
         automation: true,
-        generateCommands: [...switches],
         applies: 'nextClose',
       },
-      startMinimized: {
+      startupWindowDisplay: {
         pageId: 'general',
-        title: hostText('general.startMinimized.label'),
-        description: hostText('general.startMinimized.description'),
-        type: 'boolean',
-        default: false,
+        title: hostText('general.startupWindowDisplay.label'),
+        description: hostText('general.startupWindowDisplay.description'),
+        type: 'select',
+        default: 'show',
+        options: startupWindowDisplays.map((value) => ({
+          value,
+          label: hostText(`general.startupWindowDisplay.${value}`),
+        })),
         automation: true,
-        generateCommands: [...switches],
         applies: 'nextStart',
       },
       startPage: {
@@ -494,6 +501,22 @@ export const hostSettingDefinitions = localizedMetadata<HostSettingDefinition[]>
     ...definition,
   })),
 );
+export function legacyWindowSettingDefinitions(defaults?: HostSettings) {
+  return legacyWindowSettings.map(({ key, setting, applies }): SettingDefinition & Pick<
+    HostSettingDefinition, 'pageId' | 'catalogKey' | 'applies'
+  > => ({
+    key,
+    pageId: 'general',
+    catalogKey: setting,
+    applies,
+    title: hostText(`general.${key}.label`),
+    description: hostText(`general.${key}.description`),
+    type: 'boolean',
+    default: defaults?.[setting] === 'tray',
+    automation: true,
+    generateCommands: [...switches],
+  }));
+}
 export function hostSettingsDefaults(): HostSettings {
   return structuredClone({
     ...specializedHostDefaults,

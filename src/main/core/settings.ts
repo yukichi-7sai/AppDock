@@ -1,3 +1,4 @@
+import { migrateDeviceWindowSettings, migrateWindowSettings } from '../../shared/window-behavior';
 import { discardRetiredMcpClient } from '../../shared/retired-mcp-client';
 import { discardInvalidStoredAssets } from './settings-optional-assets';
 import { discardRetiredSettings } from '../../shared/retired-settings';
@@ -227,11 +228,12 @@ class SettingsStore<T = Settings> extends EventEmitter {
       this.storedCache.ino === stat.ino
     )
       return structuredClone(this.storedCache.value);
-    const value = JSON.parse(
+    const raw = JSON.parse(
       this.readBytes(this.file)
         .toString('utf8')
         .replace(/^\uFEFF/, ''),
     );
+    const value = migrateDeviceWindowSettings(raw);
     if (!isObject(value)) {
       this.storedCache = undefined;
       throw new SettingsReadError('read-invalid');
@@ -384,7 +386,7 @@ class SettingsStore<T = Settings> extends EventEmitter {
       // Preserve every other stored field and use the ordinary atomic conflict check.
       const cleanStored = this.codec
         ? this.codec.cleanStored
-        : (raw: unknown) => discardRetiredMcpClient(discardRetiredSettings(raw));
+        : (raw: unknown) => migrateWindowSettings(discardRetiredMcpClient(discardRetiredSettings(raw)));
       if (cleanStored) {
         try {
           const previous = this.readBytes(this.file);

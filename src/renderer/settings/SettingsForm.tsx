@@ -66,6 +66,7 @@ export function SettingsForm({
   select,
   invoke,
   onOpenNotificationCenter,
+  onOpenGenerationAi,
   providerTab,
   providerReset,
   appletTab,
@@ -76,6 +77,7 @@ export function SettingsForm({
   select(id: string): void;
   invoke(name: string, args?: unknown[]): Promise<unknown>;
   onOpenNotificationCenter(): Promise<unknown>;
+  onOpenGenerationAi(): Promise<unknown>;
   providerTab: string;
   providerReset: number;
   appletTab?: string;
@@ -232,7 +234,9 @@ export function SettingsForm({
   if (category === 'notifications')
     return (
       <NotificationSettings
-        generationUnavailable={!!aux.generationAiNotice}
+        generationNotice={aux.generationAiNotice}
+        showSpeechSettings={model.content.navigation.some((entry) => entry.id === 'tts')}
+        onOpenGenerationAi={onOpenGenerationAi}
         editor={editor}
         types={aux.notificationTypes ?? []}
         auxiliary={aux.notificationSpeech}
@@ -673,15 +677,27 @@ export function SettingsForm({
                   ))}
                 </select>
               </SettingRow>
-              {(['closeToTray', 'startMinimized'] as const).map((key) => (
-                <SettingRow key={key} pageId={category} itemKey={key}>
-                  <Toggle
-                    label={hostSettingItem(category, key, language).title}
-                    checked={settings.host[key]}
-                    onChange={(v) => edit({ ...settings, host: { ...settings.host, [key]: v } })}
-                  />
-                </SettingRow>
-              ))}
+              {(['windowCloseAction', 'startupWindowDisplay'] as const).map((key) => {
+                const item = hostSettingItem(category, key, language);
+                return (
+                  <SettingRow key={key} pageId={category} itemKey={key}>
+                    <select
+                      aria-label={item.title}
+                      value={settings.host[key]}
+                      disabled={busy}
+                      onChange={(event) =>
+                        edit({ ...settings, host: { ...settings.host, [key]: event.target.value } })
+                      }
+                    >
+                      {item.definition?.options?.map(({ value, label }) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </SettingRow>
+                );
+              })}
               <SettingRow pageId={category} itemKey="logFileRetentionCount">
                 <SettingsInput
                   type="number"

@@ -320,6 +320,12 @@ export class SettingsPageSession {
     return (await run([request.requestId, request.serverId, request.prompt])) as string[];
   }
   async navigate(request: SettingsPageLinkRequest) {
+    if (request && 'action' in request) {
+      if (request.action !== 'openGenerationAi' || this.error || this.options.editor.metadata().pending)
+        throw Error(hostText('settings.pageError.operationDenied'));
+      await this.transientAction(request, 'openGenerationAi')([]);
+      return;
+    }
     if (request && 'view' in request) {
       // A rejected stack edit belongs to its draft. It can be revisited from either managed view.
       const fromSettings = this.request.context === 'full' &&
@@ -355,6 +361,7 @@ export class SettingsPageSession {
       | 'openCommandPalette'
       | 'cancelCommandPalette'
       | 'openPageLink'
+      | 'openGenerationAi'
       | 'selectManagementView'
       | 'imageAiPreview',
   ) {
@@ -487,6 +494,7 @@ export class SettingsPageSession {
         if (
           !issued ||
           issued === this.actions.get('imageAiPreview') ||
+          issued === this.actions.get('openGenerationAi') ||
           issued === this.actions.get('selectManagementView') ||
           !Array.isArray(op.args ?? [])
         )

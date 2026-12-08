@@ -2,6 +2,7 @@ import { localizedMetadata } from './translation-metadata';
 import { hostText } from './i18n';
 import { commandTextPlain, type CommandReference } from './command-text';
 import { pageReferences } from './page-links';
+import { migrateWindowSettings } from './window-behavior';
 import { hostSettingDefinitions } from './host-settings';
 import {
   hostPageSettingsPaths,
@@ -467,8 +468,8 @@ const localizedHostFields = {
     ['cacheSize', 'cache.size', 'cache.sizeHint'],
     ['clearCache', 'cache.clear', 'cache.clearHint'],
     ['startPage', 'general.startPage.label', 'general.startPage.description'],
-    ['closeToTray', 'general.closeToTray.label', 'general.closeToTray.description'],
-    ['startMinimized', 'general.startMinimized.label', 'general.startMinimized.description'],
+    ['windowCloseAction', 'general.windowCloseAction.label', 'general.windowCloseAction.description'],
+    ['startupWindowDisplay', 'general.startupWindowDisplay.label', 'general.startupWindowDisplay.description'],
   ],
 } as const;
 function hostRows(
@@ -1070,7 +1071,8 @@ export function applySettingsJson(
   text: string,
   source: 'form' | 'json' = 'json',
 ): Settings {
-  const input: unknown = JSON.parse(text);
+  const parsed: unknown = JSON.parse(text);
+  const input = page.id === 'general' && page.kind === 'host' ? migrateWindowSettings(parsed) : parsed;
   if (!object(input) || !page.json) throw Error(hostText('settings.settings-catalog.jsonObject'));
   const kind =
     source === 'json' && page.kind === 'host' ? generationSettingKind(page.id) : undefined;

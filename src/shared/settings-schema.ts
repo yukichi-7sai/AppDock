@@ -1,3 +1,4 @@
+import { migrateWindowSettings } from './window-behavior';
 import { defaultTitlebarLayout, parseTitlebarLayout } from './titlebar';
 import { discardRetiredMcpClient } from './retired-mcp-client';
 import { discardStoredRetiredConditions } from './retired-command-conditions';
@@ -89,7 +90,7 @@ export function parseSettings(
   value: unknown,
   defaults = startupDefaults ?? createFactorySettings(),
 ): Settings {
-  value = discardRetiredMcpClient(value);
+  value = migrateWindowSettings(discardRetiredMcpClient(value));
   if (object(value)) {
     const { operationPermissions: _operationPermissions, ...settings } = value;
     value = restoreTriggerStackStorage(discardStoredRetiredConditions(settings));
@@ -191,9 +192,6 @@ export function parseSettings(
       throw new Error(hostText('validation.fontFamily', { key }));
   for (const key of ['customAccentDark', 'customAccentLight'])
     if (!isAccentHex(value.host[key])) throw new Error(hostText('validation.hostColor', { key }));
-  for (const key of ['closeToTray', 'startMinimized'])
-    if (typeof value.host[key] !== 'boolean')
-      throw new Error(hostText('validation.hostBoolean', { key }));
   const language = value.host.language === undefined ? defaultHostLanguage : value.host.language;
   // A shared profile can select a pack installed only on another PC.
   if (!validHostLanguageCode(language)) throw new Error(hostText('language.invalid'));

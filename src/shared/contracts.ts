@@ -32,7 +32,7 @@ export interface HostSettings {
   notificationBannerPosition: import('./notifications').NotificationBannerPosition;
   notificationBannerShadow: boolean;
   notificationDesktopShadow: boolean;
-  closeToTray: boolean;
+  windowCloseAction: import('./window-behavior').WindowCloseAction;
   logFileRetentionCount: number;
   debugLogging: boolean;
   auditLogMasking: boolean;
@@ -42,7 +42,7 @@ export interface HostSettings {
   cacheRetentionDays: number;
   fileWatchAssistanceEnabled: boolean;
   fileWatchAssistanceIntervalSeconds: number;
-  startMinimized: boolean;
+  startupWindowDisplay: import('./window-behavior').StartupWindowDisplay;
   startPage: import('./start-page').StartPage;
   startAtLogon: boolean;
   runAsAdministrator: boolean;

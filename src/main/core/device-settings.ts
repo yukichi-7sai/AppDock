@@ -53,6 +53,7 @@ import {
   type HostPageConfiguration,
   type HostPageSettingsId,
 } from '../../shared/host-page-settings';
+import { migrateDeviceWindowSettings } from '../../shared/window-behavior';
 import { parseSettingDefinitions } from '../../shared/setting-definitions';
 import { parseAppletPages } from '../../shared/applet-pages';
 import {
@@ -175,7 +176,7 @@ export function initialDeviceSettings(
 }
 
 export function parseDeviceSettings(raw: unknown, name: string): DeviceSettings {
-  raw = discardRetiredMcpClient(withoutGenerationSettings(raw));
+  raw = migrateDeviceWindowSettings(discardRetiredMcpClient(withoutGenerationSettings(raw)));
   // Discard the retired generator section independently of the other device settings.
   if (object(raw) && object(raw.generationAi) && raw.generationAi.version === 1) {
     const { generationAi: retiredGeneration, ...current } = raw;

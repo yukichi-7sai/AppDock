@@ -401,6 +401,18 @@ export class SettingsViewClient {
       },
     };
   }
+  async openGenerationAi() {
+    const model = await this.preparePageChange();
+    const actionId = model.content.actions.openGenerationAi;
+    if (!this.transport.navigate || !actionId || model.content.editing.error)
+      throw Error(hostText('settings.runtime.unavailable'));
+    await this.transport.navigate(this.connectionId, {
+      sessionId: model.content.editing.sessionId,
+      pageId: model.content.page.id,
+      actionId,
+      action: 'openGenerationAi',
+    });
+  }
   async selectManagementView(
     view: import('../../shared/system-management').ManagementView,
     assignment?: import('../../shared/system-management').ManagementAssignmentTarget,

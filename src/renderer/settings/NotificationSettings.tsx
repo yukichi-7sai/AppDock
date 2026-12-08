@@ -47,7 +47,9 @@ export function NotificationSettings({
   editor,
   types,
   auxiliary,
-  generationUnavailable,
+  generationNotice,
+  showSpeechSettings,
+  onOpenGenerationAi,
   soundState,
   invoke,
   busy,
@@ -56,7 +58,9 @@ export function NotificationSettings({
 }: {
   editor: FormEditor;
   types: NotificationTypeEntry[];
-  generationUnavailable: boolean;
+  generationNotice?: SettingsPageAuxiliary['generationAiNotice'];
+  showSpeechSettings: boolean;
+  onOpenGenerationAi(): Promise<unknown>;
   auxiliary?: SettingsPageAuxiliary['notificationSpeech'];
   soundState?: SettingsPageAuxiliary['notificationSound'];
   invoke(name: string, args?: unknown[]): Promise<unknown>;
@@ -105,6 +109,31 @@ export function NotificationSettings({
     type: NotificationTypeEntry;
     original: NotificationPreference | null;
   } | null>(null);
+  let speechStatus: string | undefined;
+  switch (generationNotice) {
+    case 'settings.generationAi.disabled':
+      speechStatus = translate('settings.notificationSettings.speechDisabled');
+      break;
+    case 'settings.generationAi.restart':
+      speechStatus = translate('settings.notificationSettings.speechAfterRestart');
+      break;
+    default:
+      if (generationNotice) speechStatus = translate(generationNotice);
+      else if (!showSpeechSettings)
+        speechStatus = translate('settings.notificationSettings.speechUntilRestart');
+  }
+  const speechSettingsLink = (
+    <PageNavigationLink
+      kind={showSpeechSettings ? 'setting' : 'page'}
+      label={translate(
+        showSpeechSettings ? 'settings.notificationSettings.openSpeech' : 'settings.generationAi.manage',
+      )}
+      onOpen={() => {
+        setEditing(null);
+        return showSpeechSettings ? select('tts') : onOpenGenerationAi();
+      }}
+    />
+  );
   const unknown = overrides.filter(
     (r) => !types.some((t) => notificationTypeKey(t) === notificationTypeKey(r)),
   );
@@ -315,6 +344,7 @@ export function NotificationSettings({
           title={translate('settings.notificationSettings.speech')}
           data-testid="notification-speech"
           description={
+            speechStatus ??
             auxiliary?.connections.find((c) => c.id === connectionId)?.name ??
             translate('settings.notificationSettings.unset')
           }
@@ -323,15 +353,13 @@ export function NotificationSettings({
         >
           <SettingsField
             title={translate('settings.notificationSettings.ttsSettings')}
-            description={translate('settings.notificationSettings.ttsHint')}
+            description={translate(
+              showSpeechSettings
+                ? 'settings.notificationSettings.ttsHint'
+                : 'settings.notificationSettings.manageSpeechHint',
+            )}
           >
-            <SettingsActions>
-              <PageNavigationLink
-                kind="setting"
-                label={translate('settings.notificationSettings.openSettings')}
-                onOpen={() => select('tts')}
-              />
-            </SettingsActions>
+            <SettingsActions>{speechSettingsLink}</SettingsActions>
           </SettingsField>
           <SettingsField
             title={translate('settings.notificationSettings.connection')}
@@ -381,16 +409,17 @@ export function NotificationSettings({
           <SettingsField
             title={translate('settings.notificationSettings.preview')}
             description={
-              !configured
+              (generationNotice && speechStatus) ??
+              (!configured
                 ? translate('settings.notificationSettings.previewRequirements')
-                : (previewState ?? translate('settings.notificationSettings.previewHint'))
+                : (previewState ?? translate('settings.notificationSettings.previewHint')))
             }
             error={previewJob?.error?.message}
           >
             <SettingsActions {...settingAnchor('notifications', 'speech.preview')}>
               <button
                 className="primary"
-                disabled={generationUnavailable || busy || pending || previewActive || !configured}
+                disabled={!!generationNotice || busy || pending || previewActive || !configured}
                 onClick={() => void run('notificationPreview', [crypto.randomUUID()])}
               >
                 {translate('settings.notificationSettings.previewAction')}
@@ -541,9 +570,10 @@ export function NotificationSettings({
             original={editing.original}
             settings={settings}
             speechConfigured={!!configured}
+            speechStatus={speechStatus}
+            speechSettingsLink={speechSettingsLink}
             invoke={invoke}
             onClose={() => setEditing(null)}
-            select={select}
           />
         </SettingsMcpScope>
       )}
