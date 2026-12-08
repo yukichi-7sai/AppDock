@@ -83,8 +83,8 @@
   overflow-wrap: anywhere;
 }
 .command-selection-providers > button[aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--theme-selection-text, var(--appdock-selection-text, var(--accent)));
+  background: var(--theme-selection-surface, var(--appdock-selection-surface, var(--accent-soft)));
   border-color: var(--accent);
 }
 .command-selection-option {
@@ -101,7 +101,8 @@
   background: var(--raised);
 }
 .command-selection-option[aria-selected='true'] {
-  background: var(--accent-soft);
+  background: var(--theme-selection-surface, var(--appdock-selection-surface, var(--accent-soft)));
+  color: var(--theme-selection-text, var(--appdock-selection-text, var(--text)));
   border-color: var(--accent);
 }
 .command-selection-option > div {
@@ -167,7 +168,10 @@
   }
 }
 @container settings-dialog (max-height: 540px) {
-  .command-selection-dialog > .settings-status-area:has(> .settings-error:only-child[data-error='false'][data-message='false']) {
+  .command-selection-dialog
+    > .settings-status-area:has(
+      > .settings-error:only-child[data-error='false'][data-message='false']
+    ) {
     block-size: 0;
     margin-block: 0;
     overflow: clip;
@@ -188,4 +192,8 @@
   .command-selection-dialog > footer {
     margin-top: 8px;
   }
+}
+
+.command-selection-option[aria-selected='true'] small {
+  color: inherit;
 }

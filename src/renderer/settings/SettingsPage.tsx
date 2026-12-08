@@ -303,7 +303,6 @@ export function SettingsPage({
       </div>,
     );
   const { page, navigation, editing } = model.content;
-  const openGenerationAi = () => c.openGenerationAi();
   const editor = c.editor(model);
   const headingApplet =
     page.kind === 'applet' && !page.collection && !page.unavailableReason
@@ -486,7 +485,7 @@ export function SettingsPage({
                     ? 'settings.generationAi.auditionOff' : model.content.auxiliary.generationAiNotice)}
                   {page.kind === 'applet' && (
                     <> <PageNavigationLink kind="page" label={t('settings.generationAi.manage')}
-                      onOpen={openGenerationAi} /></>
+                      onOpen={() => c.navigateAction({ action: 'openGenerationAi' })} /></>
                   )}
                 </p>
               )}
@@ -499,7 +498,7 @@ export function SettingsPage({
                 editor={editor}
                 select={(pageId) => act({ kind: 'select', pageId })}
                 invoke={c.invoke}
-                onOpenGenerationAi={openGenerationAi}
+                navigateAction={c.navigateAction}
                 onOpenNotificationCenter={async () => {
                   await c.preparePageChange();
                   await window.dock.executeCommand('appdock.notifications.open');

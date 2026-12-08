@@ -42,7 +42,10 @@
   justify-self: end;
 }
 .core-plugins-grid[data-stacked] [data-management-row][aria-selected='true'] {
-  background-color: var(--accent-soft);
+  background-color: var(
+    --theme-selection-surface,
+    var(--appdock-selection-surface, var(--accent-soft))
+  );
 }
 .core-plugins-grid[data-stacked] [data-management-row][aria-selected='true'] > [data-column] {
   background-color: transparent;

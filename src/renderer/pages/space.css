@@ -144,16 +144,18 @@
 :is(.space-toolbar, .space-work-view-bar, .space-display-bar) .adaptive-toolbar-track {
   padding: 3px 10px;
 }
-:is(.space-toolbar, .space-work-view-bar, .space-display-bar) .adaptive-toolbar-side :is(.adaptive-toolbar-group, .page-notice-slot) > button.appdock-icon-button {
+:is(.space-toolbar, .space-work-view-bar, .space-display-bar)
+  .adaptive-toolbar-side
+  :is(.adaptive-toolbar-group, .page-notice-slot)
+  > button.appdock-icon-button {
   height: 28px;
   min-height: 28px;
 }
 .space-toolbar .page-notice-slot {
   block-size: 28px;
 }
-.space-toolbar.page-header .ui-action-button {
-  min-height: 28px;
-  padding: 2px 8px;
+.space-toolbar button.space-search-toggle:has(.space-search-active) {
+  width: auto;
 }
 .space-pane-toolbar button[aria-pressed='true'],
 .space-extension-toolbar button[aria-pressed='true'],
@@ -621,7 +623,7 @@ button.space-work-values-reset:hover:not(:disabled) {
   padding: 0;
 }
 .space-preview-tools .media-icon-button[aria-disabled='true'] {
-  opacity: .45;
+  opacity: 0.45;
 }
 
 .space-html-preview {
@@ -637,14 +639,28 @@ button.space-work-values-reset:hover:not(:disabled) {
   gap: 10px;
   padding: 10px;
 }
-.space-extension-details :is(p, fieldset) { margin: 0; }
-.space-extension-details fieldset { min-inline-size: 0; border: 0; padding: 0; }
-.space-extension-details legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+.space-extension-details :is(p, fieldset) {
+  margin: 0;
+}
+.space-extension-details fieldset {
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+}
+.space-extension-details legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
 .split-scroll-container[data-mode='unified']:has(> .space-extension-detail-pane) {
   grid-template-columns: minmax(0, 1fr);
 }
-.space-extension-detail-pane > .split-scroll-body { padding: 0; }
-.space-extension-associations { padding-block-end: 8px; }
+.space-extension-detail-pane > .split-scroll-body {
+  padding: 0;
+}
+.space-extension-associations {
+  padding-block-end: 8px;
+}
 .space-extension-associations .layout-visibility-check {
   display: inline-grid;
   place-items: center;
@@ -652,4 +668,7 @@ button.space-work-values-reset:hover:not(:disabled) {
   min-height: 28px;
   cursor: pointer;
 }
-.space-extension-associations .layout-visibility-check input { margin: 0; accent-color: var(--accent); }
+.space-extension-associations .layout-visibility-check input {
+  margin: 0;
+  accent-color: var(--accent);
+}

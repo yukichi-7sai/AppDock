@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Icon, type IconName } from '../../Icon';
 import './icon-button.css';
 
@@ -10,6 +10,7 @@ export function IconButton({
   showLabel = false,
   collapseLabel = true,
   labelPriority,
+  trailing,
   disabled,
   className = '',
   onClick,
@@ -21,6 +22,7 @@ export function IconButton({
   showLabel?: boolean;
   collapseLabel?: boolean;
   labelPriority?: number;
+  trailing?: ReactNode;
 }) {
   return (
     <button
@@ -47,6 +49,7 @@ export function IconButton({
           {label}
         </span>
       )}
+      {trailing}
     </button>
   );
 }

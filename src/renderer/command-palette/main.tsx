@@ -8,6 +8,7 @@ import type {
 import { HostTranslationProvider } from '../HostTranslation';
 import { CommandPalette } from './CommandPalette';
 import '../theme.css';
+import '../theme-tokens.css';
 import './surface.css';
 import './palette.css';
 declare global {

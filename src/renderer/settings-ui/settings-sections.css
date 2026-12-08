@@ -9,16 +9,18 @@
 .settings-section {
   --settings-section-inline-inset: 22px;
   --settings-section-heading-size: 28px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
+  border: var(--theme-panel-border, 1px solid var(--border));
+  border-radius: var(--theme-panel-radius, 14px);
   min-width: 0;
-  background: var(--panel);
+  background: var(--theme-panel-surface, var(--panel));
+  box-shadow: var(--theme-panel-shadow, none);
 }
 .settings-section.settings-section-group {
   padding-top: 20px;
   border: 0;
   border-radius: 0;
   background: transparent;
+  box-shadow: none;
 }
 .settings-section.settings-section-group > :is(header, summary) {
   padding: 0 0 14px;
@@ -146,6 +148,7 @@
   border-bottom: 1px solid var(--border);
   border-radius: 0;
   background: transparent;
+  box-shadow: none;
 }
 .settings-section.settings-section-row:last-child {
   border-bottom: 0;
@@ -383,6 +386,7 @@
   padding: 0;
   border: 0;
   background: transparent;
+  box-shadow: none;
 }
 .settings-combobox-options {
   position: fixed;
@@ -415,9 +419,9 @@
 .settings-section :where(button:not([class]), button.primary, button.secondary) {
   min-height: var(--settings-control-height, 34px);
   padding: var(--settings-control-padding-y, 7px) 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--raised);
+  border: var(--theme-control-border-width, 1px) solid var(--border);
+  border-radius: var(--theme-button-radius, 8px);
+  background: var(--theme-button-surface, var(--raised));
   font-size: 12px;
 }
 .settings-section button.primary {
@@ -439,8 +443,8 @@
   align-items: center;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  border: var(--theme-control-border-width, 1px) solid var(--border);
+  border-radius: var(--theme-button-radius, 10px);
   cursor: pointer;
   min-width: 0;
 }
@@ -464,6 +468,7 @@
   border: 0;
   border-radius: 0;
   background: transparent;
+  box-shadow: none;
 }
 .settings-choice input {
   width: 16px;

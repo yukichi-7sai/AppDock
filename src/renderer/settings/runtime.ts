@@ -5,6 +5,7 @@ import type { Settings } from '../../shared/contracts';
 import type { CommandPaletteRequest, CommandPaletteResult } from '../../shared/overlays';
 import type {
   SettingsPageModel,
+  SettingsPageNavigationAction,
   SettingsPageOperation,
   SettingsPageApi,
 } from '../../shared/settings-page';
@@ -119,13 +120,11 @@ export class SettingsViewClient {
   ): Promise<unknown> {
     if (opensAppletManagement(operation)) return this.selectManagementView('applet-management');
     if (operation.kind === 'select' && operation.pageId === 'custom-commands')
-      return this.preparePageChange().then(() =>
-        this.invoke('openAssignments', ['custom-commands']),
-      );
+      return this.navigateAction({ action: 'openAssignments', destinationPageId: operation.pageId });
     if (operation.kind === 'move') {
       const pageId = operation.itemId.split('/')[0];
       if (assignmentSettingsTarget(pageId, operation.itemId))
-        return this.preparePageChange().then(() => this.invoke('openAssignments', [pageId]));
+        return this.navigateAction({ action: 'openAssignments', destinationPageId: pageId });
     }
     if (
       operation.kind === 'edit' &&
@@ -256,8 +255,7 @@ export class SettingsViewClient {
   invoke = (name: string, args: unknown[] = []): Promise<unknown> => {
     const pageId = this.model?.content.page.id;
     const storageSignature = this.model?.content.auxiliary.storage?.signature;
-    // Long operations (palette, updates) must not hold the input queue or their cancel action.
-    return this.chain.then(async () => {
+    const work = this.chain.then(async () => {
       this.accept(await this.transport.get(this.connectionId));
       const m = this.model!;
       const id = m.content.actions[name];
@@ -300,6 +298,10 @@ export class SettingsViewClient {
       this.failed('');
       return response.result;
     });
+    // General reads the size on mount. Finish that page-bound read before navigation closes it.
+    // Interactive operations (palette, updates) must stay outside the queue so they can be cancelled.
+    if (name === 'cacheSize') this.chain = work.then(() => {}, () => {});
+    return work;
   };
   private setShortcutRecording(recording: boolean): Promise<void> {
     if (!this.transport.input)
@@ -401,18 +403,18 @@ export class SettingsViewClient {
       },
     };
   }
-  async openGenerationAi() {
+  navigateAction = async (destination: SettingsPageNavigationAction) => {
     const model = await this.preparePageChange();
-    const actionId = model.content.actions.openGenerationAi;
+    const actionId = model.content.actions[destination.action];
     if (!this.transport.navigate || !actionId || model.content.editing.error)
       throw Error(hostText('settings.runtime.unavailable'));
     await this.transport.navigate(this.connectionId, {
       sessionId: model.content.editing.sessionId,
       pageId: model.content.page.id,
       actionId,
-      action: 'openGenerationAi',
+      ...destination,
     });
-  }
+  };
   async selectManagementView(
     view: import('../../shared/system-management').ManagementView,
     assignment?: import('../../shared/system-management').ManagementAssignmentTarget,

@@ -24,6 +24,10 @@ let current = read();
 let signature = '';
 const surfaces = new Map<WebContents, { url: string; workspace?: boolean }>();
 const appletOwners = new Map<WebContents, string>();
+let hostStyleRoots: string[] = [];
+function hostStyleAllowed(contents: WebContents, url: string): boolean {
+  return !appletOwners.has(contents) && hostStyleRoots.some((root) => url.startsWith(root));
+}
 let readAppletLocalization: (id: string) => AppletLocalizationSnapshot | undefined = () =>
   undefined;
 function localization(contents: WebContents) {
@@ -45,6 +49,7 @@ function appearanceSnapshot() {
     next.notificationDesktopShadow,
     next.workspaceThemes,
     next.fontOverrides,
+    next.customCss,
   ]);
   if (key !== signature) {
     signature = key;
@@ -53,10 +58,15 @@ function appearanceSnapshot() {
   return current;
 }
 function appearanceForSurface(
-  { workspaceThemes, ...appearance }: AppearanceUpdate,
+  { workspaceThemes, customCss, ...appearance }: AppearanceUpdate,
   workspace?: boolean,
+  hostStyle = false,
 ) {
-  return workspace && workspaceThemes ? { ...appearance, workspaceThemes } : appearance;
+  return {
+    ...appearance,
+    ...(workspace && workspaceThemes ? { workspaceThemes } : {}),
+    ...(hostStyle ? { customCss: customCss ?? "" } : {}),
+  };
 }
 export function configureAppearance(
   reader: typeof read,
@@ -65,6 +75,7 @@ export function configureAppearance(
   appletLocalization: typeof readAppletLocalization = () => undefined,
 ) {
   read = reader;
+  hostStyleRoots = translationRoots;
   readAppletLocalization = appletLocalization;
   ipc.handle('generation-presets:snapshot', (event) => {
     if (
@@ -112,7 +123,7 @@ export function configureAppearance(
       return hostResources;
     }
     if (request === 'accent-colors') return accentColorCatalog;
-    return appearanceForSurface(appearanceSnapshot(), surface.workspace);
+    return appearanceForSurface(appearanceSnapshot(), surface.workspace, hostStyleAllowed(event.sender, surface.url));
   });
 }
 export function appearanceArguments(workspace = false): string[] {
@@ -141,7 +152,7 @@ export function registerAppearance(
       void contents.insertCSS(localUiSelectionCss, { cssOrigin: 'user' }).catch(() => {
         // Reapply with the other shared local UI rules after the next document load.
       });
-      contents.send('appearance:changed', appearanceForSurface(appearanceSnapshot(), workspace));
+      contents.send('appearance:changed', appearanceForSurface(appearanceSnapshot(), workspace, hostStyleAllowed(contents, url)));
     }
   });
 }
@@ -155,7 +166,7 @@ export function refreshAppearance() {
   publishedLanguage = value.language;
   for (const [contents, { url, workspace }] of surfaces) {
     if (!contents.isDestroyed() && contents.getURL() === url) {
-      contents.send('appearance:changed', appearanceForSurface(value, workspace));
+      contents.send('appearance:changed', appearanceForSurface(value, workspace, hostStyleAllowed(contents, url)));
       if (languageChanged) {
         const snapshot = localization(contents);
         if (snapshot) contents.send('applet-localization:changed', snapshot);

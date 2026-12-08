@@ -293,10 +293,11 @@
   align-items: center;
   flex: 1;
   min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: var(--theme-input-border-width, var(--theme-control-border-width, 1px)) solid
+    var(--border);
+  border-radius: var(--theme-input-radius, 12px);
   padding: 0 14px;
-  background: var(--panel);
+  background: var(--theme-input-surface, var(--panel));
   gap: 10px;
 }
 .command-shortcut-search > span {
@@ -320,7 +321,7 @@
   width: 155px;
   flex: none;
   margin: 0;
-  border-radius: 12px;
+  border-radius: var(--theme-input-radius, 12px);
   padding: var(--settings-control-padding-y, 10px) 12px;
 }
 .command-shortcut-summary {
@@ -569,7 +570,7 @@
   margin-left: auto;
 }
 .applet-shortcut-dialog > footer button {
-  border-radius: 8px;
+  border-radius: var(--theme-button-radius, 8px);
   min-height: var(--settings-control-height, 34px);
   padding: var(--settings-control-padding-y, 9px) 16px;
 }

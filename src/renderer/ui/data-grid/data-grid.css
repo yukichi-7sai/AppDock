@@ -143,8 +143,11 @@
   background: color-mix(in srgb, var(--accent) 8%, var(--panel));
 }
 .data-grid tbody tr[aria-selected='true'] > [data-column] {
-  background: var(--accent-soft);
-  color: var(--accent);
+  /* Secondary text must remain readable on the shared selection surface. */
+  --muted: var(--theme-selection-text, var(--appdock-selection-text, var(--text)));
+  --faint: var(--muted);
+  background: var(--theme-selection-surface, var(--appdock-selection-surface, var(--accent-soft)));
+  color: var(--theme-selection-text, var(--appdock-selection-text, var(--accent)));
 }
 .data-grid :is(tr, th, td, [role='separator']):focus-visible {
   outline: 2px solid var(--accent);
@@ -217,6 +220,8 @@
     border-color: Highlight;
   }
   .data-grid tbody tr[aria-selected='true'] > [data-column] {
+    --muted: HighlightText;
+    --faint: HighlightText;
     background: Highlight;
     color: HighlightText;
     forced-color-adjust: none;

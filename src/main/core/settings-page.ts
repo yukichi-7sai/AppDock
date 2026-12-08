@@ -321,9 +321,15 @@ export class SettingsPageSession {
   }
   async navigate(request: SettingsPageLinkRequest) {
     if (request && 'action' in request) {
-      if (request.action !== 'openGenerationAi' || this.error || this.options.editor.metadata().pending)
+      if (this.error || this.options.editor.metadata().pending)
         throw Error(hostText('settings.pageError.operationDenied'));
-      await this.transientAction(request, 'openGenerationAi')([]);
+      if (request.action === 'openAssignments') {
+        await this.transientAction(request, 'openAssignments')([request.destinationPageId]);
+      } else if (request.action === 'openGenerationAi') {
+        await this.transientAction(request, 'openGenerationAi')([]);
+      } else {
+        throw Error(hostText('settings.pageError.operationDenied'));
+      }
       return;
     }
     if (request && 'view' in request) {
@@ -362,6 +368,7 @@ export class SettingsPageSession {
       | 'cancelCommandPalette'
       | 'openPageLink'
       | 'openGenerationAi'
+      | 'openAssignments'
       | 'selectManagementView'
       | 'imageAiPreview',
   ) {
@@ -495,6 +502,7 @@ export class SettingsPageSession {
           !issued ||
           issued === this.actions.get('imageAiPreview') ||
           issued === this.actions.get('openGenerationAi') ||
+          issued === this.actions.get('openAssignments') ||
           issued === this.actions.get('selectManagementView') ||
           !Array.isArray(op.args ?? [])
         )

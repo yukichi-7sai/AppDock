@@ -76,6 +76,8 @@ export type WorkspaceThemes = Partial<
 export type AppearanceUpdate = AppearanceSnapshot & {
   workspaceThemes?: WorkspaceThemes;
   fontOverrides?: { ui: string; monospace: string };
+  /** Private host-owned renderer stylesheet; not part of the public applet API. */
+  customCss?: string;
 };
 
 export interface AppearanceApi {

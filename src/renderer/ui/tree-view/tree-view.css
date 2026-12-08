@@ -43,9 +43,12 @@
   white-space: nowrap;
 }
 .ad-tree-row[aria-selected='true'] {
-  --tree-row-fill: var(--accent-soft);
-  background: var(--accent-soft);
-  color: var(--accent);
+  --tree-row-fill: var(
+    --theme-selection-surface,
+    var(--appdock-selection-surface, var(--accent-soft))
+  );
+  background: var(--tree-row-fill);
+  color: var(--theme-selection-text, var(--appdock-selection-text, var(--accent)));
 }
 .ad-tree-row:hover {
   border-color: var(--accent);
@@ -132,4 +135,8 @@
   color: var(--muted);
   font-size: 11px;
   white-space: nowrap;
+}
+
+.ad-tree-row[aria-selected='true'] .ad-tree-count {
+  color: inherit;
 }

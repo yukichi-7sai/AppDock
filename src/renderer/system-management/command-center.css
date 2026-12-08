@@ -91,8 +91,8 @@
   cursor: pointer;
 }
 .command-target-tabs > [aria-selected='true'] {
-  color: var(--text);
-  background: var(--accent-soft);
+  color: var(--theme-selection-text, var(--appdock-selection-text, var(--text)));
+  background: var(--theme-selection-surface, var(--appdock-selection-surface, var(--accent-soft)));
   border-bottom-color: var(--accent);
 }
 .command-target-empty-filter {
@@ -154,7 +154,8 @@
   cursor: pointer;
 }
 .management-gesture-target:has(:checked) {
-  background: var(--accent-soft);
+  background: var(--theme-selection-surface, var(--appdock-selection-surface, var(--accent-soft)));
+  color: var(--theme-selection-text, var(--appdock-selection-text, var(--text)));
 }
 .management-gesture-target:has(> :focus-visible) {
   outline: 2px solid var(--accent);
@@ -167,6 +168,9 @@
 }
 .management-gesture-target small {
   color: var(--muted);
+}
+.management-gesture-target:has(:checked) small {
+  color: var(--theme-selection-text, var(--appdock-selection-text, var(--muted)));
 }
 .management-gesture-target [data-drop-hint] {
   position: relative;

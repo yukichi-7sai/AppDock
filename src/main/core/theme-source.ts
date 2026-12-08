@@ -15,7 +15,7 @@ const distributedDirectory = packaged
 export const themesDirectory = profile
   ? path.resolve(profile.slice(profile.indexOf('=') + 1), 'configs/themes')
   : distributedDirectory;
-const { standard, custom } = readThemes(themesDirectory, defaultTheme);
+const { standard, custom, styles } = readThemes(themesDirectory, defaultTheme);
 export const customThemeOptions = [...custom.values()].map(({ id }) => ({ label: id, value: id }));
 
 export function nativeThemePreference(selection: string): ThemePreference {
@@ -27,4 +27,9 @@ export function themeColors(dark: boolean, selection = 'system') {
   const base = dark ? 'dark' : 'light';
   const theme = custom.get(themeKey(selection))?.file;
   return theme?.base === base ? theme.colors : standard[base];
+}
+
+/** Custom CSS belongs only to the selected global theme. */
+export function themeStyles(selection: string): string | undefined {
+  return styles.get(themeKey(selection));
 }

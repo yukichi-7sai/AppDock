@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "base": "dark",
+  "colors": {
+    "background": "#090d35",
+    "rail": "#111946",
+    "sidebar": "#10163b",
+    "panel": "#152163",
+    "raised": "#202d79",
+    "border": "#bec6ef",
+    "text": "#ffffff",
+    "muted": "#d6defd",
+    "faint": "#b4c0e9",
+    "info": "#c0e9ff",
+    "decoration": "#dfb7ff",
+    "error": "#ffabb8",
+    "warning": "#ffe0a0",
+    "success": "#b6f3c5",
+    "placeholder": "#b4c0e9",
+    "scrollbar": "#b4c0e9",
+    "shadow": "#00000099",
+    "scrim": "#00000099"
+  }
+}

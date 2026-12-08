@@ -1,10 +1,4 @@
-import { Icon } from '../Icon';
-import {
-  AdaptiveToolbar,
-  AdaptiveToolbarGroup,
-  AdaptiveToolbarLabel,
-} from '../ui/page/AdaptiveToolbar';
-import { ActionButton } from '../ui/controls/ActionButton';
+import { AdaptiveToolbar, AdaptiveToolbarGroup } from '../ui/page/AdaptiveToolbar';
 import { IconButton } from '../ui/controls/IconButton';
 import { PageNotice, type PageNoticeRequest } from '../ui/page/PageNotice';
 import { useHostTranslation } from '../HostTranslation';
@@ -63,10 +57,7 @@ export function SpaceToolbar({
 }) {
   const { t } = useHostTranslation();
   return (
-    <AdaptiveToolbar
-      className="space-toolbar page-header"
-      aria-label={t('space.toolbar')}
-    >
+    <AdaptiveToolbar className="space-toolbar page-header" aria-label={t('space.toolbar')}>
       <AdaptiveToolbarGroup aria-label={t('space.navigation')} labelPriority={4}>
         <IconButton
           icon="arrow-left"
@@ -87,7 +78,12 @@ export function SpaceToolbar({
           label={t('space.toolbar.up')}
           hint={t('space.parentFolder')}
           showLabel
-          disabled={model.content.busy || !model.content.folderPath || atBoundary || spaceIsRoot(currentFolder)}
+          disabled={
+            model.content.busy ||
+            !model.content.folderPath ||
+            atBoundary ||
+            spaceIsRoot(currentFolder)
+          }
           onClick={() => run({ command: 'view', patch: { folder: spaceParent(currentFolder) } })}
         />
         <IconButton
@@ -152,46 +148,40 @@ export function SpaceToolbar({
         />
       </AdaptiveToolbarGroup>
       <AdaptiveToolbarGroup aria-label={t('space.viewSettings')} labelPriority={2}>
-        <ActionButton
+        <IconButton
+          icon="files"
+          label={t('space.workViews.title')}
+          showLabel
           disabled={model.content.busy}
           aria-pressed={workViewBarOpen}
           aria-expanded={workViewBarOpen}
-          aria-label={t('space.workViews.title')}
-          title={t('space.workViews.title')}
           aria-controls="space-work-view-bar"
           onClick={() => run({ command: 'view', patch: { workViewBarOpen: !workViewBarOpen } })}
-        >
-          <Icon name="files" size={16} />
-          <AdaptiveToolbarLabel>{t('space.workViews.title')}</AdaptiveToolbarLabel>
-        </ActionButton>
-        <ActionButton
+        />
+        <IconButton
+          icon="settings"
+          label={t('space.toolbar.view')}
+          showLabel
           disabled={model.content.busy}
           aria-pressed={displayBarOpen}
           aria-expanded={displayBarOpen}
-          aria-label={t('space.toolbar.view')}
-          title={t('space.toolbar.view')}
           aria-controls="space-display-bar"
           onClick={() => run({ command: 'view', patch: { displayBarOpen: !displayBarOpen } })}
-        >
-          <Icon name="settings" size={16} />
-          <AdaptiveToolbarLabel>{t('space.toolbar.view')}</AdaptiveToolbarLabel>
-        </ActionButton>
-        <ActionButton
+        />
+        <IconButton
+          icon="search"
+          label={t('space.searchToggle')}
+          showLabel
           className="space-search-toggle"
-          aria-label={t('space.searchToggle')}
-          title={t('space.searchToggle')}
           disabled={model.content.busy}
           aria-pressed={searchBarOpen}
           aria-expanded={searchBarOpen}
           aria-controls="space-search-panel"
           onClick={onToggleSearch}
-        >
-          <Icon name="search" size={16} />
-          <AdaptiveToolbarLabel>{t('space.searchToggle')}</AdaptiveToolbarLabel>
-          {!!query.trim() && (
-            <span className="space-search-active">{t('space.searchActive')}</span>
-          )}
-        </ActionButton>
+          trailing={
+            !!query.trim() && <span className="space-search-active">{t('space.searchActive')}</span>
+          }
+        />
       </AdaptiveToolbarGroup>
       <PageNotice
         request={notice}

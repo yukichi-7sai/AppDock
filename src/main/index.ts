@@ -89,7 +89,7 @@ import {
   refreshAppearance,
 } from './core/appearance-host';
 import { resolveAppearance, type WorkspaceThemes } from '../shared/appearance';
-import { customThemeOptions, nativeThemePreference, themeColors } from './core/theme-source';
+import { customThemeOptions, nativeThemePreference, themeColors, themeStyles } from './core/theme-source';
 import { workspaceThemeRegions } from '../shared/theme';
 import { desktopActionIds } from '../shared/core-plugins/windows-desktop';
 import { corePluginDefinition } from '../shared/core-plugins/catalog';
@@ -521,6 +521,7 @@ configureAppearance(
     }
     return {
       ...resolve(dark),
+      customCss: themeStyles(host.theme),
       alternate: { theme, colors },
       overlayBackground: host.overlayBackground,
       language: effectiveHostLanguage(),

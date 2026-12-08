@@ -1,0 +1,11 @@
+/* Shared visual tokens. Geometry and behavior stay with their owning components. */
+:root {
+  --theme-control-border-width: 1px;
+  /* Input and button radii use component defaults unless a theme overrides them. */
+  /* Panel radius and border use component defaults unless a theme overrides them. */
+  --theme-panel-shadow: none;
+  --theme-button-shadow: none;
+  --theme-input-shadow: none;
+}
+/* Surface tokens use component-local fallbacks for independent regional palettes:
+   --theme-panel-surface, --theme-button-surface, --theme-input-surface, --theme-rail-surface, --theme-rail-control-surface. */

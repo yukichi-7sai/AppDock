@@ -28,7 +28,13 @@ button:disabled {
   button:hover:not(:disabled) {
   border-color: var(--accent);
 }
-input:where([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']):focus-visible {
+input:where(
+    [type='checkbox'],
+    [type='radio'],
+    [type='range'],
+    [type='color'],
+    [type='file']
+  ):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -36,9 +42,11 @@ input,
 select,
 textarea {
   color: var(--text);
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 7px;
+  background: var(--theme-input-surface, var(--panel));
+  border: var(--theme-input-border-width, var(--theme-control-border-width, 1px)) solid
+    var(--border);
+  border-radius: var(--theme-input-radius, 7px);
+  box-shadow: var(--theme-input-shadow, none);
   padding: var(--settings-control-padding-y, 9px) 12px;
 }
 p {
@@ -77,7 +85,10 @@ kbd {
   white-space: nowrap;
 }
 code {
-  font-family: var(--appdock-monospace-font,) 'Cascadia Code', Consolas, monospace;
+  font-family:
+    var(--appdock-monospace-font,) 'Cascadia Code',
+    Consolas,
+    monospace;
   font-size: 11px;
 }
 .muted {
@@ -210,8 +221,8 @@ button.primary {
   --control-focus-color: var(--accent-text);
   background: var(--accent);
   color: var(--accent-text);
-  border: 1px solid transparent;
-  border-radius: 7px;
+  border: var(--theme-control-border-width, 1px) solid transparent;
+  border-radius: var(--theme-button-radius, 7px);
   min-height: var(--settings-control-height, 0px);
   padding: var(--settings-control-padding-y, 10px) 15px;
   font-size: 11px;
@@ -219,9 +230,10 @@ button.primary {
   gap: 10px;
 }
 .secondary {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 7px;
+  background: var(--theme-button-surface, var(--panel));
+  border: var(--theme-control-border-width, 1px) solid var(--border);
+  border-radius: var(--theme-button-radius, 7px);
+  box-shadow: var(--theme-button-shadow, none);
   min-height: var(--settings-control-height, 0px);
   padding: var(--settings-control-padding-y, 9px) 13px;
   white-space: nowrap;
@@ -324,7 +336,7 @@ button.primary {
 .tabs button {
   font-size: 11px;
   padding: 7px 14px;
-  border-radius: 5px;
+  border-radius: var(--theme-button-radius, 5px);
   color: var(--muted);
 }
 .tabs button.selected {

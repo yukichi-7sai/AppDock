@@ -4,7 +4,7 @@
   --ribbon-group-gap: 6px;
   --ribbon-separator-margin: 7px;
   container: ribbon / inline-size;
-  background: var(--rail);
+  background: var(--theme-rail-surface, var(--rail));
   color: var(--ribbon-text);
 }
 .ribbon-surface[data-button-spacing='narrow'] {
@@ -23,15 +23,15 @@
   flex-shrink: 0;
   gap: 10px;
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: var(--theme-button-radius, 8px);
   color: var(--ribbon-text);
 }
-.ribbon-surface button.active,
 .ribbon-surface button:hover {
   background: var(--accent-soft);
 }
 .ribbon-surface button.active {
-  color: var(--accent);
+  background: var(--theme-selection-surface, var(--appdock-selection-surface, var(--accent-soft)));
+  color: var(--theme-selection-text, var(--appdock-selection-text, var(--accent)));
 }
 .ribbon-surface button.active::before {
   content: '';

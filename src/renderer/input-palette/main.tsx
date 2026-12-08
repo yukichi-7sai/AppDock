@@ -7,6 +7,7 @@ import {
   type InputPaletteModel,
 } from '../../shared/input-palette';
 import '../theme.css';
+import '../theme-tokens.css';
 import './window.css';
 declare global {
   interface Window {

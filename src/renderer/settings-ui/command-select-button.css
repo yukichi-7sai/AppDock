@@ -6,8 +6,8 @@ button.command-select-button {
   max-width: 100%;
   min-height: var(--settings-control-height, 32px);
   padding: var(--settings-control-padding-y, 5px) 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: var(--theme-control-border-width, 1px) solid var(--border);
+  border-radius: var(--theme-button-radius, 8px);
   background: var(--accent-soft);
   color: var(--accent);
   text-align: left;

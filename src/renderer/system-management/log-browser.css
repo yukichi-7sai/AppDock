@@ -28,7 +28,10 @@
   width: 100%;
   min-height: 120px;
   resize: vertical;
-  font-family: var(--appdock-monospace-font,) Consolas, 'Cascadia Mono', monospace;
+  font-family:
+    var(--appdock-monospace-font,) Consolas,
+    'Cascadia Mono',
+    monospace;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -85,7 +88,9 @@
   margin-inline-end: 8px;
   color: var(--muted);
 }
-.section-scroll-viewport[data-sticky-headings] .log-related-list :is(thead, .data-grid-stacked-filters) {
+.section-scroll-viewport[data-sticky-headings]
+  .log-related-list
+  :is(thead, .data-grid-stacked-filters) {
   inset-block-start: var(--section-scroll-focus-inset);
 }
 .logs-page .navigation-layout {
@@ -149,7 +154,7 @@
   background: transparent;
 }
 .log-grid[data-stacked] .log-row[aria-selected='true'] {
-  background: var(--accent-soft);
+  background: var(--theme-selection-surface, var(--appdock-selection-surface, var(--accent-soft)));
 }
 .log-grid[data-stacked] .log-row > :is([data-column-id='source'], [data-column-id='message']) {
   grid-column: 1 / -1;

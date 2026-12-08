@@ -1,0 +1,152 @@
+/* Original 8-bit RPG window styling. No bundled game assets or fonts. */
+:root {
+  --theme-control-border-width: 1px;
+  --theme-input-border-width: 1px;
+  --theme-panel-border: 4px double #fff;
+  --theme-input-radius: 0px;
+  --theme-button-radius: 0px;
+  --theme-panel-radius: 0px;
+  --theme-panel-surface: #000;
+  --theme-button-surface: #000;
+  --theme-input-surface: #000;
+  --theme-rail-surface: #000;
+}
+.settings-section:not(.settings-section-group, .settings-section-row),
+.settings-modal,
+.settings-group-dialog,
+.sidebar {
+  background: #000;
+  border: 4px double #fff;
+  border-radius: 0;
+  box-shadow: none;
+}
+.settings-section:not(.settings-section-group) > :is(header, summary) {
+  border-bottom-color: #fff;
+}
+.activity-rail,
+.titlebar,
+.statusbar {
+  background: #000;
+}
+.activity-rail {
+  border-right: 3px double #fff;
+}
+.ui-action-button:not([data-appearance='filled'], [data-appearance='destructive']),
+input:not([type='checkbox'], [type='radio'], [type='range']),
+textarea,
+select,
+.settings-combobox-options {
+  color: #fff;
+  background: #000;
+  border-color: #fff;
+  border-radius: 0;
+  box-shadow: none;
+}
+.ribbon-surface button,
+.settings-categories .sidebar-extensions button {
+  position: relative;
+  border-radius: 0;
+}
+.ribbon-surface button:hover:not(.active, :disabled),
+.settings-categories .sidebar-extensions button:hover:not(.selected, :disabled) {
+  color: #fff;
+  background: #171717;
+  box-shadow: none;
+}
+.ribbon-surface button.active,
+.settings-categories .sidebar-extensions button.selected {
+  color: #fff;
+  background: transparent;
+  box-shadow: none;
+}
+.ribbon-surface button.active::before,
+.settings-categories .sidebar-extensions button.selected::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border: 5px solid transparent;
+  border-left-color: #fff;
+  border-radius: 0;
+  background: transparent;
+  pointer-events: none;
+}
+/* Disabled menu entries remain distinguishable and readable on a dark popup. */
+select option:disabled,
+select optgroup:disabled,
+select optgroup:disabled option {
+  color: var(--faint);
+  -webkit-text-fill-color: var(--faint);
+}
+select option {
+  background: var(--panel);
+  color: var(--text);
+}
+select option:disabled {
+  color: var(--faint);
+}
+
+/* The standalone selector is kept native and accessible, with a CSS-styled picker. */
+@supports (appearance: base-select) {
+  select:not([multiple]):is(:not([size]), [size='1']),
+  select:not([multiple]):is(:not([size]), [size='1'])::picker(select) {
+    appearance: base-select;
+  }
+  select:not([multiple]):is(:not([size]), [size='1'])::picker(select) {
+    background: var(--panel);
+    color: var(--text);
+    border: 2px solid var(--border);
+    border-radius: var(--theme-input-radius);
+    box-shadow: var(--shadow);
+    padding: 2px;
+  }
+  select option {
+    padding: 6px 10px;
+  }
+  select option::checkmark {
+    content: '\25B6';
+    color: currentColor;
+  }
+  select option:not(:disabled):is(:hover, :focus-visible) {
+    background: #ffffff;
+    color: #000000;
+  }
+  select option:disabled {
+    color: var(--faint);
+    -webkit-text-fill-color: var(--faint);
+  }
+}
+.toggle,
+.settings-list .settings-list-toggle {
+  background: transparent;
+  border: 2px solid var(--border);
+  border-radius: 0;
+}
+.toggle span,
+.settings-list .settings-list-toggle span {
+  width: 12px;
+  height: 12px;
+  border-radius: 0;
+  background: var(--faint);
+}
+.toggle[aria-checked='true'],
+.settings-list .settings-list-toggle[aria-checked='true'] {
+  --control-focus-color: var(--text);
+  background: #3d3d3d;
+  border-color: var(--border);
+}
+.toggle[aria-checked='true'] span,
+.settings-list .settings-list-toggle[aria-checked='true'] span {
+  background: #fff;
+  transform: translateX(14px);
+}
+.settings-list .settings-list-toggle[aria-checked='true'] span {
+  transform: translateX(16px);
+}
+
+.accent-palettes .accent-palette[aria-pressed='true'] {
+  box-shadow: none;
+}

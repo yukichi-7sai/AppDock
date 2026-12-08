@@ -176,7 +176,8 @@
 button:is(.accent-action, .update-primary, .applet-shortcut-add) {
   background: var(--accent-soft);
   color: var(--accent);
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border: var(--theme-control-border-width, 1px) solid
+    color-mix(in srgb, var(--accent) 35%, var(--border));
   filter: none;
 }
 button:is(.accent-action, .update-primary, .applet-shortcut-add):hover:enabled {

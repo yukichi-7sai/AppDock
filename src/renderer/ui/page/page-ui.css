@@ -31,14 +31,14 @@
   min-height: var(--page-action-height);
   padding: 5px 10px;
   font-size: 12px;
-  border-radius: 7px;
+  border-radius: var(--theme-button-radius, 7px);
 }
 .page-header .settings-description-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid var(--border);
-  background: var(--panel);
+  border: var(--theme-control-border-width, 1px) solid var(--border);
+  background: var(--theme-button-surface, var(--panel));
   color: var(--text);
 }
 .page-header .ui-action-button-label,
@@ -49,7 +49,9 @@
   gap: 6px;
 }
 .page-header .ui-action-button:not([data-pending-indicator='center']) .ui-action-button-spinner,
-.page-filter-bar .ui-action-button:not([data-pending-indicator='center']) .ui-action-button-spinner {
+.page-filter-bar
+  .ui-action-button:not([data-pending-indicator='center'])
+  .ui-action-button-spinner {
   position: absolute;
   left: 6px;
 }
@@ -105,9 +107,10 @@
   gap: 6px;
   min-width: 120px;
   flex: 1 1 180px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 7px;
+  background: var(--theme-input-surface, var(--panel));
+  border: var(--theme-input-border-width, var(--theme-control-border-width, 1px)) solid
+    var(--border);
+  border-radius: var(--theme-input-radius, 7px);
   padding: 0 9px;
   color: var(--muted);
 }
@@ -126,9 +129,10 @@
   min-height: 32px;
   max-width: 100%;
   min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--panel);
+  border: var(--theme-input-border-width, var(--theme-control-border-width, 1px)) solid
+    var(--border);
+  border-radius: var(--theme-input-radius, 6px);
+  background: var(--theme-input-surface, var(--panel));
   color: var(--text);
   font: inherit;
   font-size: 12px;

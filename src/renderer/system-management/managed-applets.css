@@ -33,7 +33,10 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
 }
 .applet-installed-grid[data-stacked] [data-management-row][aria-selected='true'] {
-  background-color: var(--accent-soft);
+  background-color: var(
+    --theme-selection-surface,
+    var(--appdock-selection-surface, var(--accent-soft))
+  );
 }
 .applet-installed-grid[data-stacked] [data-management-row][aria-selected='true'] > [data-column] {
   background-color: transparent;
@@ -112,7 +115,9 @@
   padding: 0;
 }
 .applet-detail-layout .split-scroll-divider {
-  box-shadow: inset 0 1px var(--border), inset 0 -1px var(--border);
+  box-shadow:
+    inset 0 1px var(--border),
+    inset 0 -1px var(--border);
 }
 .applet-detail-overview,
 .applet-timing {

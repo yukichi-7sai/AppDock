@@ -286,12 +286,15 @@ export type SettingsImagePreviewRequest = Pick<
   serverId: string;
   prompt: string;
 };
+export type SettingsPageNavigationAction =
+  | { action: 'openGenerationAi' }
+  | { action: 'openAssignments'; destinationPageId: string };
 export type SettingsPageLinkRequest = Pick<
   SettingsInputModeRequest,
   'sessionId' | 'pageId' | 'actionId'
 > &
   (
-    | { action: 'openGenerationAi'; target?: never; view?: never; assignment?: never }
+    | (SettingsPageNavigationAction & { target?: never; view?: never; assignment?: never })
     | { target: import('./description-text').PageLinkTarget; view?: never; assignment?: never }
     | {
         view: import('./system-management').ManagementView;

@@ -8,7 +8,7 @@ import { SettingsFontPicker } from '../settings-ui/SettingsFontPicker';
 import { AccentColorPicker } from './AccentColorPicker';
 import { hostSettingItem } from '../../shared/settings-catalog';
 import type { Settings } from '../../shared/contracts';
-import type { SettingsPageModel } from '../../shared/settings-page';
+import type { SettingsPageModel, SettingsPageNavigationAction } from '../../shared/settings-page';
 import { SettingsSlider } from '../settings-ui/SettingsSlider';
 import { Toggle } from '../settings-ui/Toggle';
 import { DescriptionText } from '../settings-ui/DescriptionText';
@@ -66,7 +66,7 @@ export function SettingsForm({
   select,
   invoke,
   onOpenNotificationCenter,
-  onOpenGenerationAi,
+  navigateAction,
   providerTab,
   providerReset,
   appletTab,
@@ -77,7 +77,7 @@ export function SettingsForm({
   select(id: string): void;
   invoke(name: string, args?: unknown[]): Promise<unknown>;
   onOpenNotificationCenter(): Promise<unknown>;
-  onOpenGenerationAi(): Promise<unknown>;
+  navigateAction(destination: SettingsPageNavigationAction): Promise<void>;
   providerTab: string;
   providerReset: number;
   appletTab?: string;
@@ -236,7 +236,7 @@ export function SettingsForm({
       <NotificationSettings
         generationNotice={aux.generationAiNotice}
         showSpeechSettings={model.content.navigation.some((entry) => entry.id === 'tts')}
-        onOpenGenerationAi={onOpenGenerationAi}
+        onOpenGenerationAi={() => navigateAction({ action: 'openGenerationAi' })}
         editor={editor}
         types={aux.notificationTypes ?? []}
         auxiliary={aux.notificationSpeech}
@@ -297,7 +297,7 @@ export function SettingsForm({
                     })
                   : t('management.openCommands')
               }
-              onOpen={() => invoke('openAssignments', [category])}
+              onOpen={() => navigateAction({ action: 'openAssignments', destinationPageId: category })}
             >
               {t(
                 category === 'command-triggers'
