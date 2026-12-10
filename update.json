@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "kind": "host",
   "id": "host",
-  "version": "1.4.21",
+  "version": "1.4.25",
   "release": {
-    "tag": "v1.4.21",
-    "publishedAt": "2026-12-08T19:41:17Z"
+    "tag": "v1.4.25",
+    "publishedAt": "2026-12-10T01:37:43Z"
   },
   "payload": {
     "file": "update.zip",
-    "sha256": "774be0be4cc009a03a979a1f08f2687eead75a54deb8877ba18c8f694c5e2cd0",
-    "size": 176787866,
+    "sha256": "85c4a05ec140d247ef84efb6733f6b58b8404b4dd677eeafed6ff164253578fd",
+    "size": 176790254,
     "format": "zip",
-    "url": "https://github.com/yukichi-7sai/AppDock/releases/download/v1.4.21/update.zip"
+    "url": "https://github.com/yukichi-7sai/AppDock/releases/download/v1.4.25/update.zip"
   }
 }
