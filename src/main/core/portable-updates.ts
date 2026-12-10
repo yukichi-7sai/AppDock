@@ -83,6 +83,12 @@ export function safeRelative(value: unknown): value is string {
       )
   );
 }
+class DownloadIdleTimeout extends Error {
+  override name = 'TimeoutError';
+  constructor(timeoutMs: number) {
+    super(hostText('services.portableUpdates.downloadIdle', { seconds: timeoutMs / 1000 }));
+  }
+}
 /** Metadata retains its short overall deadline. Packages instead time out
  * only while waiting for progress, not while writing already received bytes. */
 export async function* readSource(
@@ -135,6 +141,11 @@ export async function* readSource(
       if (resetOnProgress) arm();
     }
     combined.throwIfAborted();
+  } catch (error) {
+    // A transport can report only AbortError, even when our idle timer fired.
+    if (resetOnProgress && timeout.signal.aborted && combined.reason === timeout.signal.reason)
+      throw new DownloadIdleTimeout(timeoutMs);
+    throw error;
   } finally {
     disarm();
   }
@@ -475,6 +486,7 @@ export class PortableUpdates {
       restartArgs: string[];
       baseDirectory: string;
       stateDirectory?: string;
+      cleanupPending?: boolean;
       fetcher?: Fetcher;
       changed(): void;
       checkCatalog?(signal: AbortSignal): Promise<void>;
@@ -606,16 +618,12 @@ export class PortableUpdates {
   private notice(
     kind: NonNullable<UpdateState['notice']>['kind'],
     message: string,
-    safeMessage = message,
+    safeMessage = kind === 'error' ? hostText('services.portableUpdates.operationFailed') : message,
     attention = false,
   ) {
     this.state.notice = { id: randomUUID(), kind, message };
     try {
-      this.options.notified?.(
-        this.state.notice,
-        kind === 'error' ? hostText('services.portableUpdates.operationFailed') : safeMessage,
-        attention,
-      );
+      this.options.notified?.(this.state.notice, safeMessage, attention);
     } catch {
       /* Preserve update outcome. */
     }
@@ -769,6 +777,13 @@ export class PortableUpdates {
     return structuredClone(this.state);
   }
   async install(scope: string): Promise<UpdateState> {
+    if (this.options.cleanupPending) {
+      const message = hostText('services.index.updateCleanupPending');
+      this.state.phase = message;
+      this.notice('info', message);
+      this.options.changed();
+      return structuredClone(this.state);
+    }
     this.begin(hostText('services.portableUpdates.preparing'));
     const signal = this.controller!.signal;
     let temporary: string | undefined;
@@ -1005,6 +1020,10 @@ export class PortableUpdates {
       if (signal.aborted) {
         this.state.phase = hostText('services.portableUpdates.cancelledUnchanged');
         this.notice('info', this.state.phase);
+      } else if (error instanceof DownloadIdleTimeout) {
+        this.state.phase = error.message;
+        this.notice('error', error.message, error.message);
+        throw error;
       } else if (error instanceof HostUpdateRequired) {
         const result = this.state.results.find((item) => item.id === error.targetId);
         if (result)
@@ -1086,6 +1105,7 @@ export class PortableUpdates {
     input: unknown,
     owner?: symbol,
   ): Promise<AppletPackagePlan | undefined> {
+    if (this.options.cleanupPending) throw Error(hostText('services.index.updateCleanupPending'));
     if (!this.packagesAvailable)
       throw Error(hostText('services.portableUpdates.portableInstallRequired'));
     if (typeof input !== 'string' || !input.trim())
@@ -1216,6 +1236,7 @@ export class PortableUpdates {
     }
   }
   async prepareAppletUninstall(id: unknown, owner?: symbol): Promise<AppletPackagePlan> {
+    if (this.options.cleanupPending) throw Error(hostText('services.index.updateCleanupPending'));
     if (typeof id !== 'string' || !this.canManageApplet(id))
       throw Error(hostText('services.portableUpdates.uninstallForbidden'));
     if (this.state.busy) throw Error(hostText('services.portableUpdates.packageBusy'));

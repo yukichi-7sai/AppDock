@@ -78,11 +78,12 @@ select optgroup:disabled option {
 
 /* The standalone selector is kept native and accessible, with a CSS-styled picker. */
 @supports (appearance: base-select) {
-  select:not([multiple]):is(:not([size]), [size='1']),
-  select:not([multiple]):is(:not([size]), [size='1'])::picker(select) {
+  select:not([multiple]):is(:not([size]), [size='1']) {
     appearance: base-select;
+    align-items: center;
   }
   select:not([multiple]):is(:not([size]), [size='1'])::picker(select) {
+    appearance: base-select;
     background: var(--panel);
     color: var(--text);
     border: 2px solid var(--border);

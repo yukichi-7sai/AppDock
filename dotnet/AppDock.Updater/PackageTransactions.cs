@@ -5,17 +5,23 @@ using System.Text.RegularExpressions;
 internal static partial class Program
 {
     private static string Operation(Item item) => item.Operation ?? throw NativeMessages.Error("native.package.operationMissing", text => new IOException(text));
-    private static void VerifyPrevious(Item item, string location)
+    private static bool MatchesPrevious(Item item, string location)
     {
         NoLinks(location);
         if (!Exists(location, item.Kind) || !Regex.IsMatch(item.PreviousSha256 ?? "", "^[a-f0-9]{64}$", RegexOptions.IgnoreCase) ||
             !string.Equals(FileItem(item.Kind) ? Hash(location) : TreeHash(location), item.PreviousSha256, StringComparison.OrdinalIgnoreCase))
-            throw NativeMessages.Error("native.package.previousMismatch", text => new IOException(text));
+            return false;
         if (item.Kind == "applet")
         {
             using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(location, "extension.json")));
             if (manifest.RootElement.GetProperty("id").GetString() != item.Id) throw NativeMessages.Error("native.updater.installedAppletMismatch", text => new IOException(text));
         }
+        return true;
+    }
+    private static void VerifyPrevious(Item item, string location)
+    {
+        if (!MatchesPrevious(item, location))
+            throw NativeMessages.Error("native.package.previousMismatch", text => new IOException(text));
     }
     private static string TransactionRoot(string baseDirectory, string operationId)
     {
@@ -72,13 +78,36 @@ internal static partial class Program
             NoLinks(item.Destination); NoLinks(swap.Next); NoLinks(swap.Backup);
         }
     }
-    private static void ValidateRecoveryState(List<Swap> swaps, bool committed)
+    private static void VerifyInstalledItem(Item item)
     {
+        if (Operation(item) == "uninstall")
+        {
+            if (File.Exists(item.Destination) || Directory.Exists(item.Destination))
+                throw NativeMessages.Error("native.package.uninstallDestinationChanged", text => new IOException(text));
+        }
+        else Verify(item with { Source = item.Destination });
+    }
+    // A failure to clean a previous copy or persist the result must not strand a
+    // complete update. Never infer completeness from the version or commit flag.
+    private static void VerifyCommittedPlacement(string baseDirectory, string executable, string operationId, List<Swap> swaps)
+    {
+        ValidatePackageSwaps(baseDirectory, executable, operationId, swaps);
+        foreach (var swap in swaps) VerifyInstalledItem(swap.Item);
+    }
+    private static HashSet<Swap> ValidateRecoveryState(List<Swap> swaps, bool committed)
+    {
+        var retained = new HashSet<Swap>();
         foreach (var swap in swaps)
         {
             var item = swap.Item; var operation = Operation(item);
             var destination = Exists(item.Destination, item.Kind); var backup = Exists(swap.Backup, item.Kind);
-            if (backup) VerifyPrevious(item, swap.Backup);
+            if (backup)
+            {
+                // Recursive deletion may have removed only part of a directory before
+                // a lock stopped cleanup. Never delete or restore unrecognized bytes.
+                if (!committed) VerifyPrevious(item, swap.Backup);
+                else if (!MatchesPrevious(item, swap.Backup)) retained.Add(swap);
+            }
             if (Exists(swap.Next, item.Kind))
             {
                 if (operation == "uninstall") throw NativeMessages.Error("native.package.uninstallUnknownPayload", text => new IOException(text));
@@ -86,11 +115,7 @@ internal static partial class Program
                 else if (!FileItem(item.Kind)) _ = TreeHash(swap.Next);
                 else NoLinks(swap.Next);
             }
-            if (committed)
-            {
-                if (operation == "uninstall") { if (destination) throw NativeMessages.Error("native.package.uninstallDestinationChanged", text => new IOException(text)); }
-                else Verify(item with { Source = item.Destination });
-            }
+            if (committed) VerifyInstalledItem(item);
             else if (operation == "install")
             {
                 if (backup) throw NativeMessages.Error("native.package.installHasPrevious", text => new IOException(text));
@@ -106,10 +131,11 @@ internal static partial class Program
             }
             else VerifyPrevious(item, item.Destination);
         }
+        return retained;
     }
-    private static void FinishPackageSwaps(string baseDirectory, string operationId, List<Swap> swaps, bool committed)
+    private static bool FinishPackageSwaps(string baseDirectory, string operationId, List<Swap> swaps, bool committed)
     {
-        ValidateRecoveryState(swaps, committed);
+        var retained = ValidateRecoveryState(swaps, committed);
         Exception? firstError = null;
         foreach (var swap in swaps.AsEnumerable().Reverse())
         {
@@ -139,6 +165,7 @@ internal static partial class Program
                     }
                 }
                 Delete(swap.Next, swap.Item.Kind);
+                if (retained.Contains(swap)) continue;
                 if (committed) Delete(swap.Backup, swap.Item.Kind);
                 var directory = Path.GetDirectoryName(swap.Next)!;
                 if (Directory.Exists(directory)) Directory.Delete(directory, false);
@@ -149,12 +176,13 @@ internal static partial class Program
             }
         }
         var transactionRoot = TransactionRoot(baseDirectory, operationId);
-        if (firstError is null && Directory.Exists(transactionRoot))
+        if (firstError is null && retained.Count == 0 && Directory.Exists(transactionRoot))
         {
             try { Directory.Delete(transactionRoot, false); }
             catch (Exception error) { firstError = error; }
         }
         if (firstError is not null) throw firstError;
+        return retained.Count != 0;
     }
     private static void RecoverPackageJournal(string baseDirectory, string stateDirectory, JsonElement root)
     {
@@ -163,10 +191,41 @@ internal static partial class Program
         var swaps = JsonSerializer.Deserialize<List<Swap>>(root.GetProperty("swaps"), JsonOptions) ?? throw NativeMessages.Error("native.package.recoveryMissing", text => new IOException(text));
         var committed = root.TryGetProperty("committed", out var flag) && flag.GetBoolean();
         ValidatePackageSwaps(baseDirectory, executable, operationId, swaps);
-        FinishPackageSwaps(baseDirectory, operationId, swaps, committed);
-        Write(Path.Combine(stateDirectory, "update-result.json"), new { ok = committed, restored = !committed, operationId,
-            message = committed ? NativeMessages.Text("native.package.cleanupCompleted") : NativeMessages.Text("native.package.restored"), time = DateTimeOffset.Now });
-        File.Delete(Path.Combine(stateDirectory, "update-transaction.json"));
+        try
+        {
+            var retained = FinishPackageSwaps(baseDirectory, operationId, swaps, committed);
+            var result = Path.Combine(stateDirectory, "update-result.json");
+            Write(result, new { ok = committed, restored = !committed, operationId,
+                temporaryDirectory = committed ? PreviousStage(result, operationId) : null,
+                message = NativeMessages.Text(retained ? "native.package.backupRetained" :
+                    committed ? "native.package.cleanupCompleted" : "native.package.restored"), time = DateTimeOffset.Now });
+            File.Delete(Path.Combine(stateDirectory, "update-transaction.json"));
+            if (retained) Console.WriteLine(JsonSerializer.Serialize(new { backupRetained = true, operationId }));
+        }
+        catch (Exception error) when (committed && error is IOException or UnauthorizedAccessException)
+        {
+            VerifyCommittedPlacement(baseDirectory, executable, operationId, swaps);
+            // Leave the journal and remaining backups intact for the next launch.
+            Console.WriteLine(JsonSerializer.Serialize(new { cleanupPending = true, operationId, errorCode = error.HResult }));
+        }
+    }
+    // Carry over only the existing cleanup receipt for this exact successful job.
+    // Never use a path from the journal as a deletion request.
+    private static string? PreviousStage(string result, string operationId)
+    {
+        if (!File.Exists(result)) return null;
+        try
+        {
+            using var document = JsonDocument.Parse(File.ReadAllText(result));
+            var root = document.RootElement;
+            if (root.ValueKind == JsonValueKind.Object &&
+                root.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True &&
+                root.TryGetProperty("operationId", out var id) && id.ValueKind == JsonValueKind.String && id.GetString() == operationId &&
+                root.TryGetProperty("temporaryDirectory", out var dir) && dir.ValueKind == JsonValueKind.String)
+                return dir.GetString();
+        }
+        catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException) { }
+        return null;
     }
     private static int ApplyPackageJob(JsonElement root, string stage, string jobPath)
     {
@@ -243,16 +302,21 @@ internal static partial class Program
             committed = true;
             Write(result, new { ok = true, operationId, time = DateTimeOffset.Now, message = NativeMessages.Text("native.package.applied"), temporaryDirectory = stage,
                 updated = swaps.Where(s => s.Item.Kind is "host" or "applet").Select(s => new { s.Item.Id, s.Item.Version, operation = Operation(s.Item) }) });
-            FinishPackageSwaps(baseDirectory, operationId, swaps, true); File.Delete(journal);
+            // A retained backup needs the startup recovery notice before retiring the journal.
+            if (!FinishPackageSwaps(baseDirectory, operationId, swaps, true)) File.Delete(journal);
         }
         catch (Exception error)
         {
             failureMessage = error.Message;
-            progress?.Phase("restoring");
+            if (!committed) progress?.Phase("restoring");
             try
             {
                 if (!committed && File.Exists(journal)) { FinishPackageSwaps(baseDirectory, operationId, swaps, false); File.Delete(journal); }
-                else if (committed) recovered = false;
+                else if (committed)
+                {
+                    // Startup will retry the cleanup with the journal still present.
+                    VerifyCommittedPlacement(baseDirectory, executable, operationId, swaps);
+                }
             }
             catch (Exception recoveryError)
             {

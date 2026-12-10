@@ -3676,9 +3676,10 @@ async function initialize() {
   const helperPath = app.isPackaged
     ? path.join(process.resourcesPath, 'updater', 'AppDock.Updater.exe')
     : path.join(app.getAppPath(), '.artifacts', 'updater', 'AppDock.Updater.exe');
+  let recovery: ReturnType<typeof recoverNativeUpdate>;
   if (fs.existsSync(path.join(dataDirectory, 'update-transaction.json'))) {
     try {
-      recoverNativeUpdate(helperPath, baseDirectory, dataDirectory);
+      recovery = recoverNativeUpdate(helperPath, baseDirectory, dataDirectory);
     } catch (error) {
       dialog.showErrorBox(
         hostText('services.index.updateRecoveryTitle'),
@@ -3852,6 +3853,7 @@ async function initialize() {
     ],
     baseDirectory,
     stateDirectory: dataDirectory,
+    cleanupPending: recovery?.kind === 'pending',
     fetcher: net.fetch,
     checkCatalog: async (signal) => {
       await appletCatalog.list(managedApplets(allApplets()), signal);
@@ -5443,7 +5445,35 @@ async function initialize() {
     await manager.reconcile();
   changed();
   const updateResultFile = path.join(dataDirectory, 'update-result.json');
-  if (fs.existsSync(updateResultFile)) {
+  if (recovery) {
+    const pending = recovery.kind === 'pending';
+    const message = hostText(
+      pending ? 'services.index.updateCleanupPending' : 'native.package.backupRetained',
+    );
+    if (pending) {
+      // The result file may still describe an older operation if the write failed.
+      updater.recordPackageResult({ operationId: recovery.operationId, ok: true, message });
+      updater.state.phase = message;
+    }
+    warnings.episode().update({
+      eventId: randomUUID(),
+      source: 'updates',
+      title: hostText('services.index.updateNotice'),
+      code: pending ? 'UPDATE_CLEANUP_PENDING' : 'UPDATE_BACKUP_RETAINED',
+      message,
+      logDetails: [
+        recovery.kind === 'pending'
+          ? `operationId=${recovery.operationId} hresult=${recovery.errorCode}`
+          : path.join(
+              baseDirectory,
+              'extensions',
+              '.transactions',
+              recovery.operationId.replaceAll('-', ''),
+            ),
+      ],
+    });
+  }
+  if (recovery?.kind !== 'pending' && fs.existsSync(updateResultFile)) {
     try {
       const resultBytes = fs.readFileSync(updateResultFile, 'utf8');
       const result = JSON.parse(resultBytes);

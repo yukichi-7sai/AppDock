@@ -110,13 +110,28 @@ export function executeNativeHelper(
   });
 }
 
-export function recoverNativeUpdate(executable: string, base: string, state: string) {
+export function recoverNativeUpdate(
+  executable: string,
+  base: string,
+  state: string,
+): { operationId: string; kind: 'pending'; errorCode: number }
+  | { operationId: string; kind: 'retained' }
+  | undefined {
   try {
-    execFileSync(executable, ['--host-messages-stdin', '--recover', base, state], {
+    const output = execFileSync(executable, ['--host-messages-stdin', '--recover', base, state], {
       windowsHide: true,
       input: JSON.stringify(nativeMessages()) + '\n',
       encoding: 'utf8',
     });
+    if (!output.trim()) return;
+    const status = JSON.parse(output);
+    if (typeof status?.operationId !== 'string' || !/^[a-f0-9-]{36}$/i.test(status.operationId))
+      throw Error(hostText('native.package.recoveryRequired'));
+    if (status.cleanupPending === true && Number.isInteger(status.errorCode))
+      return { operationId: status.operationId, kind: 'pending', errorCode: status.errorCode };
+    if (status.backupRetained === true)
+      return { operationId: status.operationId, kind: 'retained' };
+    throw Error(hostText('native.package.recoveryRequired'));
   } catch (error) {
     if (error instanceof Error)
       throw helperError(error, String((error as { stderr?: unknown }).stderr ?? ''));

@@ -1,0 +1,146 @@
+# AppDock 更新履歴
+
+公開日は日本時間です。各バージョンのリンクから、その時点のソースコードを確認できます。配布を終了した版も、当時のリリースノートを掲載しています。
+
+## [v1.4.25](https://github.com/yukichi-7sai/AppDock/tree/v1.4.25)　2026-12-10
+
+### 変更点
+
+- AppDockやAppletの更新が完了していても、更新前の退避コピーが変わると「変更前の配置が計画と一致しません。」と表示され、起動できなくなる問題を修正しました。更新先のファイルがすべて正しい場合は、退避コピーを残して起動します。更新先の内容を確認できない場合は、引き続き復旧を優先します。
+- 更新後の一時ファイルが使用中でも、更新先を確認できれば起動します。次の起動時に削除を再試行し、完了するまで新しい更新を保留します。
+- 更新ファイルの受信が120秒間途切れたときの案内を改善しました。ダウンロード全体の所要時間に上限はありません。
+- Webアカウントのバックグラウンド処理用ウィンドウが、タスクバーや Alt+Tab に表示される問題を修正しました。
+- Retro Fantasy と Retro Quest で、ドロップダウンの文字と矢印を上下中央に揃えました。
+
+### Windowsでの起動と更新
+
+Windows x64 と .NET 10 Desktop Runtime（x64）が必要です。起動できる AppDock 1.0.0 以降はアプリ内で更新できます。旧版で復旧画面から進めない場合は、更新記録や退避フォルダーを削除せずに保管してください。
+
+| 配布物 | 使い方 |
+| --- | --- |
+| `AppDock.at365-starter-1.4.25.zip` | 初めて使う場合はこれを展開し、`AppDock.at365.exe` を起動してください。Palette 1.1.0、Watch 1.0.3、Frame・Speak 1.0.1を同梱しています。 |
+| `update.zip` | 既存のAppDockがダウンロードする本体更新ファイルです。 |
+| `update.json` | 更新ファイルの版・サイズ・SHA-256を照合するための情報です。 |
+
+隔離したWindows環境で、旧版での起動エラーの再現、修正版での起動とWatchの同じ版の再適用、本体の更新と再起動を確認しました。
+
+### English
+
+- AppDock can now start after a completed host or Applet update when only the backup has changed. It checks all updated files and keeps the changed backup. If a file is locked during cleanup, AppDock retries cleanup on the next launch and pauses further updates until cleanup succeeds.
+- The download message now explains the 120-second wait for incoming data. There is no overall download time limit.
+- Background windows for web accounts stay out of the taskbar and Alt+Tab. Dropdown text and arrows are vertically centered in both Retro themes.
+
+AppDock requires Windows x64 and the .NET 10 Desktop Runtime (x64). If AppDock 1.0.0 or later opens, update in the app. If recovery blocks startup on an older version, keep the update records and backups. For a first install, extract the starter ZIP and run `AppDock.at365.exe`. It includes Palette 1.1.0, Watch 1.0.3, Frame 1.0.1 and Speak 1.0.1.
+
+## [v1.4.21](https://github.com/yukichi-7sai/AppDock/tree/v1.4.21)　2026-12-09
+
+### 変更点
+
+- 「設定 → 表示 → テーマ」に、青いグラデーションの **Retro Fantasy** と、黒地に白い二重枠の **Retro Quest** が加わりました。標準テーマも同じ場所で選べます。
+- 自作テーマのJSONと同名のCSSを `configs/themes/` に置き、AppDockを再起動すると、本体の背景・枠・ボタンなどを変更できます。同梱テーマを編集する場合は、JSONとCSSを同じ新しい名前でコピーしてください。更新後も自作用のファイルが残ります。リボン・タイトルバー・ステータスバーには、それぞれ個別の配色を指定できます。
+- 選択中のコマンドや一覧の補助文字を読みやすくしました。設定や検索結果から、キー・マウス・タッチパッドの割り当てを開くときに出ていた接続エラーも修正しました。
+- 「設定 → 画像生成」に、生成先と生成条件の登録、プロンプトを使った試行の案内を追加しました。
+
+### Windowsでの起動と更新
+
+Windows x64 と .NET 10 Desktop Runtime（x64）が必要です。AppDock 1.0.0以降はアプリ内の更新画面から更新できます。
+
+| 配布物 | 使い方 |
+| --- | --- |
+| `AppDock.at365-starter-1.4.21.zip` | 初めて使う場合はこれを展開し、`AppDock.at365.exe` を起動してください。Palette 1.1.0、Watch 1.0.3、Frame・Speak 1.0.1を同梱しています。 |
+| `update.zip` | 既存のAppDockがダウンロードする本体更新ファイルです。 |
+| `update.json` | 更新ファイルの版・サイズ・SHA-256を照合するための情報です。 |
+
+Windowsの隔離環境で、テーマの切り替え、個別配色、再起動後の復元、更新時の自作テーマの保持を確認しました。
+
+### English
+
+- Choose **Retro Fantasy** or **Retro Quest** under **Settings → Display → Theme**. To customize a theme, put a CSS file next to its JSON file in `configs/themes/`, give both files the same base name, and restart AppDock. To keep edits to a bundled theme across updates, copy both files under a new name first. The ribbon, title bar and status bar can each use a separate palette.
+- Selected commands and secondary text in lists are easier to read. Opening key, mouse or touchpad assignments from settings or search results no longer shows a connection error. Image generation settings now explain where to configure generation and try a prompt.
+
+AppDock requires Windows x64 and the .NET 10 Desktop Runtime (x64). Existing users on 1.0.0 or later can update in the app. For a first install, extract the starter ZIP and run `AppDock.at365.exe`. It includes Palette 1.1.0, Watch 1.0.3, Frame 1.0.1 and Speak 1.0.1.
+
+## [v1.3.2](https://github.com/yukichi-7sai/AppDock/tree/v1.3.2)　2026-12-08
+
+### 変更点
+
+- 「設定 → 一般 → 基本動作」で、起動時の表示を「ウィンドウを表示」「タスクバーに最小化」「トレイに収納」から選べます。
+- 本体ウィンドウを閉じたときの動作は、「タスクバーに最小化」「トレイに収納」「AppDockを終了」から別に選べます。以前のトレイ収納の設定と割り当て済みコマンドは引き続き使えます。
+- 通知の読み上げ設定に、生成AIの稼働状態と次回起動時の設定を反映します。案内から必要な設定を開けるようにし、画面を移動したときの接続エラーも修正しました。
+- 開発用に固定している pnpm を 12.25.1 に更新しました。
+
+### Windowsでの起動と更新
+
+Windows x64 と .NET 10 Desktop Runtime（x64）が必要です。AppDock 1.0.0 以降から本体の更新画面で更新できます。スターターには Palette 1.1.0 と Speak・Watch・Frame 1.0.1 が入っています。Applet は個別にも更新できます。
+
+| 配布物 | 用途 |
+| --- | --- |
+| `AppDock.at365-starter-1.3.2.zip` | 初めて使う場合。展開して `AppDock.at365.exe` を起動します。 |
+| `update.zip` | 既存の AppDock が取得する本体更新ファイルです。 |
+| `update.json` | 更新ファイルの版、サイズ、SHA-256 を照合するための更新情報です。 |
+
+AppDock の再起動や本体更新後は、作業中だったページを開いてウィンドウを表示します。通知の読み上げには有効な生成AIの音声設定が必要です。検証では従来の設定の引き継ぎ、ウィンドウの各動作、通知設定からの移動、本体・Applet の更新、更新中断からの復旧、スターターの隔離起動を確認しました。
+
+---
+
+### English
+
+- In **Settings → General → Basic behavior**, choose whether AppDock shows its window, minimizes to the taskbar, or starts in the system tray. Closing the window has its own setting for minimizing to the taskbar, hiding in the system tray, or quitting AppDock. Existing tray preferences and assigned commands still work.
+- Notification speech settings now reflect the current state of Generative AI and whether it will be enabled after restart. Messages link to the relevant settings, and navigating to them no longer causes a connection error.
+- The development toolchain now pins pnpm 12.25.1.
+
+AppDock requires Windows x64 and the .NET 10 Desktop Runtime (x64). AppDock 1.0.0 and later can update from the in-app update screen. New users can extract the starter ZIP and launch `AppDock.at365.exe`. The starter includes Palette 1.1.0 and Speak, Watch, and Frame 1.0.1. Applets can also be updated individually.
+
+## [v1.1.0](https://github.com/yukichi-7sai/AppDock/tree/v1.1.0)　2026-12-07
+
+### 変更点
+
+- 本体に英語の表示言語を追加しました。設定の「表示」→「外観」→「表示言語」から English を選ぶと、設定・コマンド・スペース・通知・更新画面などの固定文言が英語に切り替わります。既定の表示言語は日本語のままです。
+- Paletteにも英語辞書を追加しました。Speak、Watch、Frameの既存英語辞書も、操作内容に合わせて表現を見直しました。
+- スターターの同梱版は Palette 1.1.0、Speak・Watch・Frame 1.0.1 です。
+
+### Windowsでの起動と更新
+
+Windows x64 と .NET 10 Desktop Runtime（x64）が必要です。既存のAppDock 1.0.0から更新できます。設定、登録済みのコマンドやデータは維持されます。
+
+| 配布物 | 用途 |
+| --- | --- |
+| `AppDock.at365-starter-1.1.0.zip` | 初めて使う場合。展開して `AppDock.at365.exe` を起動します。 |
+| `update.zip` | 本体の更新ファイル。既存のAppDockでは更新画面から利用できます。 |
+| `update.json` | 更新情報。更新ファイルの版・サイズ・SHA-256を照合するために使います。 |
+
+Appletは個別に更新できます。最低対応本体版と導入方法は各Appletの配布先を参照してください。利用者が登録した名前・本文・外部コンテンツ、Windows標準ダイアログ、独自の翻訳辞書を持たないAppletの文言は、自動翻訳されません。
+
+検証では本体の日本語・英語辞書のキーと補間値の一致、言語の即時切替、英語でのコマンド検索、再起動後の言語保持、および関連回帰を確認しました。
+
+---
+
+### English
+
+- Added an English language pack for AppDock. In Settings, open **Display → Appearance → Display language** and select **English**. Japanese remains the default.
+- Added an English pack for Palette and refined the existing English translations in Speak, Watch, and Frame. The starter includes Palette 1.1.0 and Speak, Watch, and Frame 1.0.1.
+- Requires Windows x64 and the .NET 10 Desktop Runtime (x64). Existing AppDock 1.0.0 installations can update without resetting settings or user data.
+
+New users can extract the starter ZIP and launch `AppDock.at365.exe`. Existing users can use AppDock's update screen; `update.zip` contains the host update, and `update.json` supplies the version, size, and SHA-256 for verification. Applets can be updated individually.
+
+User-provided text, external content, Windows dialogs, and Applets without their own translation packs are not automatically translated. Verification covers full dictionary key and placeholder parity, live language switching, English command search, saved language after restart, and the related regression tests.
+
+## [v1.0.0](https://github.com/yukichi-7sai/AppDock/tree/v1.0.0)　2026-12-07
+
+**自分の道具は、自分でつくる。**
+
+ちょっとした不便を解消するためにフリーソフトを探す。以前はそれで済んだことも、今は配布元や安全性を確かめてからでないと、気軽には入れられません。だったら、毎日使う道具は、自分でつくろう。AppDockは、その発想から生まれました。
+
+最初のリリースには、以前から自作し、日々使ってきた小さなツールをまとめました。いずれは、使う人自身が欲しい機能をAIと一緒にその場で作って、すぐに足せるようにしたい。自分の道具を、自分の使い方に合わせて育てていける場所を目指しています。
+
+### この版でできること
+
+- キー・マウス・タッチパッドのジェスチャーによく使う操作を割り当てられます。「いつ・どこで」で、Windows全体で使う操作とアプリごとの操作を選べます。
+- スペース エクスプローラーによく使うフォルダーを登録して、ファイルの整理やプレビューができます。
+- スターターには4つのAppletを同梱しています。Speakは文章の読み上げ、Paletteは定型文とクリップボード履歴、Watchはデスクトップの時計と日付、Frameは壁紙のスライドショーを担当します。各Appletも1.0.0です。
+
+### Windowsでの起動と更新
+
+Windows x64と.NET 10 Desktop Runtime（x64）が必要です。初めて使う方は `AppDock.at365-starter-1.0.0.zip` を展開し、`AppDock.at365.exe` を起動してください。タッチパッドジェスチャーは3本指・4本指の操作に対応したタッチパッドで使えます。
+
+以降の更新はAppDockの更新画面から行えます。`update.json` は版と配布物の照合に使う更新情報、`update.zip` は本体の更新ファイルです。Appletは個別に更新できます。

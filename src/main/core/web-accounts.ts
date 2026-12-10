@@ -624,6 +624,8 @@ export class WebAccountController {
         ...this.backgroundSize,
         useContentSize: true,
         show: false,
+        // Keep the native window out of the taskbar even if Explorer rebuilds it.
+        type: 'toolbar',
         skipTaskbar: true,
         focusable: false,
         frame: false,
