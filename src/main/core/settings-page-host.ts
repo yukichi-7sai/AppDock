@@ -18,6 +18,7 @@ export class SettingsPageHost {
     request: SettingsPageRequest;
     page: SettingsPageSession;
     sentRevision?: number;
+    offeredRevision?: number;
   };
   private opening = 0;
   constructor(
@@ -73,7 +74,15 @@ export class SettingsPageHost {
     const current = this.bound(id);
     const response = await current.page.act(action);
     this.bound(id);
+    current.offeredRevision = Math.max(current.offeredRevision ?? -1, response.model.revision);
     return response;
+  }
+  /** An act reply may be lost. Suppress the next push only after renderer acceptance. */
+  acknowledge(id: string, revision: number) {
+    const current = this.current;
+    if (!current || current.id !== id || !Number.isSafeInteger(revision)) return;
+    if (revision === current.offeredRevision && revision > (current.sentRevision ?? -1))
+      current.sentRevision = revision;
   }
   async navigate(id: string, request: SettingsPageLinkRequest) {
     // Successful navigation may dispose the source page. Never return its stale model.

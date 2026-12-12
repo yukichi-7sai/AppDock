@@ -31,7 +31,7 @@ export class SettingsInputSession {
     },
   ];
   private state: Omit<SettingsInputState, 'value'>;
-  private operations = new Map<string, Promise<SettingsInputState>>();
+  private operations = new Map<string, Promise<SettingsInputState | void>>();
   private reading?: {
     current: Pick<SettingsSnapshot, 'value' | 'revision'>;
     applets: ExtensionSnapshot[];
@@ -194,6 +194,16 @@ export class SettingsInputSession {
     });
   }
   async act(request: SettingsEditRequest): Promise<SettingsInputState> {
+    const state = await this.once(request, true);
+    // An internal operation has no public replay result. Never reapply its ID.
+    if (!state) throw Error(hostText('settings.inputError.stale'));
+    return { ...state, value: structuredClone(state.value) };
+  }
+  /** The page already owns its replayable projection; keep only its completion here. */
+  async apply(request: SettingsEditRequest): Promise<void> {
+    await this.once(request, false);
+  }
+  private async once(request: SettingsEditRequest, includeValue: boolean) {
     if (
       !request ||
       request.sessionId !== this.state.sessionId ||
@@ -208,7 +218,7 @@ export class SettingsInputSession {
     if (request.editRevision !== this.state.editRevision)
       throw Error(hostText('settings.inputError.conflict'));
     if (this.state.pending) throw Error(hostText('settings.inputError.pending'));
-    const result = this.perform(request.action);
+    const result = this.perform(request.action, includeValue);
     this.operations.set(request.operationId, result);
     while (this.operations.size > 512) this.operations.delete(this.operations.keys().next().value!);
     return result;
@@ -239,7 +249,7 @@ export class SettingsInputSession {
       this.notify();
     }
   }
-  private async perform(action: SettingsEditRequest['action']) {
+  private async perform(action: SettingsEditRequest['action'], includeValue: boolean) {
     if (['page-values', 'partial-text', 'reset-page', 'mode'].includes(action.type) && this.page().informationOnly)
       throw Error(hostText('settings.pageError.operationDenied'));
     switch (action.type) {
@@ -330,6 +340,8 @@ export class SettingsInputSession {
         throw Error(hostText('settings.inputError.invalidOperation'));
     }
     this.notify();
-    return this.snapshot();
+    // The store replaces committed values. Repeated reads of the same revision
+    // share that source privately; act() returns a fresh, caller-owned copy.
+    if (includeValue) return { ...this.metadata(), value: this.options.current().value };
   }
 }

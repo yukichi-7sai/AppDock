@@ -1,4 +1,4 @@
-import { useRef, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type {
   SettingsIndexModel,
   SettingsPageOperation,
@@ -14,7 +14,6 @@ export function SettingsPageFrame({
   connectionId,
   index,
   sidebarWidth,
-  hostWidth,
   pending,
   act,
   resize,
@@ -25,26 +24,40 @@ export function SettingsPageFrame({
   connectionId?: string;
   index?: SettingsIndexModel;
   sidebarWidth: number;
-  hostWidth: number;
   pending: boolean;
   act(operation: SettingsPageOperation): void;
   resize(width: number): void;
   children: ReactNode;
 }) {
   const { t } = useHostTranslation();
-  const drag = useRef<{ x: number; width: number } | null>(null);
+  const [compact, setCompact] = useState(() => window.innerWidth <= 760);
+  useLayoutEffect(() => {
+    const update = () => setCompact(window.innerWidth <= 760);
+    window.addEventListener('resize', update);
+    update();
+    return () => window.removeEventListener('resize', update);
+  }, []);
+  const [preview, setPreview] = useState<number>();
+  const drag = useRef<{ id: number; x: number; width: number; next?: number } | null>(null);
+  const finish = (id: number, commit: boolean) => {
+    const active = drag.current;
+    if (!active || active.id !== id) return;
+    drag.current = null;
+    setPreview(undefined);
+    if (commit && active.next !== undefined && active.next !== sidebarWidth) resize(active.next);
+  };
   return (
     <div
       ref={surface}
       data-settings-connection={connectionId}
       className={`settings-surface ${context}`}
-      data-compact={hostWidth <= 760}
+      data-compact={compact}
     >
       {context === 'full' && (
         <aside
           className="sidebar settings-categories"
           data-testid="settings-index"
-          style={{ width: sidebarWidth }}
+          style={{ width: preview ?? sidebarWidth }}
           aria-label={t('settings.index')}
         >
           {index && <SettingsIndex content={index} act={act} pending={pending} />}
@@ -57,27 +70,34 @@ export function SettingsPageFrame({
             aria-orientation="vertical"
             aria-valuemin={220}
             aria-valuemax={480}
-            aria-valuenow={sidebarWidth}
+            aria-valuenow={preview ?? sidebarWidth}
             onPointerDown={(event) => {
-              if (pending || event.button !== 0) return;
+              if (pending || drag.current || event.button !== 0) return;
               event.preventDefault();
               drag.current = {
+                id: event.pointerId,
                 x: event.clientX,
                 width: event.currentTarget.parentElement!.getBoundingClientRect().width,
               };
               event.currentTarget.setPointerCapture(event.pointerId);
             }}
             onPointerMove={(event) => {
-              if (drag.current) resize(drag.current.width + event.clientX - drag.current.x);
+              const active = drag.current;
+              if (!active || active.id !== event.pointerId) return;
+              const value = Math.round(Math.max(220, Math.min(480, active.width + event.clientX - active.x)));
+              if (active.next === value) return;
+              active.next = value;
+              setPreview(value);
             }}
             onPointerUp={(event) => {
-              drag.current = null;
+              finish(event.pointerId, true);
               if (event.currentTarget.hasPointerCapture(event.pointerId))
                 event.currentTarget.releasePointerCapture(event.pointerId);
             }}
-            onLostPointerCapture={() => (drag.current = null)}
+            onPointerCancel={(event) => finish(event.pointerId, false)}
+            onLostPointerCapture={(event) => finish(event.pointerId, true)}
             onKeyDown={(event) => {
-              if (pending) return;
+              if (pending || drag.current) return;
               const width = {
                 ArrowLeft: sidebarWidth - 10,
                 ArrowRight: sidebarWidth + 10,

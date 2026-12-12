@@ -35,6 +35,13 @@ export class SpaceFiles extends EventEmitter {
   private standardPolicy: string;
   private stopped = false;
   private writers = new Set<object>();
+  private listingConsumers?: Set<() => readonly SpaceLocation[]>;
+  /** Include every window's current folder and tree, not just the foreground window. */
+  retainListings(locations: () => readonly SpaceLocation[]) {
+    const consumers = (this.listingConsumers ??= new Set());
+    consumers.add(locations);
+    return () => consumers.delete(locations);
+  }
   setOperationBusy(owner: object, busy: boolean) {
     if (busy) this.writers.add(owner);
     else this.writers.delete(owner);
@@ -162,6 +169,9 @@ export class SpaceFiles extends EventEmitter {
     if (!directory) {
       const files = new SpaceDirectory(root.path, {
         assistance: this.options.assistance,
+        retainedFolders: () => this.listingConsumers && [...this.listingConsumers].flatMap(
+          (locations) => locations().filter((location) => location.rootId === root.id).map((location) => location.key),
+        ),
         watch: this.options.watch,
         diagnostic: this.options.diagnostic,
         attributes:
@@ -412,6 +422,7 @@ export class SpaceFiles extends EventEmitter {
     this.options.registry?.off('changed', this.configured);
     for (const directory of this.directories.values()) directory.files.close();
     this.directories.clear();
+    this.listingConsumers?.clear();
     this.removeAllListeners();
   }
 }

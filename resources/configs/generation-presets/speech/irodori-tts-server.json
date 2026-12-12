@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "id": "irodori-tts-server",
   "kind": "speech",
-  "label": "Irodori-TTS-Server",
+  "label": "Irodori-TTS-Server v4",
   "order": 35,
   "adapter": {
     "id": "openai-speech",

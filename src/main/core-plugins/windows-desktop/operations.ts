@@ -44,13 +44,14 @@ export interface DesktopServices {
   failed(operation: string, error: unknown): void;
 }
 
-/** Only the enabled idle lock needs polling. Display reservations are independent one-shot timers. */
+/** Idle deadlines and display-off reservations have independent lifetimes. */
 export class WindowsDesktopOperations {
   private display?: ReturnType<typeof setTimeout>;
-  private idle?: ReturnType<typeof setInterval>;
+  private idle?: ReturnType<typeof setTimeout>;
   private idleMinutes = 0;
   private started = 0;
-  private lockRequested = false;
+  private sessionPaused = false;
+  private lastLockRequest?: number;
   private readonly lifetime = new AbortController();
   private readonly adapterExecutable: string;
   private installedFonts?: ReturnType<typeof readInstalledFonts>;
@@ -83,11 +84,22 @@ export class WindowsDesktopOperations {
     const settings = this.services.settings();
     const minutes = settings.desktopAutoLockEnabled ? settings.desktopAutoLockMinutes : 0;
     if (minutes === this.idleMinutes || this.lifetime.signal.aborted) return;
-    clearInterval(this.idle);
+    clearTimeout(this.idle);
     this.idleMinutes = minutes;
     this.started = performance.now();
-    this.lockRequested = false;
-    if (minutes) this.idle = setInterval(() => this.checkIdle(), 1000);
+    this.lastLockRequest = undefined;
+    if (minutes && !this.sessionPaused) this.waitForIdle(minutes * 60_000);
+  }
+
+  setSessionPaused(paused: boolean) {
+    if (this.sessionPaused === paused || this.lifetime.signal.aborted) return;
+    this.sessionPaused = paused;
+    clearTimeout(this.idle);
+    if (!paused && this.idleMinutes) this.checkIdle();
+  }
+
+  private waitForIdle(milliseconds: number) {
+    this.idle = setTimeout(() => this.checkIdle(), Math.ceil(milliseconds));
   }
 
   private scheduled(method: string) {
@@ -98,19 +110,31 @@ export class WindowsDesktopOperations {
       });
   }
   private checkIdle() {
+    if (this.sessionPaused || !this.idleMinutes || this.lifetime.signal.aborted) return;
+    const now = performance.now();
+    const duration = this.idleMinutes * 60_000;
+    const remaining = duration - (now - this.started);
+    if (remaining > 0) return this.waitForIdle(remaining);
     let seconds: number;
     try {
       seconds = this.services.idleSeconds();
     } catch (error) {
+      this.waitForIdle(1000);
       this.services.failed('desktop.idle', error);
       return;
     }
-    if (seconds < this.idleMinutes * 60) {
-      this.lockRequested = false;
-      return;
+    const idle = seconds * 1000;
+    if (idle < duration) {
+      this.lastLockRequest = undefined;
+      return this.waitForIdle(duration - idle);
     }
-    if (this.lockRequested || performance.now() - this.started < this.idleMinutes * 60_000) return;
-    this.lockRequested = true;
+
+    // A real lock/suspend cancels this fallback through HostSession. If no event
+    // arrives, new input can start another full idle period between two checks.
+    this.waitForIdle(duration);
+    // The OS reports whole seconds: require input strictly after our last request.
+    if (this.lastLockRequest !== undefined && now - this.lastLockRequest < idle + 1000) return;
+    this.lastLockRequest = now;
     this.scheduled('desktop.lock');
   }
 
@@ -156,7 +180,7 @@ export class WindowsDesktopOperations {
   close() {
     this.lifetime.abort();
     clearTimeout(this.display);
-    clearInterval(this.idle);
+    clearTimeout(this.idle);
   }
 }
 

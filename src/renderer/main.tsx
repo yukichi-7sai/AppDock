@@ -3,6 +3,7 @@ import { KeyRecordingProviderId, SettingsControlsProvider } from './settings-ui/
 import { HostTranslationProvider } from './HostTranslation';
 import { SpacePageSlot } from './core-plugins/space';
 import { WindowBarSlot } from './WindowBarSlot';
+import { viewportReporter } from './viewport-reporter';
 import { createDeferredPage } from './pages/DeferredPage';
 import { Icon } from './Icon';
 import { OperationFeedbackHost } from './operation-feedback/OperationFeedbackHost';
@@ -53,17 +54,17 @@ function App() {
   const [overlayState, setOverlayState] = useState<HostSnapshot['overlay']>();
   useEffect(() => window.dock.onOverlayState(setOverlayState), []);
   const mainRef = useRef<HTMLElement>(null);
+  const zoom = snapshot?.settings.value.host.zoomFactor;
   useLayoutEffect(() => {
     const page = mainRef.current;
+    const report = viewportReporter((bounds) => window.dock.overlayViewport(bounds), (e) => setError(String(e)));
     const update = () => {
       const rect = page?.getBoundingClientRect();
-      void window.dock
-        .overlayViewport(
-          rect && rect.height > 0
-            ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
-            : null,
-        )
-        .catch((error) => setError(String(error)));
+      report(
+        rect && rect.height > 0
+          ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+          : null,
+      );
     };
     update();
     const observer = new ResizeObserver(update);
@@ -73,7 +74,7 @@ function App() {
       observer.disconnect();
       window.removeEventListener('resize', update);
     };
-  }, [ribbonLayoutMode]);
+  }, [ribbonLayoutMode, zoom, snapshot?.windowVisible]);
   const dialogNavigation = useRef(snapshot?.navigation.request);
   useLayoutEffect(() => {
     const changed = dialogNavigation.current !== snapshot?.navigation.request;
@@ -110,7 +111,7 @@ function App() {
     return () => {
       live = false;
     };
-  }, [snapshot, page]);
+  }, [snapshot?.uiReady, page, snapshot?.settings.value.host.language]);
   const [restartView, setRestartView] = useRestartView<ManagementView>(
     'managementView',
     'jobs',
@@ -187,20 +188,19 @@ function App() {
   }, [snapshot?.uiReady, page, hostUiRendered]);
   const appletPageRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
+    const report = viewportReporter((bounds) => window.dock.ribbonViewport(bounds), (e) => setError(String(e)));
     const update = () => {
       const r = ribbonSlot.current?.getBoundingClientRect();
-      void window.dock
-        .ribbonViewport(
-          r
-            ? {
-                x: Math.round(r.x),
-                y: Math.round(r.y),
-                width: Math.round(r.width),
-                height: Math.round(r.height),
-              }
-            : null,
-        )
-        .catch((e) => setError(String(e)));
+      report(
+        r
+          ? {
+              x: Math.round(r.x),
+              y: Math.round(r.y),
+              width: Math.round(r.width),
+              height: Math.round(r.height),
+            }
+          : null,
+      );
     };
     update();
     const observer = new ResizeObserver(update);
@@ -211,7 +211,7 @@ function App() {
       window.removeEventListener('resize', update);
     };
     // Native Applet views can cover this renderer; mode changes must not wait for an observer frame.
-  }, [!!snapshot, snapshot?.ribbonDisplayMode]);
+  }, [!!snapshot, snapshot?.ribbonDisplayMode, zoom, snapshot?.windowVisible]);
   const settingsPageReady = snapshot?.uiReady === true && snapshot.navigation.route === page;
   const editor = useSettingsEditor(snapshot?.settings);
   const settingsViewRestored = useRef(false);
@@ -311,24 +311,21 @@ function App() {
       .finally(() => setPendingPage((current) => (current === page ? null : current)));
   }, [snapshot, page, restoringPage]);
   useLayoutEffect(() => {
+    if (restoringPage) return;
+    const key = page.startsWith('page:') ? page : null;
+    const report = viewportReporter((bounds) => window.dock.pageViewport(key, bounds), (e) => setError(String(e)));
     const update = () => {
-      const element = appletPageRef.current;
-      const rect = element?.getBoundingClientRect();
-      if (restoringPage) return;
-      const key = page.startsWith('page:') ? page : null;
-      void window.dock
-        .pageViewport(
-          key,
-          key && rect
-            ? {
-                x: Math.round(rect.x),
-                y: Math.round(rect.y),
-                width: Math.max(1, Math.round(rect.width)),
-                height: Math.max(1, Math.round(rect.height)),
-              }
-            : null,
-        )
-        .catch((error) => setError(String(error)));
+      const rect = appletPageRef.current?.getBoundingClientRect();
+      report(
+        key && rect
+          ? {
+              x: Math.round(rect.x),
+              y: Math.round(rect.y),
+              width: Math.max(1, Math.round(rect.width)),
+              height: Math.max(1, Math.round(rect.height)),
+            }
+          : null,
+      );
     };
     update();
     const observer = new ResizeObserver(update);
@@ -344,6 +341,8 @@ function App() {
     !!snapshot,
     restoringPage,
     pagePlacementRevision,
+    zoom,
+    snapshot?.windowVisible,
     snapshot?.navigation.request,
     ribbonLayoutMode,
   ]);

@@ -215,7 +215,7 @@ export class SettingsJsonTransferSession {
         if (!plan || plan.token !== token) throw Error(hostText('settings.jsonTransfer.changed'));
         this.assertScope(page, plan.scope);
         this.plan = undefined;
-        await editor.act({
+        await editor.apply({
           sessionId: plan.scope.sessionId,
           editRevision: plan.scope.editRevision,
           operationId: randomUUID(),

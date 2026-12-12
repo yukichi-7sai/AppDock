@@ -10,6 +10,7 @@ export function watchDataFolder(
   changed: () => void,
   failed: (error: Error) => void,
   assistance?: FileWatchAssistance,
+  needsScan?: (signal: AbortSignal) => Promise<boolean>,
 ) {
   const watchers = new Map<string, DirectoryWatcher>();
   const nameOfRoot = path.basename(root).toLowerCase();
@@ -22,7 +23,7 @@ export function watchDataFolder(
         refresh();
       });
   };
-  const refresh = () => {
+  const refresh = (notify = true) => {
     if (closed) return;
     try {
       const dirs = new Map([[path.dirname(root), false]]);
@@ -58,12 +59,17 @@ export function watchDataFolder(
           if (watchers.get(dir) === watcher) schedule();
         });
       }
-      changed();
+      if (notify) changed();
     } catch (error) {
       failed(error as Error);
     }
   };
-  const unregister = assistance?.register(key + ':' + root, async () => refresh());
+  const unregister = assistance?.register(key + ':' + root, async ({ signal }) => {
+    if (closed || signal.aborted) return;
+    // Reconnect watches even if a content check found no changes.
+    const notify = needsScan ? await needsScan(signal).catch(() => true) : true;
+    if (!signal.aborted) refresh(notify);
+  });
   refresh();
   return () => {
     closed = true;

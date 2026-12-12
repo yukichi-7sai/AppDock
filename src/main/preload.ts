@@ -80,7 +80,14 @@ const api: DockApi = {
     navigate: (id, request) => ipcRenderer.invoke('dock:settingsPage:navigate', id, request),
     index: () => ipcRenderer.invoke('dock:settingsPage:index'),
     open: (request) => ipcRenderer.invoke('dock:settingsPage:open', request),
-    get: (id) => ipcRenderer.invoke('dock:settingsPage:get', id),
+    get: async (id) => {
+      const model = await ipcRenderer.invoke('dock:settingsPage:get', id);
+      // Viewport width belongs to this document. Keep explicit model reads current
+      // without sending resize events through the settings edit queue.
+      model.content.hostWidth = window.innerWidth;
+      return model;
+    },
+    acknowledge: (id, revision) => ipcRenderer.invoke('dock:settingsPage:ack', id, revision),
     act: (id, action) =>
       invokeWithFeedback('dock:settingsPage:act', id, action) as ReturnType<
         DockApi['settingsPage']['act']
@@ -100,6 +107,7 @@ const api: DockApi = {
     },
   },
   settingsEditing: () => ipcRenderer.invoke('dock:settingsEditing'),
+  settingsEditingMetadata: () => ipcRenderer.invoke('dock:settingsEditingMetadata'),
   flushSettings: () => ipcRenderer.invoke('dock:flushSettings'),
   onSettingsSidebarWidth: (callback) => {
     const listener = (_: Electron.IpcRendererEvent, width: number) => callback(width);

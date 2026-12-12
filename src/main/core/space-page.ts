@@ -235,6 +235,7 @@ export class SpacePageSession implements HostPageController {
     options.operations.on('changed', operationsChanged);
     options.operations.on('completed', completed);
     this.detach.push(
+      options.files.retainListings(() => this.treeLocations(options.view.presentation().folder)),
       () => options.files.off('roots', rootsChanged),
       () => options.files.off('changed', filesChanged),
       () => options.operations.off('changed', operationsChanged),

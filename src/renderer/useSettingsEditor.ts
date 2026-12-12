@@ -22,6 +22,8 @@ export function useSettingsEditor(current: SettingsSnapshot | undefined) {
     queued = useRef(0),
     live = useRef(true);
   local.current = state;
+  const saved = useRef(current);
+  saved.current = current;
   const receive = (next: SettingsInputState) => {
     if (accepted.current && next.editRevision < accepted.current.editRevision) return;
     accepted.current = next;
@@ -30,20 +32,34 @@ export function useSettingsEditor(current: SettingsSnapshot | undefined) {
       local.current = next;
     }
   };
+  // This subscription tracks the active category, not a second copy of all settings.
+  // The shell receives values with its host snapshot; writes still read a fresh base.
+  const refresh = async () => {
+    const metadata = await window.dock.settingsEditingMetadata();
+    const value = saved.current?.revision === metadata.revision
+      ? saved.current.value
+      : (accepted.current ?? local.current).value;
+    if (accepted.current?.editRevision === metadata.editRevision && accepted.current.value === value)
+      return;
+    receive({ ...metadata, value });
+  };
   useEffect(() => {
     live.current = true;
-    const refresh = () => {
-      void window.dock.settingsEditing().then(receive).catch(() => {});
-    };
-    const stop = window.dock.onSettingsEditingChanged(refresh);
-    refresh();
+    const changed = () => void refresh().catch(() => {});
+    const stop = window.dock.onSettingsEditingChanged(changed);
+    changed();
     return () => {
       live.current = false;
       stop();
     };
   }, []);
   useEffect(() => {
-    void window.dock.settingsEditing().then(receive).catch(() => {});
+    if (!current) return;
+    const previous = accepted.current;
+    if (!previous) return; // The initial request will use the latest saved value.
+    if (previous.revision === current.revision) {
+      if (previous.value !== current.value) receive({ ...previous, value: current.value });
+    } else if (previous.revision < current.revision) void refresh().catch(() => {});
   }, [current?.revision]);
   const ownRevision = useRef(-1);
   const send = (action: SettingsEdit) => {

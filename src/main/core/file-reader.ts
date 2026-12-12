@@ -7,7 +7,7 @@ let reader: Reader | undefined;
 let nextId = 0;
 
 /** Share one lazy reader; no file handle depends on the main event loop to close. */
-export function readObservedFile(file: string): Promise<string> {
+export function readObservedFile(file: string, format: 'text' | 'sha256' = 'text'): Promise<string> {
   if (!reader) {
     const state: Reader = {
       worker: new Worker(path.join(__dirname, 'file-reader-worker.js')),
@@ -40,7 +40,7 @@ export function readObservedFile(file: string): Promise<string> {
     state.requests.set(id, { resolve, reject });
     state.worker.ref();
     try {
-      state.worker.postMessage({ id, file });
+      state.worker.postMessage({ id, file, format });
     } catch (error) {
       state.requests.delete(id);
       if (!state.requests.size) state.worker.unref();

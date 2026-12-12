@@ -90,7 +90,7 @@ export class SettingsViewClient {
     private failed: (text: string) => void,
     private transport: Pick<
       SettingsPageApi,
-      'get' | 'act' | 'input' | 'palette' | 'navigate' | 'previewImage'
+      'get' | 'act' | 'acknowledge' | 'input' | 'palette' | 'navigate' | 'previewImage'
     >,
     private connectionId: string,
   ) {}
@@ -111,6 +111,11 @@ export class SettingsViewClient {
     this.model = m;
     if (!this.queued) this.render(this.display(m));
     for (const fn of this.listeners) fn();
+  }
+  private acceptReply(model: SettingsPageModel) {
+    this.accept(model);
+    if (this.model?.id === model.id && this.model.revision === model.revision)
+      void this.transport.acknowledge?.(this.connectionId, model.revision).catch(() => {});
   }
   act(
     operation: SettingsPageOperation,
@@ -187,7 +192,7 @@ export class SettingsViewClient {
         operationId: crypto.randomUUID(),
         operation,
       })) as { model: SettingsPageModel; result: unknown };
-      this.accept(response.model);
+      this.acceptReply(response.model);
       if (inputOperation) {
         if (
           operation.kind === 'edit' &&
@@ -294,7 +299,7 @@ export class SettingsViewClient {
         operationId: crypto.randomUUID(),
         operation: { kind: 'invoke', actionId: id, args },
       })) as { model: SettingsPageModel; result: unknown };
-      this.accept(response.model);
+      this.acceptReply(response.model);
       this.failed('');
       return response.result;
     });

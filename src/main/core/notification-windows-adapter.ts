@@ -53,9 +53,14 @@ export class NotificationWindowsAdapter {
     this.refresh();
   }
   private async activate(id: string, advertisedAction?: string) {
-    const item = this.service.targetItems('windows').find((i) => i.id === id);
+    const item = this.service.activeItem(id);
     const { actionId, showHost } = this.service.windowsOptions(id);
-    if (item && actionId && actionId === advertisedAction) {
+    if (
+      !this.service.isPaused() &&
+      item?.targets.includes('windows') &&
+      actionId &&
+      actionId === advertisedAction
+    ) {
       if (showHost) await this.options.showHost();
       await this.service.invoke({
         notificationId: id,
@@ -147,7 +152,7 @@ export class NotificationWindowsAdapter {
           closed: () => state('hidden'),
         });
         // A synchronous transport failure callback must not be overwritten as accepted.
-        const current = this.service.list().find((i) => i.id === item.id);
+        const current = this.service.activeItem(item.id);
         if (current?.delivery.windows === 'pending') state('accepted');
       } catch {
         state('failed');

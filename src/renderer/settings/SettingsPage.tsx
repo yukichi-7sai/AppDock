@@ -259,6 +259,7 @@ export function SettingsPage({
   const resize = (width: number) => {
     if (!model || !loaded) return;
     const value = Math.round(Math.max(220, Math.min(480, width)));
+    if (model.content.sidebarWidth === value) return;
     setModel({ ...model, content: { ...model.content, sidebarWidth: value } });
     act({ kind: 'sidebar-width', width: value });
   };
@@ -275,7 +276,6 @@ export function SettingsPage({
             : indexContent
         }
         sidebarWidth={loaded ? model!.content.sidebarWidth : sidebarWidth}
-        hostWidth={loaded ? model!.content.hostWidth : window.innerWidth}
         pending={!loaded}
         act={act}
         resize={resize}

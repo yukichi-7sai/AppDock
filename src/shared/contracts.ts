@@ -335,6 +335,7 @@ export interface DockApi {
 
   settingsPage: import('./settings-page').SettingsPageApi;
   settingsEditing(): Promise<import('./settings-editing').SettingsInputState>;
+  settingsEditingMetadata(): Promise<Omit<import('./settings-editing').SettingsInputState, 'value'>>;
   flushSettings(): Promise<void>;
   onSettingsSidebarWidth(callback: (width: number) => void): () => void;
   editSettings(

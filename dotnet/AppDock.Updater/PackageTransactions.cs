@@ -181,6 +181,11 @@ internal static partial class Program
             try { Directory.Delete(transactionRoot, false); }
             catch (Exception error) { firstError = error; }
         }
+        // Recursive deletion can remove every file and then hit a directory lock.
+        // All installed destinations have already passed ValidateRecoveryState.
+        if (committed && (firstError is not null || retained.Count != 0) &&
+            CleanEmptyTransaction(transactionRoot, swaps.Count))
+            return false;
         if (firstError is not null) throw firstError;
         return retained.Count != 0;
     }
@@ -243,7 +248,8 @@ internal static partial class Program
         }).ToList();
         ValidatePackageSwaps(baseDirectory, executable, operationId, swaps);
         var journal = Path.Combine(stateDirectory, "update-transaction.json"); NoLinks(journal); NoLinks(result);
-        if (File.Exists(journal) || Directory.Exists(transactionRoot)) throw NativeMessages.Error("native.package.recoveryRequired", text => new IOException(text));
+        if (File.Exists(journal) || Directory.Exists(transactionRoot) || BackupPathExists(transactionRoot + ".cleanup"))
+            throw NativeMessages.Error("native.package.recoveryRequired", text => new IOException(text));
         foreach (var swap in swaps)
         {
             var item = swap.Item;

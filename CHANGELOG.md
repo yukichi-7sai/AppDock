@@ -2,6 +2,30 @@
 
 公開日は日本時間です。各バージョンのリンクから、その時点のソースコードを確認できます。配布を終了した版も、当時のリリースノートを掲載しています。
 
+## [v1.5.3](https://github.com/yukichi-7sai/AppDock/tree/v1.5.3)　2026-12-12
+
+### 変更点
+
+- 設定画面の幅をドラッグしている間は画面内だけで描画し、幅の保存はドラッグ終了時に行います。設定の編集や画面サイズ変更で重複していた処理も減らしました。
+- Spaceで閉じたフォルダーの一覧を保持し続けないようにしました。ファイル監視の補助処理と通知、Windowsの自動ロック判定で不要な繰り返し処理を減らしました。Appletの長時間タイマーが誤って短い間隔で動く問題も修正しました。
+- 音声生成に Irodori-TTS-Server v5 のプリセットを追加しました。従来の v4 プリセットも引き続き選べます。
+- アプリの更新が完了したあとに残った空の退避フォルダーを、警告を出さずに整理します。
+- Electron を 45.7.0、i18next を 27.2.11 に更新しました。
+
+### Windowsでの起動と更新
+
+Windows x64 と .NET 10 Desktop Runtime（x64）が必要です。AppDock 1.0.0 以降はアプリ内で更新できます。初めて使う場合は `AppDock.at365-starter-1.5.3.zip` を展開し、`AppDock.at365.exe` を起動してください。`update.zip` は既存環境の本体更新用で、`update.json` はその版・サイズ・SHA-256 の照合に使います。起動できない旧版では、復旧に必要な更新記録や退避フォルダーを削除せずに保管してください。
+
+Windowsの隔離環境で、Electron更新後の自動テストとポータブル起動を確認しました。
+
+### English
+
+- Settings saves pane width at the end of a drag and avoids duplicate work when editing or resizing. Space drops unused folder listings, and background file checks, notifications and Windows auto-lock do less redundant work. Long Applet timers no longer fire at short intervals.
+- Added an Irodori-TTS-Server v5 speech preset without removing v4. Empty backup folders from completed updates are cleaned up without warnings.
+- Updated Electron to 45.7.0 and i18next to 27.2.11.
+
+Requires Windows x64 and the .NET 10 Desktop Runtime (x64). Update from AppDock 1.0.0 or later in the app. For a first install, extract the starter ZIP and run `AppDock.at365.exe`. The other two assets are for app updates and integrity checks.
+
 ## [v1.4.25](https://github.com/yukichi-7sai/AppDock/tree/v1.4.25)　2026-12-10
 
 ### 変更点

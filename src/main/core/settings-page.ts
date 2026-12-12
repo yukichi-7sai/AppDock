@@ -70,7 +70,7 @@ export class SettingsPageSession {
   };
   private navigation: SettingsNavigationState;
   private actions = new Map<string, { id: string; run: (args: unknown[]) => Promise<unknown> }>();
-  private requests = new Map<string, Promise<unknown>>();
+  private requests = new Map<string, Promise<{ model: SettingsPageModel; result: unknown }>>();
   constructor(
     private request: SettingsPageRequest,
     private options: {
@@ -105,7 +105,7 @@ export class SettingsPageSession {
       const state = options.editor.metadata();
       // The host's selected detail supplies the scope; a rejected transition keeps the original JSON.
       void options.editor
-        .act({
+        .apply({
           sessionId: state.sessionId,
           editRevision: state.editRevision,
           operationId: randomUUID(),
@@ -447,13 +447,13 @@ export class SettingsPageSession {
             item = page.items.find((entry) => entry.definition?.key === target.key) ?? item;
           }
         }
-        await this.options.editor.act({
+        await this.options.editor.apply({
           ...action,
           action: { type: 'select-page', pageId: item.pageId },
         });
         const selected = this.options.editor.metadata();
         if (selected.mode !== 'form')
-          await this.options.editor.act({
+          await this.options.editor.apply({
             sessionId: selected.sessionId,
             editRevision: selected.editRevision,
             operationId: randomUUID(),
@@ -479,7 +479,7 @@ export class SettingsPageSession {
       } else if (op.kind === 'select') {
         if (this.request.context !== 'full')
           throw Error(hostText('settings.pageError.selectUnsupported'));
-        await this.options.editor.act({
+        await this.options.editor.apply({
           ...action,
           action: { type: 'select-page', pageId: op.pageId },
         });
@@ -493,7 +493,7 @@ export class SettingsPageSession {
           !['mode', 'page-values', 'partial-text', 'reset-page', 'reload'].includes(op.action.type)
         )
           throw Error(hostText('settings.pageError.invalidOperation'));
-        await this.options.editor.act({ ...action, action: op.action });
+        await this.options.editor.apply({ ...action, action: op.action });
       } else if (op.kind === 'invoke') {
         // Rebuild against current page and availability before resolving the issued ID.
         this.snapshot();

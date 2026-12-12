@@ -331,7 +331,11 @@ internal static partial class Program
         var stateDirectory = StateDirectory(baseDirectory, requestedState);
         var journal = Path.Combine(stateDirectory, "update-transaction.json"); NoLinks(journal);
         var result = Path.Combine(stateDirectory, "update-result.json"); NoLinks(result);
-        if (!File.Exists(journal)) return;
+        if (!File.Exists(journal))
+        {
+            RetryEmptyPackageBackups(baseDirectory, result);
+            return;
+        }
         using var document = JsonDocument.Parse(File.ReadAllText(journal));
         if (document.RootElement.TryGetProperty("schemaVersion", out var schema) && schema.GetInt32() == 2)
         { RecoverPackageJournal(baseDirectory, stateDirectory, document.RootElement); return; }

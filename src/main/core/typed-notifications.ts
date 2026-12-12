@@ -49,17 +49,15 @@ export class TypedNotifications {
       publicationFailed?(): void;
     },
   ) {
-    this.unsubscribe = service.subscribe(() => {
-      const active = new Set(
-        service
-          .list()
-          .filter((i) => i.status === 'active')
-          .map((i) => i.id),
-      );
-      for (const id of this.bindings.keys()) if (!active.has(id)) this.bindings.delete(id);
-      for (const id of this.pending.keys()) if (!active.has(id)) this.pending.delete(id);
-      this.flush();
+    const stopEnded = service.subscribeEnded((id) => {
+      this.bindings.delete(id);
+      this.pending.delete(id);
     });
+    const stopChanged = service.subscribe(() => this.flush());
+    this.unsubscribe = () => {
+      stopChanged();
+      stopEnded();
+    };
   }
   private source(owner: NotificationOwner) {
     return owner.ownerKind + '.' + owner.ownerId;
@@ -141,6 +139,8 @@ export class TypedNotifications {
     };
     const notificationId = this.service.upsert(this.source(owner), input);
     this.service.identify(notificationId, owner, typeId);
+    // A change listener may have ended this episode during upsert or identify.
+    if (!this.service.isActive(notificationId)) return { status: 'accepted', notificationId };
     this.bindings.set(notificationId, { owner: { ...owner }, typeId, generation, input, lifetime });
     if (!previous) {
       const event: NotificationPublication = {
@@ -158,8 +158,10 @@ export class TypedNotifications {
         this.options.publicationFailed?.();
       }
       try {
-        if (this.service.isPaused()) this.pending.set(notificationId, event);
-        else this.options.presented?.(event);
+        if (this.bindings.has(notificationId)) {
+          if (this.service.isPaused()) this.pending.set(notificationId, event);
+          else this.options.presented?.(event);
+        }
       } catch {
         this.options.publicationFailed?.();
       }
@@ -174,7 +176,7 @@ export class TypedNotifications {
       for (const [id, event] of this.pending) {
         if (this.service.isPaused()) break;
         this.pending.delete(id);
-        const item = this.service.list().find((i) => i.id === id && i.status === 'active');
+        const item = this.service.activeItem(id);
         if (!item || !this.bindings.has(id)) continue;
         try {
           this.options.presented?.({
@@ -222,7 +224,7 @@ export class TypedNotifications {
     this.reconciling = true;
     try {
       // Reconcile real-time expiry before reading episode bindings, even if the timer was delayed.
-      this.service.list();
+      this.service.expire();
       const applets = this.options.applets();
       const catalog = notificationCatalog(applets);
       const settings = this.options.settings();
@@ -230,6 +232,7 @@ export class TypedNotifications {
       const changed = fingerprint !== this.fingerprint;
       this.fingerprint = fingerprint;
       for (const [id, binding] of [...this.bindings]) {
+        if (this.bindings.get(id) !== binding) continue;
         const type = catalog.find(
           (t) =>
             notificationTypeKey(t) ===

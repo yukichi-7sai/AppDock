@@ -309,6 +309,7 @@ export interface SettingsPageApi {
   index(): Promise<SettingsIndexModel>;
   open(request: SettingsPageRequest): Promise<SettingsPageConnection>;
   get(connectionId: string): Promise<SettingsPageModel>;
+  acknowledge?(connectionId: string, revision: number): Promise<void>;
   act(
     connectionId: string,
     action: SettingsPageAction,

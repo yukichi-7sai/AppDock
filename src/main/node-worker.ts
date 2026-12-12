@@ -12,6 +12,7 @@ import {
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createAppDockClient, type AppDockClient } from '../shared/appdock-api';
 import { JsonLinePeer } from './core/rpc';
+import { scheduleEvery } from './core/applet-scheduler';
 import type { ProviderHostApi, ProviderRequest } from '../shared/providers';
 import { ProviderError } from '../shared/providers';
 import { webAccountReader, type AccountRead } from './core/web-account-read';
@@ -597,21 +598,7 @@ const peer = new JsonLinePeer(process.stdin, process.stdout, async (method, rawP
         },
         scheduler: {
           every: (ms, callback) => {
-            if (!Number.isFinite(ms) || ms < 1000)
-              throw new Error('Scheduler interval must be >= 1000 ms');
-            let busy = false;
-            const timer = setInterval(async () => {
-              if (busy) return;
-              busy = true;
-              try {
-                await callback();
-              } catch (e) {
-                console.error(e);
-              } finally {
-                busy = false;
-              }
-            }, ms);
-            const dispose = () => clearInterval(timer);
+            const dispose = scheduleEvery(ms, callback);
             disposables.push(dispose);
             return dispose;
           },

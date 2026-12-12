@@ -60,6 +60,7 @@ export class SpaceDirectory extends EventEmitter {
     directory: string,
     private dependencies: {
       assistance?: FileWatchAssistance;
+      retainedFolders?(): readonly string[] | undefined;
       external?: boolean;
       validateRoot?(): Promise<unknown>;
       diagnostic?(error: unknown): void;
@@ -83,7 +84,16 @@ export class SpaceDirectory extends EventEmitter {
       this.unregister = this.dependencies.assistance?.register(
         'space:' + this.directory,
         async ({ signal }) => {
-          if (!signal.aborted) await this.refresh();
+          if (signal.aborted) return;
+          // Discard idle snapshots instead of refreshing every folder ever visited.
+          // A later list() must read the disk again even if native events were lost.
+          const retained = this.dependencies.retainedFolders?.();
+          if (retained) {
+            const active = new Set(retained.map(spaceIdentity));
+            for (const [key, listing] of this.listings)
+              if (!listing.running && !active.has(key)) this.listings.delete(key);
+          }
+          await this.refresh();
         },
       );
       await this.ensureWatchers();

@@ -97,11 +97,6 @@ export function useSettingsConnection(
         if (live) setError(String(e));
       });
     const flush = registerSettingsInputs(() => client.current?.flush() ?? Promise.resolve());
-    const resize = () => {
-      const c = client.current;
-      if (c) void c.act({ kind: 'viewport', width: window.innerWidth }).catch(() => {});
-    };
-    window.addEventListener('resize', resize);
     return () => {
       live = false;
       pendingNavigation.current = [];
@@ -110,7 +105,6 @@ export function useSettingsConnection(
       setPendingPage(undefined);
       unsubscribe();
       flush();
-      window.removeEventListener('resize', resize);
       if (connectionId) void transport.close(connectionId);
       client.current = null;
     };

@@ -209,10 +209,11 @@ export function registerHostIpc(context: HostIpcContext): void {
     settingImages.preview(...args),
   );
   handle('dock:settingsEditing', () => settingsEditing.snapshot());
+  handle('dock:settingsEditingMetadata', () => settingsEditing.metadata());
   handle('dock:flushSettings', () => flushSettingsInputs());
   handle('dock:editSettings', async (request: Parameters<typeof settingsEditing.act>[0]) => {
     if (['reload', 'select-page', 'mode'].includes(request?.action?.type)) {
-      request = { ...request, editRevision: settingsEditing.snapshot().editRevision };
+      request = { ...request, editRevision: settingsEditing.metadata().editRevision };
     }
     if (request?.action?.type === 'select-page' && request.action.pageId === 'applets') {
       await navigation.selectSettings('applets', {}, () => request.sessionId === settingsEditing.metadata().sessionId);
@@ -244,6 +245,9 @@ export function registerHostIpc(context: HostIpcContext): void {
   );
   handle('dock:settingsPage:get', (...args: Parameters<SettingsPageHost['get']>) =>
     context.getSettingsPageHost()!.get(...args),
+  );
+  handle('dock:settingsPage:ack', (id: string, revision: number) =>
+    context.getSettingsPageHost()!.acknowledge(id, revision),
   );
   handle('dock:settingsPage:act', (...args: Parameters<SettingsPageHost['act']>) =>
     context.getSettingsPageHost()!.act(...args),

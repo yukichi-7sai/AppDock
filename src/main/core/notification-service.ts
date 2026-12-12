@@ -44,6 +44,8 @@ type Record = {
 /** Content/lifetime ownership is independent of every native View and settings source. */
 export class NotificationService {
   private records = new Map<string, Record>();
+  // Share the same records; retained history must not participate in live delivery or expiry.
+  private active = new Map<string, Record>();
   private listeners = new Set<() => void>();
   private endedListeners = new Set<(id: string, status: NotificationItem['status']) => void>();
   private requests = new Map<string, { fingerprint: string; result: Promise<void> }>();
@@ -54,7 +56,7 @@ export class NotificationService {
   constructor(private now = Date.now) {}
   get activeCount() {
     this.expire();
-    return [...this.records.values()].filter((r) => r.item.status === 'active').length;
+    return this.active.size;
   }
   get revision() {
     return this.version;
@@ -71,8 +73,7 @@ export class NotificationService {
     if (this.closed || paused === this.paused) return;
     this.expire();
     this.paused = paused;
-    for (const r of this.records.values()) {
-      if (r.item.status !== 'active') continue;
+    for (const r of this.active.values()) {
       if (paused && r.item.expiresAt !== undefined) {
         r.remaining = Math.max(1, r.item.expiresAt - this.now());
         r.item.expiresAt = undefined;
@@ -141,24 +142,19 @@ export class NotificationService {
       throw Error('Invalid notification');
     this.expire();
     let r = existingId
-      ? this.records.get(existingId)
+      ? this.active.get(existingId)
       : input.dedupeKey
-        ? [...this.records.values()].find(
-            (r) =>
-              r.item.source === source &&
-              r.item.status === 'active' &&
-              r.input.dedupeKey === input.dedupeKey,
+        ? [...this.active.values()].find(
+            (r) => r.item.source === source && r.input.dedupeKey === input.dedupeKey,
           )
         : undefined;
-    if (existingId && (!r || r.item.source !== source || r.item.status !== 'active'))
+    if (existingId && (!r || r.item.source !== source))
       throw Error('Notification owner mismatch');
     if (!r) {
-      const active = [...this.records.values()].filter((r) => r.item.status === 'active');
       const isHost = source.startsWith('host.');
-      if (
-        active.length >= (isHost ? 200 : 180) ||
-        active.filter((r) => r.item.source === source).length >= 50
-      )
+      let owned = 0;
+      for (const current of this.active.values()) if (current.item.source === source) owned++;
+      if (this.active.size >= (isHost ? 200 : 180) || owned >= 50)
         throw Error('Notification capacity reached');
       r = {
         item: {
@@ -183,6 +179,7 @@ export class NotificationService {
         actions: new Map(),
       };
       this.records.set(r.item.id, r);
+      this.active.set(r.item.id, r);
     } else if (r.input.history !== input.history)
       throw Error('Notification history policy cannot change');
     const prior = r.input;
@@ -244,6 +241,15 @@ export class NotificationService {
     r.item.revision++;
     this.changed();
   }
+  isActive(id: string) {
+    this.expire();
+    return this.active.has(id);
+  }
+  activeItem(id: string) {
+    this.expire();
+    const record = this.active.get(id);
+    return record && structuredClone(record.item);
+  }
   list(): NotificationItem[] {
     this.expire();
     return structuredClone([...this.records.values()].map((r) => r.item));
@@ -252,8 +258,8 @@ export class NotificationService {
     this.expire();
     if (this.paused) return [];
     return structuredClone(
-      [...this.records.values()]
-        .filter((r) => r.item.status === 'active' && r.item.targets.includes(target))
+      [...this.active.values()]
+        .filter((r) => r.item.targets.includes(target))
         .map((r) => r.item),
     );
   }
@@ -267,9 +273,7 @@ export class NotificationService {
   }
   centerEntries() {
     this.expire();
-    const active = [...this.records.values()]
-      .filter((r) => r.item.status === 'active')
-      .map((r) => structuredClone(r.item));
+    const active = [...this.active.values()].map((r) => structuredClone(r.item));
     const ended = this.historyEntries()
       .filter((i) => i.status !== 'active')
       .map((i) => ({
@@ -287,12 +291,14 @@ export class NotificationService {
     this.finish(r, status);
   }
   withdrawSource(source: string) {
-    for (const r of this.records.values())
-      if (r.item.source === source && r.item.status === 'active') this.finish(r, 'withdrawn');
+    for (const r of this.active.values())
+      if (r.item.source === source) this.finish(r, 'withdrawn');
   }
   private finish(r: Record, status: NotificationItem['status']) {
     if (r.item.status !== 'active') return;
     r.item.status = status;
+    // End listeners can publish another episode synchronously, even with the same key.
+    this.active.delete(r.item.id);
     for (const callback of this.endedListeners) callback(r.item.id, status);
     r.item.endedAt = this.now();
     r.item.updatedAt = this.now();
@@ -320,8 +326,8 @@ export class NotificationService {
     remaining?: Exclude<NotificationDeliveryState, 'ended'>,
   ) {
     let changed = false;
-    for (const r of this.records.values()) {
-      if (r.item.status !== 'active' || !r.item.targets.includes(target)) continue;
+    for (const r of this.active.values()) {
+      if (!r.item.targets.includes(target)) continue;
       const next = ids.includes(r.item.id) ? state : remaining;
       if (next === undefined) continue;
       if (r.item.delivery[target] !== next) {
@@ -408,7 +414,7 @@ export class NotificationService {
     return r.item.status === 'active' && !this.isAcknowledging(r) ? r.item.expiresAt : undefined;
   }
   expire() {
-    for (const r of [...this.records.values()]) {
+    for (const r of [...this.active.values()]) {
       const deadline = this.deadline(r);
       if (deadline !== undefined && deadline <= this.now()) this.finish(r, 'expired');
     }
@@ -417,12 +423,14 @@ export class NotificationService {
     clearTimeout(this.timer);
     this.timer = undefined;
     if (this.closed) return;
-    const due = [...this.records.values()]
-      .map((r) => this.deadline(r))
-      .filter((deadline) => deadline !== undefined);
-    if (due.length) {
+    let due: number | undefined;
+    for (const r of this.active.values()) {
+      const deadline = this.deadline(r);
+      if (deadline !== undefined && (due === undefined || deadline < due)) due = deadline;
+    }
+    if (due !== undefined) {
       // Clamp to the 32-bit signed setTimeout range so backward clock jumps or long lifetimes never overflow to 1ms.
-      const delay = Math.min(2147483647, Math.max(1, Math.min(...due) - this.now()));
+      const delay = Math.min(2147483647, Math.max(1, due - this.now()));
       this.timer = setTimeout(() => {
         this.timer = undefined;
         this.expire();
@@ -436,6 +444,7 @@ export class NotificationService {
     clearTimeout(this.timer);
     this.timer = undefined;
     this.records.clear();
+    this.active.clear();
     this.requests.clear();
     this.listeners.clear();
     this.endedListeners.clear();

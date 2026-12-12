@@ -15,6 +15,7 @@ import {
   type GestureFileIssue,
 } from '../../shared/trigger-stacks';
 import { watchDataFolder } from './watch-data-folder';
+import { readObservedFile } from './file-reader';
 import type { FileWatchAssistance } from './file-watch-assistance';
 
 const directories = {
@@ -106,6 +107,7 @@ export function gesturePasteContents(trigger: Trigger, bytes: Buffer) {
 export class GestureFiles {
   readonly root: string;
   private documents = new Map<string, Document>();
+  private observed?: Map<string, string>;
   private invalidFiles = new Map<string, GestureFileIssue>();
   private aliases = new Map<string, string>();
   stacks: TriggerStack[] = [];
@@ -138,6 +140,9 @@ export class GestureFiles {
   /** Keep a previous valid file while an external editor is writing invalid/incomplete JSON. */
   scan() {
     const next = new Map<string, Document>();
+    const lastObserved = this.observed;
+    const observed = new Map<string, string>();
+    this.observed = undefined;
     const errors = new Map<string, GestureFileIssue>();
     const rootStat = fs.lstatSync(this.root, { throwIfNoEntry: false });
     if (rootStat && !rootStat.isDirectory()) throw invalid();
@@ -155,8 +160,11 @@ export class GestureFiles {
         try {
           if (!entry.isFile()) throw invalid();
           const bytes = fs.readFileSync(this.file(trigger));
+          const cached = previous?.bytes.equals(bytes) ? previous : undefined;
+          const hash = cached && !this.invalidFiles.has(key) ? lastObserved?.get(key) : undefined;
+          observed.set(key, hash ?? createHash('sha256').update(bytes).digest('hex'));
           reason = 'invalid';
-          next.set(key, previous?.bytes.equals(bytes) ? previous : parseDocument(trigger, bytes));
+          next.set(key, cached ?? parseDocument(trigger, bytes));
         } catch {
           errors.set(key, {
             ...trigger,
@@ -167,6 +175,8 @@ export class GestureFiles {
         }
       }
     }
+    // Include incomplete JSON: it may later be repaired back to the last valid bytes.
+    if (![...errors.values()].some((issue) => issue.reason === 'unavailable')) this.observed = observed;
     const issuesChanged = !isDeepStrictEqual(errors, this.invalidFiles);
     this.invalidFiles = errors;
     if (
@@ -285,9 +295,42 @@ export class GestureFiles {
     }
     return changes;
   }
+  /** The optional round still checks content, even if a sync tool preserved every timestamp.
+   * Only a difference or failed check needs the normal transactional scan on the main thread. */
+  private async needsScan(signal: AbortSignal) {
+    const observed = this.observed;
+    if (!observed) return true;
+    const directoryExists = async (dir: string) => {
+      const stat = await fs.promises.lstat(dir).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== 'ENOENT') throw error;
+      });
+      if (stat && !stat.isDirectory()) throw invalid();
+      return !!stat;
+    };
+    if (!(await directoryExists(this.root))) return observed.size !== 0;
+    let count = 0;
+    for (const kind of Object.keys(directories) as TriggerStackKind[]) {
+      const dir = path.join(this.root, directories[kind]);
+      if (signal.aborted) return false;
+      if (!(await directoryExists(dir))) continue;
+      for (const entry of await fs.promises.readdir(dir, { withFileTypes: true })) {
+        if (signal.aborted) return false;
+        const trigger = readTrigger(kind, entry.name);
+        if (!trigger) continue;
+        const expected = observed.get(triggerStackKey(trigger));
+        if (!entry.isFile() || !expected) return true;
+        const actual = await readObservedFile(path.join(dir, entry.name), 'sha256');
+        if (actual !== expected) return true;
+        count++;
+      }
+    }
+    return count !== observed.size;
+  }
   watch(changed: () => void, failed: (error: Error) => void, assistance?: FileWatchAssistance) {
     this.close();
-    this.cancelWatch = watchDataFolder(this.root, 'gesture-files', changed, failed, assistance);
+    this.cancelWatch = watchDataFolder(
+      this.root, 'gesture-files', changed, failed, assistance, (signal) => this.needsScan(signal),
+    );
   }
   close() {
     this.cancelWatch?.();

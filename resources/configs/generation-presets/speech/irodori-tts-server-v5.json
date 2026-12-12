@@ -1,0 +1,71 @@
+{
+  "$schema": "../schema.json",
+  "schemaVersion": 2,
+  "id": "irodori-tts-server-v5",
+  "kind": "speech",
+  "label": "Irodori-TTS-Server v5",
+  "order": 36,
+  "urlPlaceholder": "http://127.0.0.1:8088/v1",
+  "adapter": {
+    "id": "openai-speech",
+    "schemaVersion": 1,
+    "config": {
+      "defaults": {
+        "speechPath": "audio/speech",
+        "voicesSource": "endpoint",
+        "voicesPath": "audio/voices",
+        "instructionsMode": "json",
+        "instructionsParameter": "irodori.style_caption"
+      },
+      "runtime": {
+        "catalogs": {
+          "models": {
+            "path": "models",
+            "responses": [{ "itemsPath": "data", "idPath": "id" }]
+          },
+          "voices": {
+            "path": "audio/voices",
+            "responses": [{ "itemsPath": "data", "idPath": "id" }]
+          }
+        }
+      },
+      "fields": [
+        {
+          "key": "irodori.voice_caption",
+          "type": "textarea",
+          "label": "声質の説明",
+          "labelKey": "settings.ttsEditor.irodoriVoiceCaption",
+          "descriptionKey": "settings.ttsEditor.irodoriVoiceCaptionDescription"
+        },
+        {
+          "key": "irodori.ref_wav",
+          "type": "text",
+          "label": "参照音声のパス",
+          "labelKey": "settings.ttsEditor.referenceAudio",
+          "descriptionKey": "settings.ttsEditor.irodoriReferenceAudioDescription"
+        },
+        {
+          "key": "irodori.num_steps",
+          "type": "integer",
+          "label": "生成ステップ数",
+          "labelKey": "settings.ttsEditor.irodoriSteps",
+          "descriptionKey": "settings.ttsEditor.irodoriStepsDescription"
+        },
+        {
+          "key": "irodori.seed",
+          "type": "integer",
+          "label": "シード",
+          "labelKey": "settings.ttsEditor.irodoriSeed",
+          "descriptionKey": "settings.ttsEditor.irodoriSeedDescription"
+        },
+        {
+          "key": "irodori.no_ref",
+          "type": "boolean",
+          "label": "参照音声を使わない",
+          "labelKey": "settings.ttsEditor.irodoriNoRef",
+          "descriptionKey": "settings.ttsEditor.irodoriNoRefDescription"
+        }
+      ]
+    }
+  }
+}

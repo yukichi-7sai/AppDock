@@ -3677,10 +3677,15 @@ async function initialize() {
     ? path.join(process.resourcesPath, 'updater', 'AppDock.Updater.exe')
     : path.join(app.getAppPath(), '.artifacts', 'updater', 'AppDock.Updater.exe');
   let recovery: ReturnType<typeof recoverNativeUpdate>;
-  if (fs.existsSync(path.join(dataDirectory, 'update-transaction.json'))) {
-    try {
+  const journal = path.join(dataDirectory, 'update-transaction.json');
+  const external = path.join(baseDirectory, 'extensions');
+  const transactions = path.join(external, '.transactions');
+  const recovering = fs.existsSync(journal);
+  try {
+    if (recovering || (fs.existsSync(transactions) && fs.readdirSync(transactions).length > 0))
       recovery = recoverNativeUpdate(helperPath, baseDirectory, dataDirectory);
-    } catch (error) {
+  } catch (error) {
+    if (recovering || fs.existsSync(journal)) {
       dialog.showErrorBox(
         hostText('services.index.updateRecoveryTitle'),
         hostText('services.index.updateRecoveryBody', {
@@ -3691,8 +3696,8 @@ async function initialize() {
       app.quit();
       return;
     }
+    log.write('debug', 'updates', String(error));
   }
-  const external = path.join(baseDirectory, 'extensions');
   fs.mkdirSync(external, { recursive: true });
   const reportOperationsFailure = () => {
     if (quitting) return;
@@ -4209,6 +4214,7 @@ async function initialize() {
     changed: (paused) => {
       fileWatchAssistance.setPaused(paused);
       gestures?.setSessionPaused(paused);
+      windowsDesktop?.setSessionPaused(paused);
       sessionLocked = paused;
       syncNotificationPause();
     },
