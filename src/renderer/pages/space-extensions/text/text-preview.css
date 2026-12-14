@@ -153,6 +153,18 @@
   margin: 0;
 }
 
+.space-code-surface[data-wrap],
+.space-code-surface[data-wrap] > .space-code-block {
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.space-code-surface[data-wrap] .space-code-source i {
+  width: 0;
+  height: 1lh;
+  vertical-align: top;
+}
+
 .space-code-view {
   scrollbar-gutter: stable;
 }

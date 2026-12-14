@@ -20,6 +20,7 @@ const paths: Record<IconName, React.ReactNode> = {
   ),
   books: <path d="M3 4h4v16H3zM9 4h4v16H9zm6 1 3.7-1 3.8 15-3.7 1z" />,
   markdown: <path d="M2 18V6l5 6 5-6v12m6-12v12m-4-4 4 4 4-4" />,
+  'wrap-text': <path d="M3 5h18M3 11h14a3.5 3.5 0 0 1 0 7h-5m3-3-3 3 3 3M3 18h4" />,
   // Nunito Black lettering, outlined so it renders independently of installed fonts.
   'ai-rounded': (
     <path

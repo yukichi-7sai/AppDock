@@ -2,6 +2,27 @@
 
 公開日は日本時間です。各バージョンのリンクから、その時点のソースコードを確認できます。配布を終了した版も、当時のリリースノートを掲載しています。
 
+## [v1.6.1](https://github.com/yukichi-7sai/AppDock/tree/v1.6.1)　2026-12-14
+
+### 変更点
+
+- スペースのコードプレビューで「折り返し表示」を選ぶと、長い行を枠の幅に合わせて読めます。閲覧中も編集中も切り替えられ、元のファイルや編集中の下書きに改行は入りません。
+- 初期状態は横スクロールです。折り返しの設定は端末ごとに保存され、別のファイルを開いたときや再起動後も引き継がれます。Markdownプレビュー内のコードは対象外です。
+- MCP接続とアプリのビルドに使うライブラリを更新しました。
+
+### Windowsでの起動と更新
+
+Windows x64 と .NET 10 Desktop Runtime（x64）が必要です。初めて使う場合は `AppDock.at365-starter-1.6.1.zip` を展開し、`AppDock.at365.exe` を起動してください。AppDock 1.0.0 以降はアプリ内から更新できます。`update.zip` は本体の更新用で、`update.json` は版・サイズ・SHA-256 の照合に使います。
+
+Windowsの隔離環境で、コードの折り返しと編集、再起動後の設定保持、本体の更新と復旧、スターターの起動を確認しました。
+
+### English
+
+- Turn on line wrapping in the Space code preview to read or edit long lines without changing the file or draft. Wrapping is off by default. Your choice applies across files on this device and persists after restart. Code blocks in Markdown previews are unaffected.
+- Updated dependencies used for MCP connections and app builds.
+
+Requires Windows x64 and the .NET 10 Desktop Runtime (x64). For a first install, extract the starter ZIP and run `AppDock.at365.exe`. AppDock 1.0.0 and later support in-app updates. The other two assets are for updating the app and verifying the download.
+
 ## [v1.5.3](https://github.com/yukichi-7sai/AppDock/tree/v1.5.3)　2026-12-12
 
 ### 変更点

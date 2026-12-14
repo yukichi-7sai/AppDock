@@ -199,6 +199,7 @@ export interface SpaceViewSettings extends SpaceSortKey {
   previewPanePlacement?: SpacePreviewPlacement;
   previewPanePercent?: number;
   previewPaneWidthPercent?: number;
+  codePreviewWrap?: boolean;
   detailsColumnWidths?: Partial<Record<SpaceDetailsColumn, number>>;
   detailsColumnOrder?: SpaceDetailsColumn[];
   hiddenDetailsColumns?: SpaceDetailsColumn[];
@@ -374,6 +375,7 @@ export const defaultSpaceViewState: SpaceViewState = {
   previewPanePlacement: 'bottom',
   previewPanePercent: 35,
   previewPaneWidthPercent: 50,
+  codePreviewWrap: false,
   detailsColumnWidths: {},
   detailsColumnOrder: [],
   hiddenDetailsColumns: [],
@@ -467,6 +469,7 @@ function validSpaceViewSettings(value: Record<string, unknown>) {
     (value.displayBarOpen === undefined || typeof value.displayBarOpen === 'boolean') &&
     (value.previewPaneOpen === undefined || typeof value.previewPaneOpen === 'boolean') &&
     (value.showEmptyPreviewPane === undefined || typeof value.showEmptyPreviewPane === 'boolean') &&
+    (value.codePreviewWrap === undefined || typeof value.codePreviewWrap === 'boolean') &&
     (value.previewPanePlacement === undefined ||
       value.previewPanePlacement === 'bottom' ||
       value.previewPanePlacement === 'right') &&

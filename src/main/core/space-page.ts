@@ -1095,6 +1095,7 @@ export class SpacePageSession implements HostPageController {
                 'previewPanePlacement',
                 'previewPanePercent',
                 'previewPaneWidthPercent',
+                'codePreviewWrap',
                 'detailsColumnWidths',
                 'generationWidth',
                 'generationMode',

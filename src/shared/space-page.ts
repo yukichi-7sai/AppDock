@@ -123,6 +123,7 @@ export type SpacePageAction = { id: string; type: 'space'; revision: number } & 
           | 'previewPanePlacement'
           | 'previewPanePercent'
           | 'previewPaneWidthPercent'
+          | 'codePreviewWrap'
           | 'detailsColumnWidths'
           | 'generationWidth'
           | 'generationMode'

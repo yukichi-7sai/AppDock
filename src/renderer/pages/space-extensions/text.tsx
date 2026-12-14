@@ -128,6 +128,7 @@ function TextView({
             <CodeBlock
               source={document.text}
               language={spaceCodeLanguage(spaceFileSuffix(entry.name))}
+              wrap={ctx.model.content.view.codePreviewWrap}
               numbered
             />
           )}

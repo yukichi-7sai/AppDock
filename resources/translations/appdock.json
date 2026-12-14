@@ -4207,6 +4207,7 @@
   "spaceExtensions.codeHint": "コードとテキストを行番号付きで色分けし、鉛筆ボタンから編集できます。",
   "space.textEditor.body": "{{name}} の本文",
   "space.textEditor.edit": "編集",
+  "space.textEditor.wrap": "折り返し表示",
   "space.textEditor.return": "プレビューに戻る",
   "space.textEditor.saveReturn": "保存してプレビューに戻る",
   "space.textEditor.saved": "保存しました。",

@@ -70,7 +70,8 @@ export function rebaseSpaceLocation(location: SpaceLocation, changes: readonly S
 }
 const windowDisplayFields = [
   ...spaceWorkViewGroups.flatMap((group) => [...spaceWorkViewFields[group]]),
-  'workViewBarOpen', 'displayBarOpen', 'searchBarOpen', 'generationMode', 'generationRatio', 'generationJobsMinimized',
+  'workViewBarOpen', 'displayBarOpen', 'searchBarOpen', 'codePreviewWrap',
+  'generationMode', 'generationRatio', 'generationJobsMinimized',
 ] as const;
 
 interface SpaceBrowsingState {

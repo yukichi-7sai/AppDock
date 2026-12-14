@@ -4207,6 +4207,7 @@
   "spaceExtensions.codeHint": "View code and text with line numbers and syntax highlighting. Select the pencil button to edit.",
   "space.textEditor.body": "Contents of {{name}}",
   "space.textEditor.edit": "Edit",
+  "space.textEditor.wrap": "Wrap lines",
   "space.textEditor.return": "Back to preview",
   "space.textEditor.saveReturn": "Save and return to preview",
   "space.textEditor.saved": "Saved.",

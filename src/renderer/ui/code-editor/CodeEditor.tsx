@@ -13,6 +13,7 @@ import type { SpaceCodeHighlight } from '../../../shared/space-code-highlight';
 import type { SpaceCodeLanguage } from '../../../shared/space-text-formats';
 import { CodeHighlightWorker } from './highlight-client';
 import { CodeTokens } from './CodeTokens';
+import { lineAtOffset } from './line-position';
 import './code-editor.css';
 
 function useCodeColors(source: string, language?: SpaceCodeLanguage) {
@@ -44,6 +45,17 @@ function useCodeColors(source: string, language?: SpaceCodeLanguage) {
     };
   }, [source, language, worker]);
   return result?.source === source && result.language === language ? result.colors : undefined;
+}
+
+/** The drawing has one child per logical line, even when the input soft-wraps. */
+export function codeEditorLines(input: HTMLTextAreaElement) {
+  const rows = input.previousElementSibling!.children;
+  const first = rows[0].getBoundingClientRect().top;
+  const top = (i: number) => rows[i].getBoundingClientRect().top - first;
+  return {
+    lineAt: (y: number) => lineAtOffset(rows.length, top, y),
+    top: (line: number) => top(Math.min(line, rows.length - 1)),
+  };
 }
 
 type EditorProps = Omit<
@@ -79,7 +91,7 @@ export function CodeEditor({
     drawing.current.scrollTop = input.current.scrollTop;
     drawing.current.scrollLeft = input.current.scrollLeft;
   }
-  useLayoutEffect(syncScroll, [lines, colors]);
+  useLayoutEffect(syncScroll, [lines, colors, wrap]);
   return (
     <div
       className="code-editor"

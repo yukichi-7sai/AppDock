@@ -81,6 +81,7 @@ export type IconName =
   | 'books'
   | 'markdown'
   | 'braces'
+  | 'wrap-text'
   | 'file'
   | 'files'
   | 'palette'

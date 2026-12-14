@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { spaceLocationId, type SpaceEntry } from '../../../shared/space';
 import type { SpaceCodeLanguage } from '../../../shared/space-text-formats';
 import { createOperationFeedback } from '../../operation-feedback/operation-feedback';
-import { CodeEditor } from '../../ui/code-editor/CodeEditor';
+import { CodeEditor, codeEditorLines } from '../../ui/code-editor/CodeEditor';
 import { SpacePaneToolbarButton } from '../SpacePaneToolbar';
 import { reference, type ModuleContext } from './types';
 
@@ -77,7 +77,7 @@ class TextEditorDraft {
   }
 
   focusInput(input: HTMLTextAreaElement) {
-    const row = Math.floor(this.scroll.top / parseFloat(getComputedStyle(input).lineHeight));
+    const row = codeEditorLines(input).lineAt(this.scroll.top);
     const offset = input.value
       .split('\n')
       .slice(0, row)
@@ -225,23 +225,33 @@ function pageFeedback(ctx: ModuleContext) {
 export function EditorToolbar({ ctx, entry }: { ctx: ModuleContext; entry: SpaceEntry }) {
   const draft = draftFor(ctx, entry);
   const { editing, document } = useSyncExternalStore(draft.subscribe, draft.get);
+  const wrap = !!ctx.model.content.view.codePreviewWrap;
   const label = editing
     ? isDraftDirty(document)
       ? 'space.textEditor.saveReturn'
       : 'space.textEditor.return'
     : 'space.textEditor.edit';
   return (
-    <SpacePaneToolbarButton
-      icon={editing ? 'save' : 'edit'}
-      label={ctx.t(label)}
-      aria-keyshortcuts={editing ? 'Control+S' : undefined}
-      aria-disabled={draft.actionDisabled(ctx.model.content.busy)}
-      onClick={(event) => {
-        if (draft.actionDisabled(ctx.model.content.busy)) return;
-        if (editing) void draft.finishEditing(ctx, entry, event.currentTarget);
-        else draft.edit();
-      }}
-    />
+    <>
+      <SpacePaneToolbarButton
+        icon={editing ? 'save' : 'edit'}
+        label={ctx.t(label)}
+        aria-keyshortcuts={editing ? 'Control+S' : undefined}
+        aria-disabled={draft.actionDisabled(ctx.model.content.busy)}
+        onClick={(event) => {
+          if (draft.actionDisabled(ctx.model.content.busy)) return;
+          if (editing) void draft.finishEditing(ctx, entry, event.currentTarget);
+          else draft.edit();
+        }}
+      />
+      <SpacePaneToolbarButton
+        icon="wrap-text"
+        label={ctx.t('space.textEditor.wrap')}
+        aria-pressed={wrap}
+        disabled={ctx.model.content.busy}
+        onClick={() => void ctx.view({ codePreviewWrap: !wrap })}
+      />
+    </>
   );
 }
 
@@ -265,9 +275,16 @@ export function EditorInput({
   panelId: string;
 }) {
   const input = useRef<HTMLTextAreaElement>(null);
+  const wrap = !!ctx.model.content.view.codePreviewWrap;
+  const anchor = useRef<{ line: number; within: number }>(undefined);
   useLayoutEffect(() => {
     if (input.current) draft.focusInput(input.current);
   }, [draft]);
+  useLayoutEffect(() => {
+    if (!input.current || !anchor.current) return;
+    const { line, within } = anchor.current;
+    input.current.scrollTop = codeEditorLines(input.current).top(line) + within;
+  }, [wrap]);
 
   return (
     <CodeEditor
@@ -275,11 +292,17 @@ export function EditorInput({
       inputRef={input}
       value={document.text}
       language={language}
-      wrap="off"
+      wrap={wrap ? 'soft' : 'off'}
       aria-label={ctx.t('space.textEditor.body', { name: entry.name })}
       aria-describedby={statusId}
       readOnly={readOnly}
-      onScroll={(event) => draft.rememberScroll(event.currentTarget)}
+      onScroll={({ currentTarget }) => {
+        draft.rememberScroll(currentTarget);
+        const rows = codeEditorLines(currentTarget);
+        const line = rows.lineAt(currentTarget.scrollTop);
+        const height = parseFloat(getComputedStyle(currentTarget).lineHeight);
+        anchor.current = { line, within: (currentTarget.scrollTop - rows.top(line)) % height };
+      }}
       onChange={(event) => draft.change(event.currentTarget.value)}
       onKeyDown={(event) => {
         if (
