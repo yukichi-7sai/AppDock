@@ -15,10 +15,12 @@ import {
 import { PagePaneHeading } from '../page-panes/PagePaneLayout';
 import { PageNotice } from '../ui/page/PageNotice';
 import { MediaPreviewDialog } from '../ui/media-preview/MediaPreviewDialog';
+import { JobCleanupDialog } from '../system-management/JobCleanupDialog';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type {
   SpaceGenerationAction,
   SpaceGenerationDraft,
+  SpaceGenerationJob,
   SpaceGenerationModel,
 } from '../../shared/space-generation';
 import { automaticGenerationName, generationFilename } from '../../shared/generation-filename';
@@ -54,7 +56,7 @@ export function SpaceGenerationPanel({
   jobsColumn: SplitScrollColumn;
   act(
     action: SpaceGenerationAction,
-  ): Promise<{ ok?: boolean; error?: string; source?: string; text?: string }>;
+  ): Promise<{ ok?: boolean; error?: string; source?: string; text?: string; token?: string }>;
 }) {
   const { t } = useHostTranslation();
   const media = model.active!;
@@ -66,6 +68,14 @@ export function SpaceGenerationPanel({
   const [invalid, setInvalid] = useState<string>();
   const [pending, setPending] = useState(false);
   const submitting = useRef(false);
+  const jobsList = useRef<HTMLDivElement>(null);
+  const removing = useRef(false);
+  const [removalBusy, setRemovalBusy] = useState(false);
+  const [removal, setRemoval] = useState<{
+    job: SpaceGenerationJob;
+    token: string;
+    opener: HTMLElement;
+  }>();
   const [preview, setPreview] = useState<{
     source?: string;
     text?: string;
@@ -104,6 +114,32 @@ export function SpaceGenerationPanel({
     const result = await act(action);
     if (result.error) setNotice({ message: result.error, anchor });
     return result;
+  };
+  const prepareRemoval = async (job: SpaceGenerationJob, opener: HTMLElement) => {
+    if (removing.current || removal) return;
+    removing.current = true;
+    try {
+      const { token } = await run({ kind: 'prepare-remove', jobId: job.id }, opener);
+      if (token) setRemoval({ job, opener, token });
+    } finally {
+      removing.current = false;
+    }
+  };
+  const finishRemoval = async (confirm: boolean) => {
+    if (!removal || removing.current) return;
+    removing.current = true;
+    setRemovalBusy(true);
+    try {
+      await run({
+        kind: confirm ? 'confirm-remove' : 'dismiss-remove',
+        jobId: removal.job.id,
+        token: removal.token,
+      }, jobsList.current);
+    } finally {
+      setRemoval(undefined);
+      removing.current = false;
+      setRemovalBusy(false);
+    }
   };
   const fail = (field: string, message: string) => {
     setInvalid(field);
@@ -561,7 +597,7 @@ export function SpaceGenerationPanel({
           second={{
             label: t('spaceGeneration.jobs', { count: items.length }),
             children: (
-              <div className="space-generation-jobs">
+              <div className="space-generation-jobs" ref={jobsList} tabIndex={-1}>
                 {!items.length && (
                   <p className="space-generation-empty">{t('spaceGeneration.empty')}</p>
                 )}
@@ -590,14 +626,24 @@ export function SpaceGenerationPanel({
                     </div>
                     <div className="space-generation-job-actions">
                       <IconButton
-                        icon="refresh"
+                        icon="file-input"
                         label={t('spaceGeneration.restore')}
                         onClick={() => void run({ kind: 'restore', jobId: job.id })}
                       />
                       {job.active && (
-                        <ActionButton onClick={() => void run({ kind: 'cancel', jobId: job.id })}>
-                          {t('common.cancel')}
-                        </ActionButton>
+                        <IconButton
+                          icon="square"
+                          label={t('spaceGeneration.cancel')}
+                          onClick={() => void run({ kind: 'cancel', jobId: job.id })}
+                        />
+                      )}
+                      {job.canRemove && (
+                        <IconButton
+                          className="space-generation-remove"
+                          icon="trash"
+                          label={t('spaceGeneration.remove')}
+                          onClick={(event) => void prepareRemoval(job, event.currentTarget)}
+                        />
                       )}
                       {!job.active && job.results.some((result) => !result.saved) && (
                         <ActionButton
@@ -705,6 +751,31 @@ export function SpaceGenerationPanel({
           }}
         />
       </form>
+      {removal && (
+        <JobCleanupDialog
+          selection={{
+            confirmation: removal.token,
+            bulk: false,
+            opener: removal.opener,
+            entries: [{
+              command: 'remove',
+              row: {
+                id: removal.job.id,
+                title: removal.job.name,
+                sourceTitle: t('space.title'),
+                summary: [title, removal.job.folder].filter(Boolean),
+                createdAt: removal.job.createdAt,
+                pending: 0,
+                resumable: false,
+              },
+            }],
+          }}
+          busy={removalBusy}
+          close={() => void finishRemoval(false)}
+          confirm={() => void finishRemoval(true)}
+          fallback={() => jobsList.current}
+        />
+      )}
       {preview && (
         <MediaPreviewDialog
           title={preview.name}

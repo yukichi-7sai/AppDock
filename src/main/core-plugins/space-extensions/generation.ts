@@ -26,6 +26,10 @@ function validAction(value: unknown): value is SpaceGenerationAction {
         Array.isArray(a.draft.references) &&
         a.draft.references.every((id) => typeof id === 'string')
       );
+    case 'confirm-remove':
+    case 'dismiss-remove':
+      return typeof a.jobId === 'string' && typeof a.token === 'string';
+    case 'prepare-remove':
     case 'cancel':
     case 'retry-save':
     case 'resume':
@@ -55,6 +59,12 @@ export const generationPanel: ExtensionDefinition = {
     let token = randomUUID();
     return {
       snapshot: () => service?.model(),
+      dialogAction(call) {
+        const action = call.input;
+        return validAction(action) && call.operation === action.kind &&
+          (action.kind === 'confirm-remove' || action.kind === 'dismiss-remove') &&
+          !!service?.matchesRemoval(action.jobId, action.token);
+      },
       targets: () =>
         service?.acceptsReferenceDrops() ? [{ id: 'references', token, kinds: ['file'] }] : [],
       drop: async (_id, items, current) => {

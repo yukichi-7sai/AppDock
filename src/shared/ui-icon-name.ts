@@ -83,6 +83,7 @@ export type IconName =
   | 'braces'
   | 'wrap-text'
   | 'file'
+  | 'file-input'
   | 'files'
   | 'palette'
   | 'ai-rounded'

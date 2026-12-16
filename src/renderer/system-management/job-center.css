@@ -90,15 +90,6 @@
 .jobs-feedback {
   margin: 8px 12px;
 }
-.jobs-cleanup-list {
-  padding-inline-start: 1.4em;
-  overflow-wrap: anywhere;
-}
-.jobs-cleanup-list small {
-  display: block;
-  color: var(--muted);
-  margin-bottom: 0.4em;
-}
 .jobs-list [data-stacked] .jobs-row {
   display: grid;
   grid-template: 'title state' auto 'source time' auto / minmax(0, 1fr) minmax(0, 1fr);

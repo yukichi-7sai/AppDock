@@ -1,6 +1,6 @@
 {
   "name": "appdock-at365",
-  "version": "1.6.1",
+  "version": "1.7.1",
   "private": true,
   "description": "AppDock.at365",
   "author": "at365",
@@ -42,10 +42,10 @@
     "typecheck": "tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.json"
   },
   "devDependencies": {
-    "@shikijs/core": "4.6.0",
-    "@shikijs/engine-javascript": "4.6.0",
-    "@shikijs/langs": "4.6.0",
-    "@shikijs/themes": "4.6.0",
+    "@shikijs/core": "4.6.1",
+    "@shikijs/engine-javascript": "4.6.1",
+    "@shikijs/langs": "4.6.1",
+    "@shikijs/themes": "4.6.1",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -56,7 +56,7 @@
     "playwright": "^1.65.2",
     "prettier": "^3.10.2",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.2"
   },
   "build": {
     "appId": "at365.appdock",

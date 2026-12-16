@@ -189,6 +189,9 @@
   flex-wrap: wrap;
   margin-top: 5px;
 }
+.space-generation-job-actions .space-generation-remove {
+  margin-inline-start: auto;
+}
 .space-generation-result {
   border-top: 1px solid var(--border);
   padding-top: 5px;

@@ -14,6 +14,8 @@ allowBuilds:
   electron-winstaller: false
 # CVE-2026-111181: replace the retained vulnerable transitive version with the compatible fixed release.
 overrides:
+  # GHSA-rfgr-cjwv-66j6: keep the builder's semver 7 dependencies on the patched release.
+  'semver@7.7.4': '7.8.6'
   'body-parser@2.3.0': '2.4.0'
   # CVE-2026-140006 and CVE-2026-141514: use patched builder matchers; retain older API families elsewhere.
   'app-builder-lib>minimatch': '11.0.10'

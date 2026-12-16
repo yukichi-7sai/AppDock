@@ -79,6 +79,7 @@ import {
   buildBackgroundJobs,
   buildGenerationDetails,
   buildSpaceGenerationModel,
+  canRemoveSpaceJob,
 } from './space-generation-views';
 import {
   manageSpaceGenerationJob,
@@ -89,6 +90,7 @@ import {
 export { SpaceGenerationUserError };
 
 class SpaceGenerationPanelState {
+  removal?: { jobId: string; token: string };
   exportOutputs?: SpaceGenerationActionHost['exportOutputs'];
   references = new Map<string, Reference>();
   textReferences = new Map<string, TextReference>();
@@ -105,7 +107,7 @@ class SpaceGenerationPanelState {
   playback?: { id: string; state: 'waiting' | 'playing'; abort: AbortController };
 }
 export type SpaceGenerationPanel = Pick<GenerationJobs,
-  'model' | 'acceptsReferenceDrops' | 'drop' | 'stop' | 'closePanel' | 'suspend' | 'act' | 'reportDiagnostic' | 'refreshSpaceSettings'>;
+  'model' | 'acceptsReferenceDrops' | 'drop' | 'stop' | 'closePanel' | 'suspend' | 'act' | 'reportDiagnostic' | 'refreshSpaceSettings' | 'matchesRemoval'>;
 
 /** Shared execution and result storage. Space supplies its optional file destinations at startup. */
 export class GenerationJobs {
@@ -207,6 +209,7 @@ export class GenerationJobs {
     panel.exportOutputs = exportOutputs;
     return {
       model: () => this.model(panel),
+      matchesRemoval: (id, token) => this.matchesRemoval(id, token, panel),
       acceptsReferenceDrops: () => this.acceptsReferenceDrops(panel),
       drop: (paths, current) => this.drop(paths, current, panel),
       stop: () => this.stop(panel),
@@ -374,6 +377,7 @@ export class GenerationJobs {
     });
   }
   private activatePanel(media: SpaceGenerationKind, panel: SpaceGenerationPanelState) {
+    panel.removal = undefined;
     if (!panel.initialized.has(media)) {
       panel.drafts[media].connectionId ||= this.settingsFor(media).defaultConnectionId ?? '';
       panel.initialized.add(media);
@@ -401,6 +405,7 @@ export class GenerationJobs {
     return true;
   }
   closePanel(panel = this.panel) {
+    panel.removal = undefined;
     panel.targetJobId = undefined;
     panel.active = undefined;
     this.stop(panel);
@@ -1425,6 +1430,7 @@ export class GenerationJobs {
     }
   }
   suspend(panel = this.panel) {
+    panel.removal = undefined;
     panel.targetJobId = undefined;
     this.stop(panel);
   }
@@ -1481,6 +1487,9 @@ export class GenerationJobs {
       exportOutputs: panel.exportOutputs ?? this.options.export,
     };
   }
+  matchesRemoval(id: string, token: string, panel = this.panel) {
+    return !!panel.removal && panel.removal.jobId === id && panel.removal.token === token;
+  }
   async act(
     action: SpaceGenerationAction,
     folder: SpaceLocation,
@@ -1488,6 +1497,23 @@ export class GenerationJobs {
     current = () => true,
     panel = this.panel,
   ) {
+    if (action.kind === 'confirm-remove' || action.kind === 'dismiss-remove') {
+      if (!this.matchesRemoval(action.jobId, action.token, panel))
+        throw new JobActionError('jobs.stale');
+      panel.removal = undefined;
+      if (action.kind === 'dismiss-remove') return;
+    }
+    if (action.kind === 'prepare-remove' || action.kind === 'confirm-remove') {
+      const job = this.jobs.get(action.jobId);
+      if (!current() || !job || job.record.data.view.media !== panel.active || !canRemoveSpaceJob(job))
+        throw new JobActionError('jobs.stale');
+      this.requireSpaceKind(panel.active);
+      if (action.kind === 'prepare-remove') {
+        panel.removal = { jobId: action.jobId, token: randomUUID() };
+        return { token: panel.removal.token };
+      }
+      return manageSpaceGenerationJob(this.actionHost(panel), action.jobId, 'remove');
+    }
     const media = 'media' in action
       ? action.media
       : action.kind === 'restore' && this.jobs.get(action.jobId)?.record.data.view.media;

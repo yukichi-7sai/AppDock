@@ -28,6 +28,12 @@ import type { BackgroundJob } from './background-jobs';
 import { decodeReference } from './text-reference';
 import type { Job, Reference, TextReference } from './space-generation-types';
 
+export function canRemoveSpaceJob(job: Job): boolean {
+  const data = job.record.data;
+  return !data.consumer && !job.task && !job.queued && !job.managing && !job.removed &&
+    (!data.remote || data.remote.complete) && data.results.every((result) => result.saved);
+}
+
 export function buildSpaceGenerationModel(params: {
   draftRevision: number;
   active?: SpaceGenerationKind;
@@ -92,6 +98,7 @@ export function buildSpaceGenerationModel(params: {
         ...job.record.data.view,
         active: !!(job.task || job.queued),
         canResume: !!job.record.data.remote && !job.record.data.remote.complete,
+        canRemove: canRemoveSpaceJob(job),
         results: job.record.data.results.map((result) => ({
           id: result.id,
           name: result.alternate ? path.basename(result.alternate.file) : result.intent?.name,
@@ -188,7 +195,7 @@ export function buildBackgroundJob(job: Job, exportSupported: boolean, execution
     if (pending) actions.push('retry');
     if (resumable && executionAvailable) actions.push('resume');
     if (pending && exportSupported) actions.push('export');
-    if (!resumable && !pending) actions.push('remove');
+    if (canRemoveSpaceJob(job)) actions.push('remove');
     if (pending) actions.push('discard');
     else if (resumable) actions.push('abandon');
   }

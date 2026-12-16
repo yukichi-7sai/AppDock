@@ -46,7 +46,7 @@ export type Result = {
 export interface Recovery {
   audit?: AuditLink;
   schema: 1 | 2;
-  view: Omit<SpaceGenerationJob, 'active' | 'canResume' | 'results'>;
+  view: Omit<SpaceGenerationJob, 'active' | 'canResume' | 'canRemove' | 'results'>;
   draft: SpaceGenerationDraft;
   imageOptions?: ImageGenerationOptions;
   destination?: SpaceGenerationDestination;

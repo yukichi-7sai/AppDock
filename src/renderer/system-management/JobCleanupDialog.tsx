@@ -8,10 +8,15 @@ import { useHostTranslation } from '../HostTranslation';
 import { SettingsModal } from '../settings-ui/SettingsModal';
 import { ActionButton } from '../ui/controls/ActionButton';
 import { buttonGroupProps } from '../ui/item-navigation/ButtonGroupNavigation';
+import './job-cleanup-dialog.css';
 
-export interface JobCleanupSelection {
+type CleanupRow = Pick<JobCenterRow,
+  'id' | 'title' | 'summary' | 'sourceTitle' | 'createdAt' | 'pending' | 'resumable'
+>;
+
+export interface JobCleanupSelection<Row extends CleanupRow = JobCenterRow> {
   confirmation: string;
-  entries: { row: JobCenterRow; command: JobCleanupCommand }[];
+  entries: { row: Row; command: JobCleanupCommand }[];
   bulk: boolean;
   opener: HTMLElement | null;
 }
@@ -23,7 +28,7 @@ export function JobCleanupDialog({
   confirm,
   fallback,
 }: {
-  selection: JobCleanupSelection;
+  selection: JobCleanupSelection<CleanupRow>;
   busy: boolean;
   close(): void;
   confirm(): void;

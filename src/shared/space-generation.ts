@@ -45,6 +45,7 @@ export interface SpaceGenerationJob {
   active: boolean;
   error?: string;
   canResume: boolean;
+  canRemove: boolean;
   results: { id: string; name?: string; saved: boolean; characters?: number; source?: string }[];
 }
 export interface SpaceGenerationModel {
@@ -80,6 +81,8 @@ export type SpaceGenerationAction =
   | { kind: 'draft'; media: SpaceGenerationKind; draft: SpaceGenerationDraft }
   | { kind: 'generate'; media: SpaceGenerationKind; draft: SpaceGenerationDraft }
   | { kind: 'cancel' | 'retry-save' | 'resume' | 'restore' | 'export'; jobId: string }
+  | { kind: 'prepare-remove'; jobId: string }
+  | { kind: 'confirm-remove' | 'dismiss-remove'; jobId: string; token: string }
   | { kind: 'reference-preview'; id: string; encoding?: TextEncoding }
   | { kind: 'preview' | 'reveal' | 'open-file' | 'copy-text'; jobId: string; resultId: string }
   | { kind: 'stop' | 'recovery-folder' };

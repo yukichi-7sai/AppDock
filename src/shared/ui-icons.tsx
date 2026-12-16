@@ -173,6 +173,9 @@ const paths: Record<IconName, React.ReactNode> = {
   heart: (
     <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
   ),
+  'file-input': (
+    <path d="M8 8V3h9l4 4v14H8v-3M16 3v5h5M3 13h12M7 9l-4 4 4 4" />
+  ),
   file: (
     <>
       <rect x="3" y="3" width="18" height="18" rx="4" />

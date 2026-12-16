@@ -2,6 +2,30 @@
 
 公開日は日本時間です。各バージョンのリンクから、その時点のソースコードを確認できます。配布を終了した版も、当時のリリースノートを掲載しています。
 
+## [v1.7.1](https://github.com/yukichi-7sai/AppDock/tree/v1.7.1)　2026-12-16
+
+### 変更点
+
+- スペースの文章・画像・音声生成パネルで、終了したジョブの右端にあるゴミ箱から履歴を削除できます。確認後、ジョブセンターからも履歴が消えます。保存したファイルは残ります。
+- 書類と左矢印のボタンで生成条件を入力欄に戻せます。生成を中止するには四角い停止ボタンを使います。未保存の結果がある場合や取得を再開できる場合は、ゴミ箱を表示しません。
+- LM Studio などでツール呼び出しの一覧が空のとき、正常に生成された文章を受け取れず、保存できない問題を修正しました。
+- コードの色分けとビルドに使うパッケージを更新し、ビルドツールが使う semver を修正版に揃えました。
+
+### Windowsでの起動と更新
+
+Windows x64 と .NET 10 Desktop Runtime（x64）が必要です。初めて使う場合は `AppDock.at365-starter-1.7.1.zip` を展開し、`AppDock.at365.exe` を起動してください。AppDock 1.0.0 以降はアプリ内から更新できます。`update.zip` は本体の更新用で、`update.json` は版・サイズ・SHA-256 の照合に使います。
+
+Windows の隔離環境で、生成履歴の削除とファイルの保持、文章の保存、コードの色分け、本体の更新と復旧、スターターの起動を確認しました。
+
+### English
+
+- Remove finished jobs from the Space text, image and audio panels. Confirming removal also clears the entry from the job center. Saved files stay in place.
+- Use the document with a left arrow to load settings into the form and the square button to stop generation. The trash button stays hidden while results are unsaved or retrieval can resume.
+- Fixed saving text from LM Studio and other servers that return an empty list of tool calls.
+- Updated syntax highlighting and build dependencies, including a patched version of semver.
+
+Requires Windows x64 and the .NET 10 Desktop Runtime (x64). For a first install, extract the starter ZIP and run `AppDock.at365.exe`. AppDock 1.0.0 and later support in-app updates. The other two assets are for updating the app and verifying the download.
+
 ## [v1.6.1](https://github.com/yukichi-7sai/AppDock/tree/v1.6.1)　2026-12-14
 
 ### 変更点

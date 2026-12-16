@@ -1,0 +1,9 @@
+.jobs-cleanup-list {
+  padding-inline-start: 1.4em;
+  overflow-wrap: anywhere;
+}
+.jobs-cleanup-list small {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 0.4em;
+}

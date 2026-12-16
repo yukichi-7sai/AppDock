@@ -123,7 +123,8 @@ export class AiOpenAiChat implements TextAdapter {
       choice.finish_reason !== 'stop' ||
       !aiObject(choice.message) ||
       choice.message.refusal ||
-      choice.message.tool_calls ||
+      (choice.message.tool_calls != null &&
+        (!Array.isArray(choice.message.tool_calls) || choice.message.tool_calls.length !== 0)) ||
       choice.message.function_call ||
       !aiString(choice.message.content) ||
       !choice.message.content.trim()
