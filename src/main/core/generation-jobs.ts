@@ -101,6 +101,7 @@ class SpaceGenerationPanelState {
   };
   active?: SpaceGenerationKind;
   targetJobId?: string;
+  openRevision = 0;
   draftRevision = 0;
   initialized = new Set<SpaceGenerationKind>();
   error?: string;
@@ -362,6 +363,7 @@ export class GenerationJobs {
   model(panel = this.panel): SpaceGenerationModel {
     return buildSpaceGenerationModel({
       draftRevision: panel.draftRevision,
+      openRevision: panel.openRevision,
       active: panel.active,
       targetJobId: panel.targetJobId,
       drafts: panel.drafts,
@@ -383,6 +385,7 @@ export class GenerationJobs {
       panel.initialized.add(media);
     }
     panel.active = media;
+    panel.openRevision++;
     panel.draftRevision++;
   }
   refreshSpaceSettings(panel = this.panel) {
@@ -872,7 +875,7 @@ export class GenerationJobs {
       const input = textGenerationInput(draft.input ?? '', attachments);
       job.record.data.view.server = connection.name;
       start = async () => {
-        const text = await this.options.ai.generateText(
+        const { text, outputLimited } = await this.options.ai.generateText(
           {
             connectionId: connection.id,
             additionalPrompt: consumer?.defaultPrompt ? undefined : draft.text,
@@ -890,12 +893,16 @@ export class GenerationJobs {
               { model, adapter, maxOutputTokens, format: draft.textFormat ?? 'txt' },
               instructions,
             ),
+          { recoverPartialText: !consumer },
         );
+        if (outputLimited) job.record.data.view.outputLimited = true;
         this.receive(job, {
           bytes: Buffer.from(text, 'utf8'),
           mimeType: draft.textFormat === 'md' ? 'text/markdown' : 'text/plain',
         });
         await this.save(job);
+        if (outputLimited)
+          this.reportFailure(job, hostText('spaceGeneration.partialSaved'), 'AI_OUTPUT_LIMIT');
       };
     } else {
       const connection = this.options
@@ -1039,7 +1046,18 @@ export class GenerationJobs {
       this.run(job, start);
     }
   }
+  private reportFailure(job: Job, message: string, code?: string) {
+    if (job.removed || (job.abort?.signal.aborted && !job.timedOut)) return;
+    const data = job.record.data;
+    try {
+      const id = this.options.failed(data.view.media, message, code, data.consumer?.principal);
+      job.failureNotificationId = typeof id === 'string' ? id : undefined;
+    } catch (error) {
+      this.options.diagnostic(error);
+    }
+  }
   private run(job: Job, start: () => Promise<void>) {
+    const wasOutputLimited = job.record.data.view.outputLimited;
     job.task = Promise.resolve()
       .then(() => (job.audit ? job.audit.run(start) : start()))
       .catch((error) => {
@@ -1067,19 +1085,12 @@ export class GenerationJobs {
               : data.results.length
                 ? hostText('spaceGeneration.saveFailed')
                 : hostText('spaceGeneration.failed');
-        if (!job.removed && (!job.abort?.signal.aborted || job.timedOut)) {
-          try {
-            const notification = this.options.failed(
-              data.view.media,
-              data.view.error,
-              data.errorCode,
-              data.consumer?.principal,
-            );
-            job.failureNotificationId = typeof notification === 'string' ? notification : undefined;
-          } catch (reportError) {
-            this.options.diagnostic(reportError);
-          }
+        if (data.view.outputLimited && !wasOutputLimited) {
+          // Report both failures once. A later save retry has no new generation failure.
+          data.errorCode = 'AI_OUTPUT_LIMIT';
+          data.view.error = hostText('services.aiOpenaiChat.tokenLimit') + '\n' + data.view.error;
         }
+        this.reportFailure(job, data.view.error, data.errorCode);
       })
       .finally(() => {
         job.task = undefined;

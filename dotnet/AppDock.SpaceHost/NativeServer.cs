@@ -196,9 +196,11 @@ internal sealed class NativeServer : Form
                     return new DropSurface.ExtensionZone(value.GetProperty("token").GetString() ?? throw new ArgumentException("INVALID_TARGET"),
                         Rectangle.Intersect(bounds, ReadRectangle(value.GetProperty("bounds"))), kinds.Contains("file"), kinds.Contains("folder"));
                 }).ToArray() : [];
+                var toolbar = request.TryGetProperty("extensionToolbar", out var bar)
+                    ? Rectangle.Intersect(bounds, ReadRectangle(bar)) : Rectangle.Empty;
                 if (surface is not null && surface.OperationOwner == owner && (surface.Visible || reply))
                 {
-                    surface.UpdateLayout(bounds, regions, targets);
+                    surface.UpdateLayout(bounds, regions, targets, toolbar);
                     if (reply) CompleteDropLayout(true);
                     Send(new { id, ok = true, result = new { active = true } });
                     return;
@@ -226,7 +228,8 @@ internal sealed class NativeServer : Form
                         if (stopping && !busy) _ = DrainAsync();
                     }, location => Send(new { type = "drop-hover", location }), TraceTransfer, RefreshDropLayout,
                     active => Send(new { type = "drop-active", active }), targets,
-                    (token, files) => Send(new { type = "extension-drop", token, files }));
+                    (token, files) => Send(new { type = "extension-drop", token, files }),
+                    toolbar, () => Send(new { type = "drop-active", active = true, revealExtensions = true }));
                 surface.ShowReceiver();
                 Transfer.ShowWindow(surface.Handle, 4);
                 if (traceTransfer && Transfer.GetCursorPos(out var cursor))

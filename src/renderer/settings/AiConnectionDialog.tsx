@@ -1,5 +1,6 @@
 import { GenerationAdapterFields } from './GenerationAdapterFields';
-import { inputValidationMessage } from '../../shared/input-validation';
+import { validChatExtraBody } from '../../shared/generation-adapters/openai-chat-completions';
+import { inputValidationMessage, jsonInputMessage } from '../../shared/input-validation';
 import { validateInputControl, presentInputIssue } from '../settings-ui/input-validation';
 import {
   generationAdapterControls,
@@ -19,6 +20,7 @@ import { useHostTranslation } from '../HostTranslation';
 import { ActionButton } from '../ui/controls/ActionButton';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
+  aiMessageDefaults,
   aiBaseUrl,
   aiString,
   aiOutputTokenLimits,
@@ -90,6 +92,9 @@ export function AiConnectionDialog({
     [pending, setPending] = useState(false);
   const [error, setError] = useState(''),
     [message, setMessage] = useState('');
+  const [extraBody, setExtraBody] = useState(() =>
+    draft.compatibility.extraBody ? JSON.stringify(draft.compatibility.extraBody, null, 2) : '',
+  );
   const [temperature, setTemperature] = useState(String(draft.compatibility.temperature ?? ''));
   const [tokenLimit, setTokenLimit] = useState(
     String(draft.defaultMaxOutputTokens ?? aiOutputTokenLimits.default),
@@ -212,6 +217,7 @@ export function AiConnectionDialog({
           defaultTimeoutSeconds: Number(timeoutSeconds),
           compatibility: {
             ...draft.compatibility,
+            extraBody: extraBody.trim() ? JSON.parse(extraBody) : undefined,
             temperature: temperature.trim() === '' ? undefined : Number(temperature),
           },
         };
@@ -227,6 +233,8 @@ export function AiConnectionDialog({
           if (
             !aiString(next.defaultModel ?? '') ||
             /[\r\n]/.test(next.defaultModel ?? '') ||
+            !aiString(next.instructionPrefix ?? '') ||
+            !aiString(next.emptyInputPrompt ?? '') ||
             !aiString(next.alwaysPrompt) ||
             !aiString(next.defaultPrompt)
           )
@@ -410,6 +418,23 @@ export function AiConnectionDialog({
               onChange={(e) => setDraft({ ...draft, defaultPrompt: e.target.value })}
             />
           </SettingsField>
+          {(['instructionPrefix', 'emptyInputPrompt'] as const).map((key) => (
+            <SettingsField
+              key={key}
+              className="server-editor-full"
+              settingKey={key}
+              title={translate(`settings.aiConnectionDialog.${key}`)}
+              description={translate(`settings.aiConnectionDialog.${key}Hint`)}
+            >
+              <SettingsTextarea
+                aria-label={translate(`settings.aiConnectionDialog.${key}`)}
+                rows={3}
+                placeholder={aiMessageDefaults[key]}
+                value={draft[key] ?? ''}
+                onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+              />
+            </SettingsField>
+          ))}
         </div>
       </SettingsSection>
       <SettingsSection
@@ -571,6 +596,34 @@ export function AiConnectionDialog({
               <option value="false">{translate('settings.aiConnectionDialog.noStore')}</option>
             </select>
           </SettingsField>
+          {controls.includes('compatibility') && (
+            <SettingsField
+              className="server-editor-full"
+              settingKey="compatibility.extraBody"
+              title={translate('settings.aiConnectionDialog.extraBody')}
+              description={translate('settings.aiConnectionDialog.extraBodyHint')}
+            >
+              <SettingsTextarea
+                aria-label={translate('settings.aiConnectionDialog.extraBody')}
+                rows={5}
+                spellCheck={false}
+                value={extraBody}
+                validation={{
+                  check: (value) =>
+                    value.trim()
+                      ? jsonInputMessage(
+                          value,
+                          validChatExtraBody,
+                          translate('settings.ai.extraBodyInvalid'),
+                        )
+                      : undefined,
+                }}
+                validationKey="compatibility.extraBody"
+                onValidationReveal={() => setTab('details')}
+                onChange={(e) => setExtraBody(e.target.value)}
+              />
+            </SettingsField>
+          )}
         </div>
       </SettingsSection>
     </SettingsDialog>

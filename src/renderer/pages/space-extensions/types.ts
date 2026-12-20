@@ -71,7 +71,7 @@ export interface SpaceModuleUI {
       ctx: ModuleContext,
       columnOutlet: HTMLDivElement | null,
       onClose: () => void,
-    ): (SpaceRightPane & { actionId: string; column?: SpaceRightPane }) | undefined;
+    ): (SpaceRightPane & { actionId: string; openRevision?: number; column?: SpaceRightPane }) | undefined;
     close(ctx: ModuleContext): Promise<SpaceActionResult>;
   };
   accepts?(entry: SpaceEntry): boolean;

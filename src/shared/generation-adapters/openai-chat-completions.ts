@@ -1,3 +1,4 @@
+import { validateJson } from '../custom-commands';
 import { hostText } from '../i18n';
 import {
   objectSchema,
@@ -6,6 +7,33 @@ import {
   projectDefaults,
   type GenerationAdapterSchema,
 } from './schema';
+const reserved = [
+  'model',
+  'messages',
+  'stream',
+  'max_tokens',
+  'max_completion_tokens',
+  'temperature',
+  'reasoning_effort',
+  'store',
+];
+
+export function validChatExtraBody(value: unknown): value is Record<string, unknown> {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    reserved.some((key) => Object.hasOwn(value, key))
+  )
+    return false;
+  try {
+    validateJson(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const openaiChatSchema: GenerationAdapterSchema = {
   id: 'openai-chat-completions',
   displayName: 'OpenAI Chat Completions API',
@@ -21,9 +49,14 @@ export const openaiChatSchema: GenerationAdapterSchema = {
   text: {
     validateSettings(item) {
       const c = item.compatibility;
+      if (c.extraBody !== undefined && !validChatExtraBody(c.extraBody))
+        throw Error(hostText('settings.ai.extraBodyInvalid'));
       if (
         Object.keys(c).some(
-          (key) => !['tokenLimitField', 'temperature', 'reasoningEffort', 'store'].includes(key),
+          (key) =>
+            !['tokenLimitField', 'temperature', 'reasoningEffort', 'store', 'extraBody'].includes(
+              key,
+            ),
         )
       )
         throw Error(hostText('settings.ai.fields'));

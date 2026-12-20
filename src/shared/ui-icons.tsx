@@ -399,6 +399,7 @@ const paths: Record<IconName, React.ReactNode> = {
       <circle cx="15.5" cy="7.5" r="1" />
     </>
   ),
+  pin: <path d="M6 3h12M8 3v6l-3 4v2h14v-2l-3-4V3m-4 12v7" />,
   lock: (
     <>
       <rect x="5" y="10" width="14" height="11" rx="2" />

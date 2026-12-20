@@ -67,6 +67,7 @@ export type SpacePageModel = WidgetLocations<Domain.SpacePageModel>;
 export type SpaceDropLayout = {
   request?: string;
   bounds: Domain.SpaceRectangle;
+  extensionToolbar?: Domain.SpaceRectangle;
   targets?: Domain.SpaceDropLayout['targets'];
   regions: { key: string; bounds: Domain.SpaceRectangle }[];
 };

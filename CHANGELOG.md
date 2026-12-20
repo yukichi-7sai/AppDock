@@ -2,6 +2,34 @@
 
 公開日は日本時間です。各バージョンのリンクから、その時点のソースコードを確認できます。配布を終了した版も、当時のリリースノートを掲載しています。
 
+## [v1.11.1](https://github.com/yukichi-7sai/AppDock/tree/v1.11.1)　2026-12-21
+
+### 変更点
+
+- スペースの拡張パネルをピン留めできます。ピンを外すと、ツールバーにポインターを合わせたときにパネルが重なって開き、一覧やプレビューを広く使えます。
+- フォルダーを開いたときに先頭のファイルを選ぶか、一覧の余白をクリックしたときに選択をどう扱うかを設定できます。
+- 文章生成が出力上限で止まったときも、途中まで受け取った本文を保存し、上限に達したことを通知します。
+- 文章生成の追加パラメーターと自動プロンプトをサーバーごとに設定できます。
+- Electron を 45.8.2、i18next を 27.2.12 に更新しました。
+
+### Windowsでの起動と更新
+
+Windows x64 と .NET 10 Desktop Runtime（x64）が必要です。初めて使う場合は `AppDock.at365-starter-1.11.1.zip` を展開し、`AppDock.at365.exe` を起動してください。AppDock 1.0.0 以降はアプリ内から更新できます。`update.zip` は本体の更新用で、`update.json` は版・サイズ・SHA-256 の照合に使います。
+
+Windows の隔離環境で起動、更新確認、再起動と終了を確認しました。ビルド用の間接依存 [glob](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) に既知の指摘が1件残ります。実行時依存の監査では指摘はありませんでした。
+
+### English
+
+- Pin the Space extension panel or unpin it to show it on hover and give the file list and preview more room.
+- Choose how Space selects files when opening a folder or clicking empty space.
+- Space saves partial text and reports when generation reaches the output limit.
+- Configure extra request parameters and automatic prompts for each text generation server.
+- Updated Electron to 45.8.2 and i18next to 27.2.12.
+
+Requires Windows x64 and the .NET 10 Desktop Runtime (x64). For a first install, extract the starter ZIP and run `AppDock.at365.exe`. AppDock 1.0.0 and later support in-app updates. The other two assets provide the app update and its verification metadata.
+
+We tested startup, update checks, restart and exit in an isolated Windows environment. One known glob advisory remains in the build tools. The runtime dependency audit reported no findings.
+
 ## [v1.7.1](https://github.com/yukichi-7sai/AppDock/tree/v1.7.1)　2026-12-16
 
 ### 変更点

@@ -67,9 +67,13 @@ function fitSpaceColumns(
 }
 type Row = { id: string; entry?: SpaceEntry };
 type View = Omit<SpaceViewState, 'folder' | 'expanded'>;
+export interface SpaceDetailsNavigation {
+  focusItem(key: string, scroll?: boolean): void;
+  setActiveItem(key: string): void;
+}
 export interface SpaceDetailsViewProps {
   fileIcon(entry?: SpaceEntry): import('../Icon').IconName;
-  navigationRef: RefObject<{ focusItem(key: string): void } | null>;
+  navigationRef: RefObject<SpaceDetailsNavigation | null>;
   entries: SpaceEntry[];
   selected: string[];
   cut: string[];
@@ -90,6 +94,7 @@ export interface SpaceDetailsViewProps {
   initialFocus: { key?: string; column: SpaceDetailsColumn };
   onFocus(key: string, column: SpaceDetailsColumn): void;
   onSelect(keys: string[]): void;
+  onBackgroundClick(focusedId?: string): void;
   onClick(key: string, modifiers: ItemActivationModifiers, order?: string[]): void;
   onOpen(key: string): void;
   onContext(key: string, event: MouseEvent | KeyboardEvent, opener: HTMLElement): void;
@@ -234,9 +239,11 @@ export function SpaceDetailsView(props: SpaceDetailsViewProps) {
         !event.shiftKey &&
         !event.metaKey),
   });
-  useImperativeHandle(props.navigationRef, () => ({ focusItem: navigation.focusItem }), [
-    navigation.focusItem,
-  ]);
+  useImperativeHandle(
+    props.navigationRef,
+    () => ({ focusItem: navigation.focusItem, setActiveItem: navigation.setActiveItem }),
+    [navigation.focusItem, navigation.setActiveItem],
+  );
   const navigationRef = useRef(navigation);
   navigationRef.current = navigation;
   const sort = (id: SpaceDetailsColumn) => {
@@ -315,7 +322,8 @@ export function SpaceDetailsView(props: SpaceDetailsViewProps) {
         reorder: () => {},
         more: () => {},
         targets: () => [],
-        clear: () => current.current.onSelect([]),
+        focusedId: () => navigationRef.current.commandItem()?.id ?? current.current.initialFocus.key,
+        clickBackground: (id) => current.current.onBackgroundClick(id),
         selectRange: (ids, additive) =>
           current.current.onSelect([
             ...new Set([...(additive ? current.current.selected : []), ...ids]),

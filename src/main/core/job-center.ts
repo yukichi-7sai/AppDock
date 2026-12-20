@@ -30,6 +30,7 @@ const phaseLabels: Record<string, HostTextKey> = {
   saving: 'spaceGeneration.status.saving',
   unsaved: 'spaceGeneration.status.unsaved',
   saved: 'spaceGeneration.status.saved',
+  partial: 'spaceGeneration.status.partial',
   failed: 'spaceGeneration.status.failed',
   canceled: 'spaceGeneration.status.canceled',
 };

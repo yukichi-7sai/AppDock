@@ -179,6 +179,8 @@ export interface SpaceViewSettings extends SpaceSortKey {
   showFolders: boolean;
   showSubfolderIcons?: boolean;
   autoExpandCurrentFolder?: boolean;
+  selectFirstFileOnOpen?: boolean;
+  selectFocusedFileOnBlankClick?: boolean;
   treeSortDirection?: SpaceSortKey['direction'];
   showHidden?: boolean;
   includeSubfolders: boolean;
@@ -209,6 +211,7 @@ export interface SpaceViewSettings extends SpaceSortKey {
   extensionOrder?: string[];
   extensionDisabledSuffixes?: Record<string, string[]>;
   extensionDisabledThumbnailSuffixes?: Record<string, string[]>;
+  extensionPanelPinned?: boolean;
   generationWidth?: number;
   generationMode?: SpaceGenerationPanelMode;
   generationRatio?: number;
@@ -225,12 +228,13 @@ export interface SpaceViewState extends SpaceViewSettings {
 export const spaceWorkViewFields = {
   display: [
     'view', 'cardWidth', 'sort', 'direction', 'secondarySort', 'showFolders', 'includeSubfolders',
-    'showHidden', 'compactMode', 'showDetailsLocation', 'showSubfolderIcons', 'autoExpandCurrentFolder', 'treeSortDirection', 'previewPaneOpen',
+    'showHidden', 'compactMode', 'showDetailsLocation', 'showSubfolderIcons', 'autoExpandCurrentFolder',
+    'selectFirstFileOnOpen', 'selectFocusedFileOnBlankClick', 'treeSortDirection', 'previewPaneOpen',
     'showEmptyPreviewPane', 'previewPanePlacement', 'previewPanePercent', 'previewPaneWidthPercent',
   ],
   details: ['detailsColumnWidths', 'detailsColumnOrder', 'hiddenDetailsColumns', 'detailsForceStacked'],
   left: ['sidebarWidth', 'leftPaneMinimized'],
-  right: ['generationWidth', 'generationJobsInColumn', 'generationJobsWidth'],
+  right: ['extensionPanelPinned', 'generationWidth', 'generationJobsInColumn', 'generationJobsWidth'],
 } as const satisfies Record<string, readonly (keyof SpaceViewSettings)[]>;
 export type SpaceWorkViewGroup = keyof typeof spaceWorkViewFields;
 export const spaceWorkViewGroups = Object.keys(spaceWorkViewFields) as SpaceWorkViewGroup[];
@@ -353,6 +357,8 @@ export const defaultSpaceViewState: SpaceViewState = {
   showFolders: true,
   showSubfolderIcons: true,
   autoExpandCurrentFolder: true,
+  selectFirstFileOnOpen: false,
+  selectFocusedFileOnBlankClick: false,
   treeSortDirection: 'ascending',
   showHidden: false,
   includeSubfolders: false,
@@ -385,6 +391,7 @@ export const defaultSpaceViewState: SpaceViewState = {
   extensionDisabledSuffixes: {},
   extensionDisabledThumbnailSuffixes: undefined,
   extensionOrder: undefined,
+  extensionPanelPinned: true,
   generationWidth: 392,
   generationMode: 'split',
   generationRatio: 0.64,
@@ -440,6 +447,7 @@ function validSpaceViewSettings(value: Record<string, unknown>) {
     (value.generationMode === undefined ||
       value.generationMode === 'split' ||
       value.generationMode === 'unified') &&
+    (value.extensionPanelPinned === undefined || typeof value.extensionPanelPinned === 'boolean') &&
     (value.generationWidth === undefined ||
       (Number.isSafeInteger(value.generationWidth) && (value.generationWidth as number) >= 280)) &&
     (value.generationJobsInColumn === undefined ||
@@ -458,6 +466,8 @@ function validSpaceViewSettings(value: Record<string, unknown>) {
     typeof value.showFolders === 'boolean' &&
     (value.showSubfolderIcons === undefined || typeof value.showSubfolderIcons === 'boolean') &&
     (value.autoExpandCurrentFolder === undefined || typeof value.autoExpandCurrentFolder === 'boolean') &&
+    (value.selectFirstFileOnOpen === undefined || typeof value.selectFirstFileOnOpen === 'boolean') &&
+    (value.selectFocusedFileOnBlankClick === undefined || typeof value.selectFocusedFileOnBlankClick === 'boolean') &&
     (value.treeSortDirection === undefined || validSortDirection(value.treeSortDirection)) &&
     (value.showHidden === undefined || typeof value.showHidden === 'boolean') &&
     typeof value.includeSubfolders === 'boolean' &&

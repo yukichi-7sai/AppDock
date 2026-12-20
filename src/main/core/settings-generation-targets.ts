@@ -331,6 +331,18 @@ function aiConnectionFields(current: AiConnectionSettings, protectedKey: boolean
       default: '',
     },
     {
+      key: 'instructionPrefix',
+      title: hostText('settings.aiConnectionDialog.instructionPrefix'),
+      type: 'string',
+      default: '',
+    },
+    {
+      key: 'emptyInputPrompt',
+      title: hostText('settings.aiConnectionDialog.emptyInputPrompt'),
+      type: 'string',
+      default: '',
+    },
+    {
       key: 'alwaysPrompt',
       title: hostText('settings.aiConnectionDialog.alwaysPrompt'),
       type: 'string',
@@ -390,6 +402,12 @@ function aiConnectionFields(current: AiConnectionSettings, protectedKey: boolean
       type: 'select',
       options: options(['omit', 'false']),
       default: defaults.compatibility.store,
+    },
+    {
+      key: 'compatibility.extraBody',
+      title: hostText('settings.aiConnectionDialog.extraBody'),
+      type: 'json',
+      schema: { type: 'object', additionalProperties: true },
     },
   ]
     .filter((field) => generationSettingSupported('text', current, field.key))

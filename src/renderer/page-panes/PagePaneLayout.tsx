@@ -47,12 +47,13 @@ export function usePagePaneVisibility(pageKey: string) {
   return { ...state, set };
 }
 
-/** A page can supply either side independently. Narrow layouts scroll, never cover the main area. */
+/** Each row scrolls at its minimum width. An optional right overlay has its own width budget. */
 export function PagePaneLayout({
   left,
   additionalLeft = [],
   right,
   additionalRight = [],
+  rightGroup,
   children,
   element,
   mainMinWidth = 240,
@@ -62,6 +63,7 @@ export function PagePaneLayout({
   additionalLeft?: (PagePaneSlot & { id: string })[];
   right?: PagePaneSlot;
   additionalRight?: (PagePaneSlot & { id: string })[];
+  rightGroup?: { overlay: boolean; render(panes: ReactNode): ReactNode };
   children: ReactNode;
   element: RefObject<HTMLDivElement | null>;
   mainMinWidth?: number;
@@ -76,61 +78,72 @@ export function PagePaneLayout({
     return () => observer.disconnect();
   }, []);
   const leftSlots: (PagePaneSlot | undefined)[] = [left, ...additionalLeft];
-  const slots = [...leftSlots, ...additionalRight, right].filter(
-    (slot): slot is PagePaneSlot => !!slot?.open && !slot.hidden,
-  );
-  const preferred = (slot: PagePaneSlot) => Math.max(slot.minWidth, slot.width);
-  const separatorWidth = 7;
-  const minimumFor = (slot: PagePaneSlot) =>
-    slot.preserveWidth || (preserveLeftWidth && leftSlots.includes(slot))
-      ? preferred(slot)
-      : slot.minWidth;
-  const minimum = mainMinWidth + slots.reduce((sum, slot) => sum + minimumFor(slot) + separatorWidth, 0);
-  const total = slots.reduce((sum, slot) => sum + preferred(slot) + separatorWidth, mainMinWidth);
-  const spare = total - minimum;
-  const ratio = spare ? Math.min(1, Math.max(0, available - minimum) / spare) : 1;
-  const width = (slot: PagePaneSlot) =>
-    minimumFor(slot) + (preferred(slot) - minimumFor(slot)) * ratio;
-  const pane = (slot: PagePaneSlot, side: PaneSide, key: string = side) => (
-    <PagePane
-      key={key}
-      slot={slot}
-      side={side}
-      width={width(slot)}
-      maximum={Math.max(
-        minimumFor(slot),
-        available -
-          mainMinWidth -
-          separatorWidth -
-          slots.reduce(
-            (sum, other) =>
-              other === slot || other.preserveWidth || (preserveLeftWidth && other === right)
-                ? sum
-                : sum + minimumFor(other) + separatorWidth,
-            0,
-          ),
-      )}
-    />
+  const rightSlots = [...additionalRight, right];
+  const overlay = rightGroup?.overlay;
+  const row = measure(overlay ? leftSlots : [...leftSlots, ...rightSlots], mainMinWidth);
+  const rightRow = overlay ? measure(rightSlots, 0) : row;
+  const rightPanes = (
+    <>
+      {additionalRight.map((slot) => slot.open && rightRow.pane(slot, 'secondary-right', slot.id))}
+      {right?.open && rightRow.pane(right, 'right')}
+    </>
   );
   return (
     <div ref={element} className="page-pane-layout" data-page-pane-layout>
       <div
         className="page-pane-row"
-        style={{ '--page-pane-row-min-width': `${minimum}px` } as CSSProperties}
+        style={{ '--page-pane-row-min-width': `${row.minimum}px` } as CSSProperties}
       >
-        {left?.open && pane(left, 'left')}
-        {additionalLeft.map((slot) => slot.open && pane(slot, 'secondary-left', slot.id))}
+        {left?.open && row.pane(left, 'left')}
+        {additionalLeft.map((slot) => slot.open && row.pane(slot, 'secondary-left', slot.id))}
         <div
           className="page-pane-main"
           style={{ '--page-pane-main-min-width': `${mainMinWidth}px` } as CSSProperties}
         >
           {children}
         </div>
-        {additionalRight.map((slot) => slot.open && pane(slot, 'secondary-right', slot.id))}
-        {right?.open && pane(right, 'right')}
+        {rightGroup ? rightGroup.render(rightPanes) : rightPanes}
       </div>
     </div>
   );
+
+  function measure(candidates: (PagePaneSlot | undefined)[], reserved: number) {
+    const slots = candidates.filter((slot): slot is PagePaneSlot => !!slot?.open && !slot.hidden);
+    const preferred = (slot: PagePaneSlot) => Math.max(slot.minWidth, slot.width);
+    const separatorWidth = 7;
+    const minimumFor = (slot: PagePaneSlot) =>
+      slot.preserveWidth || (preserveLeftWidth && leftSlots.includes(slot))
+        ? preferred(slot)
+        : slot.minWidth;
+    const minimum = slots.reduce((sum, slot) => sum + minimumFor(slot) + separatorWidth, reserved);
+    const total = slots.reduce((sum, slot) => sum + preferred(slot) + separatorWidth, reserved);
+    const spare = total - minimum;
+    const ratio = spare ? Math.min(1, Math.max(0, available - minimum) / spare) : 1;
+    const width = (slot: PagePaneSlot) =>
+      minimumFor(slot) + (preferred(slot) - minimumFor(slot)) * ratio;
+    const pane = (slot: PagePaneSlot, side: PaneSide, key: string = side) => (
+      <PagePane
+        key={key}
+        slot={slot}
+        side={side}
+        width={width(slot)}
+        maximum={Math.max(
+          minimumFor(slot),
+          available -
+            reserved -
+            separatorWidth -
+            slots.reduce(
+              (sum, other) =>
+                other === slot || other.preserveWidth || (preserveLeftWidth && other === right)
+                  ? sum
+                  : sum + minimumFor(other) + separatorWidth,
+              0,
+            ),
+        )}
+      />
+    );
+    return { minimum, pane };
+  }
 }
 
 export function PagePaneHeading({

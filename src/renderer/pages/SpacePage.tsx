@@ -5,7 +5,7 @@ import { PageSearchField } from '../ui/page/PageSearchField';
 import { SpaceLocation } from './SpaceLocation';
 import { SpaceDisplayBar } from './SpaceDisplayBar';
 import { SpaceWorkViewBar } from './SpaceWorkViewBar';
-import { SpaceDetailsView } from './SpaceDetailsView';
+import { SpaceDetailsView, type SpaceDetailsNavigation } from './SpaceDetailsView';
 import { filterSpaceFolderRows, useSpaceSearch } from './useSpaceSearch';
 import { SpacePreviewPane } from './SpacePreviewPane';
 import { SpacePreviewStatusProvider } from './SpacePreviewStatus';
@@ -28,6 +28,7 @@ import {
 import { SettingsStatusProvider, SettingsStatusArea } from '../settings-ui/SettingsStatus';
 import { PagePaneLayout } from '../page-panes/PagePaneLayout';
 import { useSpacePaneWidth } from './space-extensions/useSpacePaneWidth';
+import { useSpaceExtensionOverlay } from './space-extensions/useSpaceExtensionOverlay';
 import { TreeView } from '../ui/tree-view/TreeView';
 import { ContextMenu } from '../ui/context-menu/ContextMenu';
 import { SpaceEditDialog, type SpaceEditState } from './SpaceEditDialog';
@@ -70,6 +71,8 @@ import {
   spaceIdentity,
   spaceNameMatcher,
   spaceLocationId,
+  spaceDetailsNeededForSort,
+  spaceSortMedia,
   spaceWorkViewFilterKey,
   spaceWorkViewScopeKey,
   standardSpaceRoot,
@@ -117,7 +120,7 @@ function SpacePageBody({ model }: { model: SpacePageModel }) {
     scroll = useRef<HTMLDivElement>(null),
     size = useRef<HTMLDivElement>(null);
   const gallery = useRef<ReturnType<typeof mountImageGallery> | undefined>(undefined);
-  const detailsNavigation = useRef<{ focusItem(key: string): void }>(null);
+  const detailsNavigation = useRef<SpaceDetailsNavigation>(null);
   const symbols = useRef<HTMLSpanElement>(null);
   const associationKey = visualAssociationKey(model.content.extensions);
   const visuals = useMemo(() => fileVisuals(model.content.extensions), [associationKey]);
@@ -145,6 +148,7 @@ function SpacePageBody({ model }: { model: SpacePageModel }) {
   }, [model.content.entries, selected]);
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
+  const pendingFirstFile = useRef(!selected.length);
   const cutIds = useRef<Set<string>>(undefined);
   cutIds.current = useMemo(
     () => new Set(model.content.cut.map(spaceIdentity)),
@@ -255,6 +259,8 @@ function SpacePageBody({ model }: { model: SpacePageModel }) {
   const callbacks = useRef(
     {} as {
       select(keys: string[]): void;
+      focusedId?: string;
+      clickBackground(focusedId?: string): void;
       click(key: string, modifiers: ItemActivationModifiers): void;
       open(key: string): void;
       preview(key: string): void;
@@ -397,9 +403,20 @@ function SpacePageBody({ model }: { model: SpacePageModel }) {
     if (!model.content.busy) void act({ command: 'undo-state' });
   }, [model.id, model.content.busy]);
   const select = (keys: string[]) => {
+    pendingFirstFile.current = false;
     selectedRef.current = keys;
     setSelected(keys);
     run({ command: 'select', keys });
+  };
+  const clickBackground = (id?: string) => {
+    const entry = id && fileIndex.get(id);
+    if (!view.selectFocusedFileOnBlankClick || !entry || entry.directory) {
+      select([]);
+      return;
+    }
+    anchor.current = entry.key;
+    select([entry.key]);
+    (detailsNavigation.current ?? gallery.current)?.focusItem(entry.key, false);
   };
   const click = (key: string, modifiers: ItemActivationModifiers, visibleOrder?: string[]) => {
     if (key === '..') {
@@ -505,6 +522,14 @@ function SpacePageBody({ model }: { model: SpacePageModel }) {
   });
   const right = rightPanels.find((item) => item.slot);
   const rightSlot = right?.slot;
+  const pinned = view.extensionPanelPinned !== false;
+  const floating = !pinned && !!rightSlot;
+  const extensions = useSpaceExtensionOverlay(
+    floating && !managing,
+    rightSlot && JSON.stringify([right?.lease, rightSlot.actionId, rightSlot.openRevision]),
+    !!model.content.dropActive,
+    !!model.content.dropRevealExtensions,
+  );
 
   async function toggleRight(lease: string, action?: SpacePanelAction) {
     const panel = rightPanels.find((item) => item.lease === lease);
@@ -698,10 +723,19 @@ function SpacePageBody({ model }: { model: SpacePageModel }) {
           height: viewport.bottom - viewport.top,
         },
       });
-    for (let index = regions.length - 1; index >= 0; index--)
-      if (!writable(regions[index].key)) regions.splice(index, 1);
+    // Windows receives drops through a separate surface. Clip the covered folders and
+    // current-directory background too, including gaps between registered drop targets.
+    const cover = floating && !extensions.hidden && extensions.panel.current?.getBoundingClientRect();
+    for (let index = regions.length - 1; index >= 0; index--) {
+      const { key, bounds } = regions[index];
+      if (cover && bounds.y + bounds.height > cover.top && bounds.y < cover.bottom)
+        bounds.width = Math.min(bounds.width, cover.left - bounds.x);
+      if (bounds.width <= 0 || !writable(key)) regions.splice(index, 1);
+    }
     return {
       bounds: rect(root.current!),
+      extensionToolbar: floating && extensions.hidden && extensions.toolbar.current
+        ? rect(extensions.toolbar.current) : undefined,
       regions,
       targets: visibleExtensionTargets(root.current!, latest.current.content.extensions),
     };
@@ -753,13 +787,15 @@ function SpacePageBody({ model }: { model: SpacePageModel }) {
       dropArmed.current = false;
     });
   };
-  callbacks.current = { select, click, open, preview: openPreview, context, drag, act };
+  callbacks.current = {
+    select, focusedId: fileFocus.key, clickBackground, click, open, preview: openPreview, context, drag, act,
+  };
   const layoutCallback = useRef(dropLayout);
   layoutCallback.current = dropLayout;
   useLayoutEffect(() => {
     let frame = 0;
     scheduleDropLayout.current = () => {
-      if (!dropArmed.current || frame) return;
+      if ((!dropArmed.current && !latest.current.content.dropActive) || frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
         const layout = layoutCallback.current();
@@ -821,7 +857,8 @@ function SpacePageBody({ model }: { model: SpacePageModel }) {
   const detailRowHeight = itemRowHeight * (showDetailsLocation ? 2 : 1);
   useLayoutEffect(
     () => scheduleDropLayout.current(),
-    [itemRowHeight, detailRowHeight, managing, leftMinimized, right?.lease, rightSlot?.actionId],
+    [itemRowHeight, detailRowHeight, managing, leftMinimized, right?.lease, rightSlot?.actionId,
+      floating, extensions.hidden, rightPane?.width, rightColumn?.width],
   );
   const showFolders = model.content.view.showFolders;
   const showHidden = model.content.view.showHidden === true;
@@ -838,6 +875,7 @@ function SpacePageBody({ model }: { model: SpacePageModel }) {
       previous.includeSubfolders !== includeSubfolders ||
       previous.showHidden !== showHidden
     ) {
+      pendingFirstFile.current = previous.folder !== currentFolder;
       scope.current = { folder: currentFolder, filter, showFolders, includeSubfolders, showHidden };
       setFileFocus((previous) => ({ column: previous.column }));
       observedEntries.current.clear();
@@ -968,7 +1006,8 @@ function SpacePageBody({ model }: { model: SpacePageModel }) {
         nativeDrag: (key, button) => callbacks.current.drag(key, button),
         drop: () => {},
         reorder: () => {},
-        clear: () => callbacks.current.select([]),
+        focusedId: () => gallery.current?.commandItem()?.id ?? callbacks.current.focusedId,
+        clickBackground: (id) => callbacks.current.clickBackground(id),
         selectRange: (keys, additive) =>
           callbacks.current.select([
             ...new Set([...(additive ? selectedRef.current : []), ...keys]),
@@ -1059,6 +1098,44 @@ function SpacePageBody({ model }: { model: SpacePageModel }) {
   useLayoutEffect(() => {
     if (!detailsView && fileFocus.key) gallery.current?.setActiveItem(fileFocus.key);
   }, [detailsView, fileFocus.key, thumbnailItems]);
+  useLayoutEffect(() => {
+    // A folder can arrive in batches. Consume the request once, even for an empty folder.
+    if (!pendingFirstFile.current) return;
+    const { folder, entries } = model.content;
+    if (
+      treePreview ||
+      !view.selectFirstFileOnOpen ||
+      model.content.query ||
+      selectedRef.current.length ||
+      folder.state === 'unavailable'
+    ) {
+      pendingFirstFile.current = false;
+      return;
+    }
+    if (folder.state !== 'ready') return;
+    const media = spaceSortMedia(view);
+    if (
+      media.video &&
+      entries.some(
+        (entry) =>
+          (entry.details?.state === 'unrequested' || entry.details?.state === 'loading') &&
+          spaceDetailsNeededForSort(entry, media),
+      )
+    ) return;
+    pendingFirstFile.current = false;
+    const first = entries.find((entry) => !entry.directory);
+    if (!first) return;
+    anchor.current = first.key;
+    select([first.key]);
+    setFileFocus((previous) => ({ ...previous, key: first.key }));
+    // Keep keyboard focus in the folder tree or toolbar when navigation started there.
+    const navigation = detailsNavigation.current ?? gallery.current;
+    if (grid.current?.contains(document.activeElement)) navigation?.focusItem(first.key);
+    else {
+      navigation?.setActiveItem(first.key);
+      gallery.current?.reveal(first.key);
+    }
+  }, [model]);
   useEffect(() => {
     const area = sidebar.current;
     if (!area || model.content.view.treeDragLocked) return;
@@ -1541,9 +1618,17 @@ function SpacePageBody({ model }: { model: SpacePageModel }) {
         />
       </div>
       <SettingsStatusArea collapseWhenEmpty />
-      <div className="space-panes">
+      <div className="space-panes" data-overlay={floating}>
         <PagePaneLayout
           element={layout}
+          rightGroup={{
+            overlay: floating,
+            render: (panes) => (
+              <div ref={extensions.panel} className="space-extension-panels" inert={extensions.hidden}>
+                {panes}
+              </div>
+            ),
+          }}
           additionalRight={
             right && rightColumn
               ? [
@@ -1682,6 +1767,7 @@ function SpacePageBody({ model }: { model: SpacePageModel }) {
                         );
                       }}
                       onSelect={select}
+                      onBackgroundClick={clickBackground}
                       onClick={click}
                       onOpen={open}
                       onContext={context}
@@ -1739,10 +1825,19 @@ function SpacePageBody({ model }: { model: SpacePageModel }) {
         {rightPanels.length > 0 && (
           <div
             className="space-extension-toolbar"
+            ref={extensions.toolbar}
             role="group"
             aria-label={t('space.extensionToolbar')}
             {...buttonGroupProps('vertical')}
           >
+            <IconButton
+              icon="pin"
+              label={t('space.extensionPanel.pinned')}
+              hint={t(pinned ? 'space.extensionPanel.unpin' : 'space.extensionPanel.pin')}
+              aria-pressed={pinned}
+              disabled={model.content.busy}
+              onClick={() => run({ command: 'view', patch: { extensionPanelPinned: !pinned } })}
+            />
             {rightPanels.flatMap((panel) =>
               panel.actions.map((action) => (
                 <IconButton

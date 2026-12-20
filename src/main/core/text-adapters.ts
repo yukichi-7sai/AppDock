@@ -17,6 +17,7 @@ export interface TextAdapter {
     request: TextAdapterRequest,
     signal: AbortSignal,
     observer?: GenerationRequestObserver,
+    receivePartialText?: (text: string) => void,
   ): Promise<Pick<AiJob, 'text' | 'usage'>>;
   models?(
     connection: AiConnectionSettings,

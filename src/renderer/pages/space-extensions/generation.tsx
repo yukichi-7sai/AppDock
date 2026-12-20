@@ -49,7 +49,7 @@ function GenerationPane({
       )?.focus();
     });
     return () => cancelAnimationFrame(frame);
-  }, [data.active, data.targetJobId]);
+  }, [data.active, data.targetJobId, data.openRevision]);
   return (
     <div className="space-extension-contents" ref={element}>
       <SpaceGenerationPanel
@@ -101,6 +101,7 @@ export const generationUI: SpaceModuleUI = {
       const view = ctx.model.content.view;
       return {
         actionId: data.active,
+        openRevision: data.openRevision,
         open: true,
         title: ctx.t(`spaceGeneration.${data.active}`),
         showHeader: false,

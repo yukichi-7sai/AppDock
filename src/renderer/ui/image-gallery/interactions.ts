@@ -27,7 +27,8 @@ export interface GalleryInteractions {
   dragging?(count: number | undefined): void;
   drop(token: string, groupId: string, copy?: boolean): void;
   reorder(token: string, imageId: string, after: boolean): void;
-  clear(): void;
+  focusedId(): string | undefined;
+  clickBackground(focusedId?: string): void;
   selectRange(imageIds: string[], additive: boolean): void;
   targets(copy?: boolean): GalleryDropTarget[];
   scrollTargets(): HTMLElement[];
@@ -58,6 +59,7 @@ export function mountGalleryInteractions(
     additive: boolean;
     copy: boolean;
     imageId?: string;
+    focusedId?: string;
     active: boolean;
     selection: string[];
     preserveSelection: boolean;
@@ -343,6 +345,8 @@ export function mountGalleryInteractions(
     const itemMarquee = !!card && options.marqueeFromItem?.(target) === true;
     if (e.button === 2 && (!item || itemMarquee)) return;
     if (card && (!item || (item.selectable === false && !itemMarquee))) return;
+    // Returning focus to the list may fall back to its first row. Remember the prior item.
+    const focusedId = !card ? options.focusedId() : undefined;
     // Do not start native text selection or move focus to an ancestor while dragging blank space.
     if (!card) {
       focusBackground?.();
@@ -362,6 +366,7 @@ export function mountGalleryInteractions(
       additive: e.ctrlKey || e.metaKey,
       copy: e.ctrlKey,
       imageId: itemMarquee ? undefined : item?.id,
+      focusedId,
       active: false,
       selection: [],
       preserveSelection: extraSurface || itemMarquee,
@@ -435,7 +440,7 @@ export function mountGalleryInteractions(
     cancel();
     if (!enabled) return;
     if (!g.active) {
-      if (!g.imageId && !g.additive && !g.preserveSelection) options.clear();
+      if (!g.imageId && !g.additive && !g.preserveSelection) options.clickBackground(g.focusedId);
       return;
     }
     e.preventDefault();

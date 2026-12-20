@@ -42,6 +42,7 @@ type Record = {
   stopTimer?: () => void;
   finished?: (job: AiJob) => void;
   progress?: () => void;
+  receivePartialText?: (text: string) => void;
   ended?: number;
   timeoutMs: number;
   configSignature: string;
@@ -165,7 +166,7 @@ export class AiService {
     if (![c.alwaysPrompt, prompt, input.input].some((v) => v.trim()))
       aiFail('INVALID_ARGUMENT', hostText('services.aiService.promptRequired'));
     const request: TextAdapterRequest = {
-      messages: aiMessages(c.alwaysPrompt, prompt, input.input),
+      messages: aiMessages(c.alwaysPrompt, prompt, input.input, c),
       maxOutputTokens: input.maxOutputTokens ?? c.defaultMaxOutputTokens,
     };
     adapter.validate(c, request);
@@ -209,7 +210,7 @@ export class AiService {
     queueMicrotask(() => this.pump());
     return { ...j.view, completion: 'accepted' };
   }
-  /** Bridge the session scheduler to a generation consumer and hand off the complete result. */
+  /** Keep partial text out of AiJob, errors and notifications, even when Space can save it. */
   async generateText(
     input: Omit<AiGenerateInput, 'requestId'>,
     signal: AbortSignal,
@@ -220,6 +221,7 @@ export class AiService {
       instructions?: string;
       adapter?: string;
     }) => void,
+    options: { recoverPartialText?: boolean } = {},
   ) {
     signal.throwIfAborted();
     const accepted = this.generate('host', { ...input, requestId: randomUUID() });
@@ -236,6 +238,7 @@ export class AiService {
         instructions: record.request?.messages.find((message) => message.role === 'system')
           ?.content,
       });
+      let partialText: string | undefined;
       const result = await new Promise<AiJob>((resolve) => {
         if (record.ended !== undefined) {
           resolve(this.view(record));
@@ -243,15 +246,21 @@ export class AiService {
         }
         record.finished = resolve;
         record.progress = running;
+        if (options.recoverPartialText)
+          record.receivePartialText = (text) => {
+            partialText = text;
+          };
         signal.addEventListener('abort', abort, { once: true });
         if (signal.aborted) abort();
       });
+      if (result.error?.code === 'AI_OUTPUT_LIMIT' && partialText !== undefined)
+        return { text: partialText, outputLimited: true };
       if (result.state !== 'completed' || result.text === undefined)
         throw new AiError(
           result.error?.code ?? 'AI_CANCELED',
           result.error?.message ?? hostText('services.aiService.generationFailed'),
         );
-      return result.text;
+      return { text: result.text, outputLimited: false };
     } finally {
       signal.removeEventListener('abort', abort);
       this.records.delete(accepted.jobId);
@@ -293,6 +302,7 @@ export class AiService {
     });
     j.request = undefined;
     j.observeRequest = undefined;
+    j.receivePartialText = undefined;
     j.audit?.releaseSecrets();
     j.key = undefined;
     j.c = undefined;
@@ -367,6 +377,7 @@ export class AiService {
               request,
               j.abort.signal,
               j.observeRequest,
+              j.receivePartialText,
             ),
           );
         const running = j.audit ? j.audit.run(generate) : generate();

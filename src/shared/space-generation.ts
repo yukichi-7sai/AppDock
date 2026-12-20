@@ -42,14 +42,19 @@ export interface SpaceGenerationJob {
   folder: string;
   createdAt: string;
   state: SpaceGenerationState;
+  outputLimited?: true;
   active: boolean;
   error?: string;
   canResume: boolean;
   canRemove: boolean;
   results: { id: string; name?: string; saved: boolean; characters?: number; source?: string }[];
 }
+export function spaceGenerationPhase(job: Pick<SpaceGenerationJob, 'state' | 'outputLimited'>) {
+  return job.state === 'saved' && job.outputLimited ? 'partial' : job.state;
+}
 export interface SpaceGenerationModel {
   draftRevision: number;
+  openRevision: number;
   targetJobId?: string;
   active?: SpaceGenerationKind;
   drafts: Record<SpaceGenerationKind, SpaceGenerationDraft>;

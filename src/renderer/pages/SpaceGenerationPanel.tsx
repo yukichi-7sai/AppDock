@@ -17,11 +17,12 @@ import { PageNotice } from '../ui/page/PageNotice';
 import { MediaPreviewDialog } from '../ui/media-preview/MediaPreviewDialog';
 import { JobCleanupDialog } from '../system-management/JobCleanupDialog';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import type {
-  SpaceGenerationAction,
-  SpaceGenerationDraft,
-  SpaceGenerationJob,
-  SpaceGenerationModel,
+import {
+  spaceGenerationPhase,
+  type SpaceGenerationAction,
+  type SpaceGenerationDraft,
+  type SpaceGenerationJob,
+  type SpaceGenerationModel,
 } from '../../shared/space-generation';
 import { automaticGenerationName, generationFilename } from '../../shared/generation-filename';
 import { imageQualities, type ImageFormat } from '../../shared/image-ai';
@@ -616,9 +617,15 @@ export function SpaceGenerationPanel({
                       />
                       <strong title={job.name}>{job.name}</strong>
                       <SettingsDescriptionButton
-                        label={t(`spaceGeneration.status.${job.state}`)}
+                        label={t(`spaceGeneration.status.${spaceGenerationPhase(job)}`)}
                         title={t('spaceGeneration.details')}
-                        description={[job.server, job.folder, job.text, job.error]
+                        description={[
+                          spaceGenerationPhase(job) === 'partial' && t('spaceGeneration.partialSaved'),
+                          job.server,
+                          job.folder,
+                          job.text,
+                          job.error,
+                        ]
                           .filter(Boolean)
                           .join('\n\n')}
                         textMode="literal"

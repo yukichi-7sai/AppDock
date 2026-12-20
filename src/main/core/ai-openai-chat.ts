@@ -99,8 +99,10 @@ export class AiOpenAiChat implements TextAdapter {
     request: TextAdapterRequest,
     signal: AbortSignal,
     observer?: GenerationRequestObserver,
+    receivePartialText?: (text: string) => void,
   ): Promise<Pick<AiJob, 'text' | 'usage'>> {
     const body = JSON.stringify({
+      ...c.compatibility.extraBody,
       model: c.defaultModel,
       messages: request.messages,
       stream: false,
@@ -117,20 +119,25 @@ export class AiOpenAiChat implements TextAdapter {
     if (!aiObject(v) || !Array.isArray(v.choices) || !aiObject(v.choices[0]))
       return aiFail('AI_INVALID_RESPONSE', hostText('services.aiOpenaiChat.generationFormat'));
     const choice = v.choices[0];
-    if (choice.finish_reason === 'length')
+    const message = choice.message;
+    const text =
+      aiObject(message) &&
+      !message.refusal &&
+      (message.tool_calls == null ||
+        (Array.isArray(message.tool_calls) && message.tool_calls.length === 0)) &&
+      !message.function_call &&
+      aiString(message.content) &&
+      message.content.trim()
+        ? message.content
+        : undefined;
+    if (choice.finish_reason === 'length') {
+      // Only the private file-saving path may recover visible text from an incomplete response.
+      if (text !== undefined) receivePartialText?.(text);
       return aiFail('AI_OUTPUT_LIMIT', hostText('services.aiOpenaiChat.tokenLimit'));
-    if (
-      choice.finish_reason !== 'stop' ||
-      !aiObject(choice.message) ||
-      choice.message.refusal ||
-      (choice.message.tool_calls != null &&
-        (!Array.isArray(choice.message.tool_calls) || choice.message.tool_calls.length !== 0)) ||
-      choice.message.function_call ||
-      !aiString(choice.message.content) ||
-      !choice.message.content.trim()
-    )
+    }
+    if (choice.finish_reason !== 'stop' || text === undefined)
       return aiFail('AI_INVALID_RESPONSE', hostText('services.aiOpenaiChat.incompleteGeneration'));
-    const result: Pick<AiJob, 'text' | 'usage'> = { text: choice.message.content };
+    const result: Pick<AiJob, 'text' | 'usage'> = { text };
     if (v.usage !== undefined && v.usage !== null) {
       if (!aiObject(v.usage))
         return aiFail('AI_INVALID_RESPONSE', hostText('services.aiOpenaiChat.tokenUsage'));

@@ -66,6 +66,7 @@ export type IconName =
   | 'bolt'
   | 'key'
   | 'lock'
+  | 'pin'
   | 'globe'
   | 'mail'
   | 'speech-bubble'

@@ -48,6 +48,7 @@ export interface SpaceDropLayout {
   /** Replies to the native receiver's final hit-test request. */
   request?: string;
   bounds: SpaceRectangle;
+  extensionToolbar?: SpaceRectangle;
   targets?: SpaceDropZone[];
   regions: { location: SpaceLocation; bounds: SpaceRectangle }[];
 }
@@ -87,6 +88,7 @@ export interface SpacePageModel {
     undo: { available: boolean; title: string };
     dropHover?: string;
     dropActive?: boolean;
+    dropRevealExtensions?: boolean;
     dropLayoutRequest?: string;
     extensions: ExtensionSnapshot[];
   };
@@ -109,6 +111,8 @@ export type SpacePageAction = { id: string; type: 'space'; revision: number } & 
           | 'showFolders'
           | 'showSubfolderIcons'
           | 'autoExpandCurrentFolder'
+          | 'selectFirstFileOnOpen'
+          | 'selectFocusedFileOnBlankClick'
           | 'treeSortDirection'
           | 'showHidden'
           | 'includeSubfolders'
@@ -125,6 +129,7 @@ export type SpacePageAction = { id: string; type: 'space'; revision: number } & 
           | 'previewPaneWidthPercent'
           | 'codePreviewWrap'
           | 'detailsColumnWidths'
+          | 'extensionPanelPinned'
           | 'generationWidth'
           | 'generationMode'
           | 'generationRatio'

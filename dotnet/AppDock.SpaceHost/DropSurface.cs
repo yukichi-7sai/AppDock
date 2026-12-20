@@ -15,6 +15,8 @@ public sealed class DropSurface : Form
     private IReadOnlyList<ExtensionZone> extensions;
     private readonly Action<string, string[]>? extensionDrop;
     internal nint OperationOwner => operationOwner;
+    private Rectangle extensionToolbar;
+    private readonly Action? revealExtensions;
     private readonly string copyLabel, moveLabel, cancelLabel;
     private readonly Func<bool> begin, cancelled;
     private readonly Func<bool> refreshLayout;
@@ -27,7 +29,8 @@ public sealed class DropSurface : Form
     private GCHandle captureEndRoot;
     private nint captureHook;
     internal DropSurface(SpaceRoots root, nint operationOwner, Rectangle bounds, IReadOnlyList<Zone> regions,
-        string copyLabel, string moveLabel, string cancelLabel, Func<bool> begin, Func<bool> cancelled, Action<object?> finish, Action<SpaceLocation?> hover, Action<object>? trace = null, Func<bool>? refreshLayout = null, Action<bool>? active = null, IReadOnlyList<ExtensionZone>? extensions = null, Action<string, string[]>? extensionDrop = null)
+        string copyLabel, string moveLabel, string cancelLabel, Func<bool> begin, Func<bool> cancelled, Action<object?> finish, Action<SpaceLocation?> hover, Action<object>? trace = null, Func<bool>? refreshLayout = null, Action<bool>? active = null, IReadOnlyList<ExtensionZone>? extensions = null, Action<string, string[]>? extensionDrop = null,
+        Rectangle extensionToolbar = default, Action? revealExtensions = null)
     {
         this.root = root; this.operationOwner = operationOwner; this.regions = regions;
         this.copyLabel = copyLabel; this.moveLabel = moveLabel; this.cancelLabel = cancelLabel;
@@ -36,6 +39,7 @@ public sealed class DropSurface : Form
         this.active = active;
         this.trace = trace;
         this.extensions = extensions ?? []; this.extensionDrop = extensionDrop;
+        this.extensionToolbar = extensionToolbar; this.revealExtensions = revealExtensions;
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         Opacity = 1d / 255;
@@ -97,7 +101,10 @@ public sealed class DropSurface : Form
         catch (InvalidOperationException) { }
     }
     internal void EndDrag() { StopCaptureWatch(); proxy.Clear(); Hide(); }
-    internal void UpdateLayout(Rectangle bounds, IReadOnlyList<Zone> next, IReadOnlyList<ExtensionZone>? targets = null) { regions = next; extensions = targets ?? []; Bounds = bounds; }
+    internal void UpdateLayout(Rectangle bounds, IReadOnlyList<Zone> next, IReadOnlyList<ExtensionZone>? targets = null, Rectangle toolbar = default)
+    {
+        regions = next; extensions = targets ?? []; extensionToolbar = toolbar; Bounds = bounds;
+    }
     protected override void OnMouseUp(MouseEventArgs e) { EndDrag(); base.OnMouseUp(e); }
     protected override void Dispose(bool disposing)
     {
@@ -143,6 +150,7 @@ public sealed class DropSurface : Form
         private bool right;
         private ExtensionZone? extension;
         private bool hasFiles, hasFolders;
+        private bool revealed;
         private readonly DragImages.Target image = new();
         internal void DisposeImage() => image.Dispose();
         private void ClearTarget()
@@ -166,6 +174,17 @@ public sealed class DropSurface : Form
         }
         private int Update(uint keys, PointL point, ref uint effect)
         {
+            // OLE owns pointer capture. The renderer cannot see the drag entering its toolbar.
+            var toolbar = window.extensionToolbar;
+            if (toolbar.Contains(point.X, point.Y))
+            {
+                if (!revealed && source is not null && !window.cancelled())
+                {
+                    revealed = true;
+                    window.revealExtensions?.Invoke();
+                }
+                ClearTarget(); window.hover(null); effect = 0; return 0;
+            }
             var zone = window.extensions.FirstOrDefault(z => z.Bounds.Contains(point.X, point.Y));
             // A removed/replaced panel must not expose a Shell destination under a stationary drag.
             if (extension is not null && extension.Token != zone?.Token && extension.Bounds.Contains(point.X, point.Y))

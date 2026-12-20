@@ -14,10 +14,11 @@ import {
   type JobParameterValues,
 } from '../../shared/job-center';
 import { standardSpaceRoot } from '../../shared/space';
-import type {
-  SpaceGenerationDraft,
-  SpaceGenerationKind,
-  SpaceGenerationModel,
+import {
+  spaceGenerationPhase,
+  type SpaceGenerationDraft,
+  type SpaceGenerationKind,
+  type SpaceGenerationModel,
 } from '../../shared/space-generation';
 import {
   speechGenerationReady,
@@ -36,6 +37,7 @@ export function canRemoveSpaceJob(job: Job): boolean {
 
 export function buildSpaceGenerationModel(params: {
   draftRevision: number;
+  openRevision: number;
   active?: SpaceGenerationKind;
   targetJobId?: string;
   drafts: Record<SpaceGenerationKind, SpaceGenerationDraft>;
@@ -51,6 +53,7 @@ export function buildSpaceGenerationModel(params: {
 }): SpaceGenerationModel {
   return {
     draftRevision: params.draftRevision,
+    openRevision: params.openRevision,
     active: params.active,
     targetJobId: params.targetJobId,
     drafts: structuredClone(params.drafts),
@@ -226,7 +229,7 @@ export function buildBackgroundJob(job: Job, exportSupported: boolean, execution
             : data.view.state === 'canceled'
               ? 'canceled'
               : 'failed',
-    phase: data.view.state,
+    phase: spaceGenerationPhase(data.view),
     presentation: {
       media: data.view.media,
       title: !data.consumer ? data.draft.name?.trim() || undefined : undefined,

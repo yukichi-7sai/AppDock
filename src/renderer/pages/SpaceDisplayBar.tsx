@@ -174,6 +174,18 @@ export function SpaceDisplayBar({
                 disabled: busy || view.view === 'tree-preview',
                 run: () => onView({ showEmptyPreviewPane: !view.showEmptyPreviewPane }),
               },
+              {
+                label: t('space.selectFirstFileOnOpen'),
+                checked: view.selectFirstFileOnOpen === true,
+                disabled: busy || view.view === 'tree-preview',
+                run: () => onView({ selectFirstFileOnOpen: !view.selectFirstFileOnOpen }),
+              },
+              {
+                label: t('space.selectFocusedFileOnBlankClick'),
+                checked: view.selectFocusedFileOnBlankClick === true,
+                disabled: busy || view.view === 'tree-preview',
+                run: () => onView({ selectFocusedFileOnBlankClick: !view.selectFocusedFileOnBlankClick }),
+              },
             ]}
             close={() => setViewOptions(undefined)}
           />

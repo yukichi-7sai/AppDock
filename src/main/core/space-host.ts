@@ -143,7 +143,12 @@ export class SpaceHost {
         message.files.every((file: unknown) => typeof file === 'string')
       )
         void this.page?.extensions.drop(message.token, message.files).catch(options.diagnostic);
-      if (message.type === 'drop-active') this.state.dropActive = message.active === true;
+      if (message.type === 'drop-active') {
+        this.state.dropActive = message.active === true;
+        // Capture can end before OLE asks for the final layout. Remember this drag's
+        // reveal through that request, resetting it when the next surface opens.
+        if (this.state.dropActive) this.state.dropRevealExtensions = message.revealExtensions === true;
+      }
       if (message.type === 'drop-layout-request' && typeof message.request === 'string')
         this.state.dropLayoutRequest = message.request;
       if (message.type === 'clipboard') this.state.clipboard = message.state;
@@ -244,6 +249,7 @@ export class SpaceHost {
       owner: this.owner(),
       request: layout.request,
       bounds: rectangle(layout.bounds),
+      extensionToolbar: layout.extensionToolbar && rectangle(layout.extensionToolbar),
       targets: (layout.targets ?? []).flatMap((zone) => {
         const accepted = this.page?.extensions.target(zone.token);
         return accepted
@@ -263,8 +269,10 @@ export class SpaceHost {
         cancel: hostText('common.cancel'),
       },
     });
-    if (layout.request && this.state.dropLayoutRequest === layout.request)
+    if (layout.request && this.state.dropLayoutRequest === layout.request) {
       this.state.dropLayoutRequest = undefined;
+      if (this.state.dropRevealExtensions && !this.state.dropActive) this.options.changed();
+    }
     return result;
   }
   session(request: SpacePageRequest) {

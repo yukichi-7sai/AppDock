@@ -70,6 +70,7 @@ export class SpacePageState {
   undo: SpaceUndoState = { available: false, title: '' };
   dropHover?: string;
   dropActive = false;
+  dropRevealExtensions = false;
   dropLayoutRequest?: string;
 }
 
@@ -755,6 +756,8 @@ export class SpacePageSession implements HostPageController {
       undo: state.undo,
       dropHover: state.dropHover,
       dropActive: state.dropActive,
+      dropRevealExtensions: state.dropRevealExtensions && (state.dropActive ||
+        (!!state.dropLayoutRequest && !state.dropLayoutRequest.startsWith('peer-'))),
       dropLayoutRequest: state.dropLayoutRequest,
       extensions: this.extensions.snapshot(),
     };
@@ -1081,6 +1084,8 @@ export class SpacePageSession implements HostPageController {
                 'showFolders',
                 'showSubfolderIcons',
                 'autoExpandCurrentFolder',
+                'selectFirstFileOnOpen',
+                'selectFocusedFileOnBlankClick',
                 'treeSortDirection',
                 'showHidden',
                 'includeSubfolders',
@@ -1097,6 +1102,7 @@ export class SpacePageSession implements HostPageController {
                 'previewPaneWidthPercent',
                 'codePreviewWrap',
                 'detailsColumnWidths',
+                'extensionPanelPinned',
                 'generationWidth',
                 'generationMode',
                 'generationRatio',
