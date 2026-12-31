@@ -17,17 +17,32 @@ import {
   type GenerationOwner,
 } from './generation-consumer';
 import { AutomationError } from './appdock-api';
+import {
+  defaultNarrationSplit,
+  freezePlan,
+  narrationPlan,
+  restorePlan,
+  validSplit,
+} from '../../shared/narration-plan';
+import { joinNarration, narrationLines, narrationSample } from './narration';
 import { decodeReference, detectReference } from './text-reference';
 import { hostText } from '../../shared/i18n';
 import { automaticGenerationName, generationFilename } from '../../shared/generation-filename';
 import {
+  defaultNarrationTiming,
+  validTiming,
   emptySpaceGenerationDraft,
   type SpaceGenerationAction,
   type SpaceGenerationKind,
   type SpaceGenerationDraft,
   type SpaceGenerationModel,
 } from '../../shared/space-generation';
-import type { SpaceEntry, SpaceLocation } from '../../shared/space';
+import {
+  defaultJobMode,
+  type GenerationJobMode,
+  type SpaceEntry,
+  type SpaceLocation,
+} from '../../shared/space';
 import {
   parseImageOptions,
   type ImageAiConnection,
@@ -107,8 +122,19 @@ class SpaceGenerationPanelState {
   error?: string;
   playback?: { id: string; state: 'waiting' | 'playing'; abort: AbortController };
 }
-export type SpaceGenerationPanel = Pick<GenerationJobs,
-  'model' | 'acceptsReferenceDrops' | 'drop' | 'stop' | 'closePanel' | 'suspend' | 'act' | 'reportDiagnostic' | 'refreshSpaceSettings' | 'matchesRemoval'>;
+export type SpaceGenerationPanel = Pick<
+  GenerationJobs,
+  | 'model'
+  | 'acceptsReferenceDrops'
+  | 'drop'
+  | 'stop'
+  | 'closePanel'
+  | 'suspend'
+  | 'act'
+  | 'reportDiagnostic'
+  | 'refreshSpaceSettings'
+  | 'matchesRemoval'
+>;
 
 /** Shared execution and result storage. Space supplies its optional file destinations at startup. */
 export class GenerationJobs {
@@ -116,11 +142,15 @@ export class GenerationJobs {
   private panel = new SpaceGenerationPanelState();
   private cache: GenerationResultCache;
   private closing = false;
+  // Insertion order is admission order, including a fresh position on resume.
+  // A queued callback means waiting. An entry without one owns a generation slot.
+  private readonly scheduled = new Map<Job, { server: string; parallel: boolean }>();
   private space?: {
     entries: SpaceFiles;
     files: SpaceGenerationFiles;
     changed(): void;
     enabled(media: SpaceGenerationKind): boolean;
+    jobMode(media: SpaceGenerationKind): GenerationJobMode;
   };
   private pendingSpace: GenerationRecord<Recovery>[] = [];
   private writeRecovery?: Promise<void>;
@@ -205,7 +235,9 @@ export class GenerationJobs {
       },
     });
   }
-  createWindowPanel(exportOutputs?: SpaceGenerationActionHost['exportOutputs']): SpaceGenerationPanel {
+  createWindowPanel(
+    exportOutputs?: SpaceGenerationActionHost['exportOutputs'],
+  ): SpaceGenerationPanel {
     const panel = new SpaceGenerationPanelState();
     panel.exportOutputs = exportOutputs;
     return {
@@ -216,7 +248,8 @@ export class GenerationJobs {
       stop: () => this.stop(panel),
       closePanel: () => this.closePanel(panel),
       suspend: () => this.suspend(panel),
-      act: (action, folder, selected, current) => this.act(action, folder, selected, current, panel),
+      act: (action, folder, selected, current) =>
+        this.act(action, folder, selected, current, panel),
       reportDiagnostic: (error) => this.reportDiagnostic(error),
       refreshSpaceSettings: () => this.refreshSpaceSettings(panel),
     };
@@ -225,8 +258,15 @@ export class GenerationJobs {
     entries: SpaceFiles,
     changed: () => void,
     enabled: (media: SpaceGenerationKind) => boolean = () => true,
+    jobMode: (media: SpaceGenerationKind) => GenerationJobMode = defaultJobMode,
   ) {
-    this.space = { entries, files: new SpaceGenerationFiles(() => entries), changed, enabled };
+    this.space = {
+      entries,
+      files: new SpaceGenerationFiles(() => entries),
+      changed,
+      enabled,
+      jobMode,
+    };
     for (const record of this.pendingSpace) this.restore(record);
     this.pendingSpace = [];
   }
@@ -263,6 +303,15 @@ export class GenerationJobs {
         jobId: record.id,
       });
       const stored = new Map(record.results.map((item) => [item.id, item]));
+      const book = data.narration;
+      if (book?.pending) {
+        // The store promotes a fully written pending file on restore. Keep any
+        // interrupted prefix for inspection and regenerate only that line.
+        const part = stored.get(book.pending);
+        if (part && !part.pending) book.parts.push(book.pending);
+        else if (part) (book.incomplete ??= []).push(book.pending);
+        delete book.pending;
+      }
       const privateFiles = data.consumer
         ? data.results
         : data.results.filter((r) => !r.saved && stored.has(r.id));
@@ -358,7 +407,7 @@ export class GenerationJobs {
     this.options.background.changed();
   }
   acceptsReferenceDrops(panel = this.panel) {
-    return panel.active === 'image' || panel.active === 'text';
+    return !!panel.active;
   }
   model(panel = this.panel): SpaceGenerationModel {
     return buildSpaceGenerationModel({
@@ -389,6 +438,7 @@ export class GenerationJobs {
     panel.draftRevision++;
   }
   refreshSpaceSettings(panel = this.panel) {
+    this.pump();
     if (panel.active && this.space?.enabled(panel.active) === false) this.closePanel(panel);
   }
   private requireSpaceKind(media: SpaceGenerationKind) {
@@ -413,12 +463,34 @@ export class GenerationJobs {
     panel.active = undefined;
     this.stop(panel);
   }
-  async open(media: SpaceGenerationKind, selected: SpaceEntry[] = [], current = () => true, panel = this.panel) {
+  async open(
+    media: SpaceGenerationKind,
+    selected: SpaceEntry[] = [],
+    current = () => true,
+    panel = this.panel,
+  ) {
     this.requireSpaceKind(media);
     panel.targetJobId = undefined;
     this.stop(panel);
     this.activatePanel(media, panel);
     this.changed();
+    if (media === 'sound') {
+      const files = selected.filter((entry) => !entry.directory && /\.txt$/i.test(entry.name));
+      if (files.length === 1) {
+        const entry = files[0];
+        const file = await this.spaceFiles.entries.verify(entry);
+        await this.spaceFiles.entries.resolve(entry);
+        await this.addTextReference(
+          panel,
+          file,
+          async () => {
+            await this.spaceFiles.entries.verify(entry);
+            if (!current()) throw Error('PAGE_CLOSED');
+          },
+          true,
+        );
+      }
+    }
     if (media === 'text') {
       for (const entry of selected.filter((entry) => !entry.directory && !entry.media)) {
         const file = await this.spaceFiles.entries.verify(entry);
@@ -443,14 +515,15 @@ export class GenerationJobs {
   }
   async drop(paths: string[], current = () => true, panel = this.panel) {
     const media = panel.active;
-    if (media !== 'image' && media !== 'text') return;
+    if (!media) return;
     try {
       const check = async () => {
         if (!current()) throw Error('PAGE_CLOSED');
       };
+      if (media === 'sound' && paths.length !== 1) throw Error('INVALID_REFERENCE');
       for (const file of paths) {
         await check();
-        if (media === 'text') await this.addTextReference(panel, file, check);
+        if (media !== 'image') await this.addTextReference(panel, file, check, media === 'sound');
         else await this.addReference(panel, file, check);
       }
       panel.error = undefined;
@@ -458,7 +531,7 @@ export class GenerationJobs {
       if (!current()) return;
       this.options.diagnostic(error);
       panel.error = hostText(
-        media === 'text' ? 'spaceGeneration.textReferenceInvalid' : 'imageAi.referenceInvalid',
+        media !== 'image' ? 'spaceGeneration.textReferenceInvalid' : 'imageAi.referenceInvalid',
       );
     }
     this.changed();
@@ -470,7 +543,12 @@ export class GenerationJobs {
         ? this.options.sounds()
         : this.options.texts();
   }
-  private async addTextReference(panel: SpaceGenerationPanelState, file: string, check?: () => Promise<unknown>) {
+  private async addTextReference(
+    panel: SpaceGenerationPanelState,
+    file: string,
+    check?: () => Promise<unknown>,
+    narration = false,
+  ) {
     if (!path.isAbsolute(file)) throw Error('INVALID_REFERENCE');
     const handle = await fs.open(file, 'r');
     try {
@@ -501,13 +579,24 @@ export class GenerationJobs {
       }
       await check?.();
       panel.textReferences.set(ref.id, ref);
-      if (!panel.drafts.text.references.includes(ref.id)) panel.drafts.text.references.push(ref.id);
+      if (narration) {
+        const draft = panel.drafts.sound;
+        draft.narration ??= { ...defaultNarrationTiming };
+        draft.narrationSplit ??= { ...defaultNarrationSplit };
+        draft.references = [ref.id];
+        this.pruneDraftReferences('sound', panel);
+      } else if (!panel.drafts.text.references.includes(ref.id))
+        panel.drafts.text.references.push(ref.id);
       panel.draftRevision++;
     } finally {
       await handle.close();
     }
   }
-  private async addReference(panel: SpaceGenerationPanelState, file: string, check?: () => Promise<unknown>) {
+  private async addReference(
+    panel: SpaceGenerationPanelState,
+    file: string,
+    check?: () => Promise<unknown>,
+  ) {
     if (!path.isAbsolute(file)) throw Error('INVALID_REFERENCE');
     const before = await fs.stat(file, { bigint: true });
     if (!before.isFile()) throw Error('INVALID_REFERENCE');
@@ -584,8 +673,12 @@ export class GenerationJobs {
   reportDiagnostic(error: unknown) {
     this.options.diagnostic(error);
   }
-  private pruneDraftReferences(media: 'image' | 'text', panel: SpaceGenerationPanelState) {
-    const active = new Set(panel.drafts[media].references);
+  private pruneDraftReferences(media: SpaceGenerationKind, panel: SpaceGenerationPanelState) {
+    const active = new Set(
+      media === 'image'
+        ? panel.drafts.image.references
+        : [...panel.drafts.text.references, ...panel.drafts.sound.references],
+    );
     const map = media === 'image' ? panel.references : panel.textReferences;
     for (const id of [...map.keys()]) if (!active.has(id)) map.delete(id);
   }
@@ -595,7 +688,11 @@ export class GenerationJobs {
     return job;
   }
   private generationDetails(id: string): JobGenerationDetails | undefined {
-    return buildGenerationDetails(this.jobs.get(id), !!this.options.export, this.options.executionAvailable());
+    return buildGenerationDetails(
+      this.jobs.get(id),
+      !!this.options.export,
+      this.options.executionAvailable(),
+    );
   }
   private resolvedParameters(job: Job, values: JobParameterValues, instructions?: string) {
     job.record.data.parameters = values;
@@ -660,6 +757,12 @@ export class GenerationJobs {
     const data = job.record.data;
     if (job.removed || data.consumer?.retain === false) return;
     let failure: unknown;
+    for (const id of data.narration?.incomplete ?? []) {
+      if (job.bytes.has(id)) this.preserveFile(job, { id, mimeType: 'audio/wav' });
+    }
+    const pending = data.narration?.pending;
+    if (pending && job.bytes.has(pending))
+      this.preserveFile(job, { id: pending, mimeType: 'audio/wav' });
     const originals = data.consumer ? data.results : data.results.filter((result) => !result.saved);
     for (const result of [...data.references, ...originals]) {
       if (!job.bytes.has(result.id)) continue;
@@ -690,7 +793,9 @@ export class GenerationJobs {
   ) {
     this.requireExecution();
     this.options.background.assertAccepting();
-    if (this.closing || (!draft.text.trim() && !(consumer && media === 'text')))
+    const book =
+      media === 'sound' && !consumer && draft.narration ? this.book(panel, draft) : undefined;
+    if (this.closing || (!book && !draft.text.trim() && !(consumer && media === 'text')))
       throw userError(hostText('spaceGeneration.required'));
     if (consumer?.retain !== false && [...this.jobs.values()].some((job) => job.storageError))
       throw userError(hostText('generationJobs.storageFailed'));
@@ -702,7 +807,7 @@ export class GenerationJobs {
         throw userError(hostText('generationJobs.storageFailed'));
       }
     }
-    const name = draft.name.trim() || automaticGenerationName(draft.text);
+    const name = draft.name.trim() || automaticGenerationName(book?.name ?? draft.text);
     const selectedFormat =
       draft.options?.format ??
       this.options.images().connections.find((connection) => connection.id === draft.connectionId)
@@ -750,7 +855,7 @@ export class GenerationJobs {
             id,
             media,
             name,
-            text: draft.text,
+            text: book?.ref.name ?? draft.text,
             server: '',
             folder: destination?.directory ?? '',
             createdAt: new Date().toISOString(),
@@ -874,7 +979,11 @@ export class GenerationJobs {
       });
       const input = textGenerationInput(draft.input ?? '', attachments);
       job.record.data.view.server = connection.name;
+      const signature = generationConfigurationSignature(connection);
       start = async () => {
+        const current = this.options.texts().connections.find((item) => item.id === connection.id);
+        if (!current || generationConfigurationSignature(current) !== signature)
+          throw new AiError('AI_NOT_CONFIGURED', hostText('spaceGeneration.queuedConnectionChanged'));
         const { text, outputLimited } = await this.options.ai.generateText(
           {
             connectionId: connection.id,
@@ -893,13 +1002,14 @@ export class GenerationJobs {
               { model, adapter, maxOutputTokens, format: draft.textFormat ?? 'txt' },
               instructions,
             ),
-          { recoverPartialText: !consumer },
+          { recoverPartialText: !consumer, parallel: this.scheduled.get(job)?.parallel },
         );
         if (outputLimited) job.record.data.view.outputLimited = true;
         this.receive(job, {
           bytes: Buffer.from(text, 'utf8'),
           mimeType: draft.textFormat === 'md' ? 'text/markdown' : 'text/plain',
         });
+        this.releaseGeneration(job);
         await this.save(job);
         if (outputLimited)
           this.reportFailure(job, hostText('spaceGeneration.partialSaved'), 'AI_OUTPUT_LIMIT');
@@ -912,7 +1022,23 @@ export class GenerationJobs {
         throw userError(hostText('settings.ttsServers.missingServer'));
       job.record.data.view.server = connection.name;
       job.record.data.draft.instructions = draft.instructions ?? connection.defaultInstructions;
-      start = () => this.sound(job);
+      if (!consumer)
+        job.record.data.signature = digest(generationConfigurationSignature(connection));
+      if (book) {
+        const { ref, lines } = book;
+        const data = job.record.data;
+        data.draft.text = '';
+        data.narration = { parts: [], total: lines.length, ranges: freezePlan(lines) };
+        data.references.push({
+          id: ref.id,
+          name: ref.name,
+          identity: ref.identity,
+          mimeType: 'text/plain',
+        });
+        data.draft.encodings = { [ref.id]: book.encoding };
+        job.bytes.set(ref.id, ref.bytes);
+        start = () => this.narrate(job);
+      } else start = () => this.sound(job);
     }
     this.options.background.assertAccepting();
     // Capturing the destination is asynchronous. Recheck just before accepting a Space job.
@@ -921,7 +1047,12 @@ export class GenerationJobs {
       source: consumer ? 'applet' : 'space',
       name: consumer ? 'generation.jobs.create' : 'space.generation',
       jobId: id,
-      request: consumer?.retain === false ? { kind: media, retain: false } : draft,
+      request:
+        consumer?.retain === false
+          ? { kind: media, retain: false }
+          : book
+            ? job.record.data.draft
+            : draft,
       destination: {
         kind: 'generation-server',
         id: draft.connectionId,
@@ -934,13 +1065,11 @@ export class GenerationJobs {
     this.jobs.set(id, job);
     if (!consumer) {
       panel.drafts[media] = structuredClone(draft);
-      if (media === 'image' || media === 'text') this.pruneDraftReferences(media, panel);
+      this.pruneDraftReferences(media, panel);
     }
     job.abort = new AbortController();
-    if (media === 'image') {
-      job.queued = start;
-      this.pump();
-    } else this.run(job, start);
+    if (!consumer || media === 'image') this.enqueue(job, start);
+    else this.run(job, start);
     this.changed();
     return job;
   }
@@ -1027,24 +1156,60 @@ export class GenerationJobs {
     this.changed();
     return { released: true };
   }
+  private enqueue(job: Job, start: () => Promise<void>) {
+    const { draft, view } = job.record.data;
+    const base = this.settingsFor(view.media).connections.find(
+      (c) => c.id === draft.connectionId,
+    )?.baseUrl;
+    const server = base && URL.canParse(base) ? new URL(base).origin : draft.connectionId;
+    view.state = 'queued';
+    view.error = undefined;
+    job.queued = start;
+    this.scheduled.set(job, { server, parallel: false });
+    this.pump();
+  }
+
   private pump() {
-    if (this.closing) return;
-    for (const job of this.jobs.values()) {
-      if (
-        !job.queued ||
-        [...this.jobs.values()].some(
-          (other) =>
-            other !== job &&
-            other.task &&
-            other.record.kind === 'image' &&
-            other.record.data.draft.connectionId === job.record.data.draft.connectionId,
-        )
-      )
-        continue;
+    if (this.closing || !this.scheduled.size) return;
+    const modes = new Map<SpaceGenerationKind, GenerationJobMode>();
+    const occupied = new Set<string>();
+    const reserve = (job: Job, server: string) => {
+      const { view, draft, consumer } = job.record.data;
+      const media = view.media;
+      const mode = modes.get(media) ?? this.space?.jobMode(media) ?? defaultJobMode(media);
+      modes.set(media, mode);
+      const group =
+        mode === 'serial'
+          ? media
+          : mode === 'server'
+            ? media + ':server:' + server
+            : mode === 'connection'
+              ? media + ':connection:' + draft.connectionId
+              : undefined;
+      // Applet images share the connection queue but never adopt Space settings.
+      const own = (consumer ? 'applet:' : 'space:') + media + ':' + draft.connectionId;
+      const peer = (consumer ? 'space:' : 'applet:') + media + ':' + draft.connectionId;
+      const blocked =
+        occupied.has(peer) || (consumer ? occupied.has(own) : group && occupied.has(group));
+      occupied.add(own);
+      if (!consumer && group) occupied.add(group);
+      return { blocked, parallel: !consumer && mode === 'parallel' };
+    };
+    for (const [job, slot] of this.scheduled) if (!job.queued) reserve(job, slot.server);
+    for (const [job, slot] of this.scheduled) {
+      if (!job.queued) continue;
+      // Reserve earlier waiters too, so a blocked connection cannot be overtaken.
+      const { blocked, parallel } = reserve(job, slot.server);
+      if (blocked) continue;
       const start = job.queued;
       job.queued = undefined;
+      slot.parallel = parallel;
       this.run(job, start);
     }
+  }
+
+  private releaseGeneration(job: Job) {
+    if (this.scheduled.delete(job)) this.pump();
   }
   private reportFailure(job: Job, message: string, code?: string) {
     if (job.removed || (job.abort?.signal.aborted && !job.timedOut)) return;
@@ -1095,6 +1260,7 @@ export class GenerationJobs {
       .finally(() => {
         job.task = undefined;
         job.abort = undefined;
+        this.releaseGeneration(job);
         try {
           this.preserve(job);
         } catch (error) {
@@ -1105,7 +1271,6 @@ export class GenerationJobs {
         if (job.removed || (!job.storageError && job.record.data.consumer?.retain !== false))
           job.bytes.clear();
         this.changed();
-        this.pump();
       });
   }
   private receive(job: Job, image: ImageAdapterImage, key?: string, persist = true) {
@@ -1146,7 +1311,10 @@ export class GenerationJobs {
       signal = job.abort!.signal;
     const current = this.options.images().connections.find((item) => item.id === connection.id);
     if (!current || digest(generationConfigurationSignature(current)) !== data.signature)
-      throw Error('CONNECTION_CHANGED');
+      throw new ImageAiError(
+        'IMAGE_AI_CONNECTION_FAILED',
+        hostText('spaceGeneration.queuedConnectionChanged'),
+      );
     signal.throwIfAborted();
     data.view.state = 'running';
     this.changed();
@@ -1224,10 +1392,158 @@ export class GenerationJobs {
           : 'canceled';
       return;
     }
+    this.releaseGeneration(job);
+    await this.save(job);
+  }
+  private book(panel: SpaceGenerationPanelState, draft: SpaceGenerationDraft) {
+    const ref = panel.textReferences.get(draft.references[0]);
+    const encoding = ref && (draft.encodings?.[ref.id] ?? ref.detected);
+    if (
+      !ref ||
+      !encoding ||
+      draft.references.length !== 1 ||
+      !draft.narration ||
+      !validTiming(draft.narration)
+    )
+      throw userError(hostText('spaceGeneration.textReferenceInvalid'));
+    let text: string;
+    try {
+      text = decodeReference(ref.bytes, encoding);
+    } catch {
+      throw userError(hostText('spaceGeneration.textReferenceInvalid'));
+    }
+    const split = draft.narrationSplit ?? defaultNarrationSplit;
+    if (!validSplit(split)) throw userError(hostText('spaceGeneration.splitInvalid'));
+    const lines = narrationPlan(text, split).pieces;
+    if (!lines.length) throw userError(hostText('spaceGeneration.required'));
+    return { ref, encoding, lines, name: ref.name.replace(/\.[^.]+$/, '') };
+  }
+  private async sample(
+    panel: SpaceGenerationPanelState,
+    draft: SpaceGenerationDraft,
+    signal: AbortSignal,
+  ) {
+    this.requireExecution();
+    const lines = narrationSample(this.book(panel, draft).lines);
+    const audio: Buffer[] = [];
+    for (const { text } of lines) {
+      signal.throwIfAborted();
+      const result = await this.options.tts.generate(
+        'host',
+        {
+          text,
+          connectionId: draft.connectionId,
+          instructions: draft.instructions,
+        },
+        signal,
+      );
+      audio.push(result.bytes);
+    }
+    return joinNarration(lines, draft.narration!, (i) => audio[i], signal);
+  }
+  private remix(id: string, timing: NonNullable<SpaceGenerationDraft['narration']>) {
+    this.requireSpaceKind('sound');
+    this.options.background.assertAccepting();
+    const job = this.job(id);
+    const data = job.record.data;
+    if (
+      !data.narration ||
+      !validTiming(timing) ||
+      !canRemoveSpaceJob(job) ||
+      data.narration.parts.length !== data.narration.total
+    )
+      throw new JobActionError('jobs.stale');
+    data.draft.narration = structuredClone(timing);
+    job.abort = new AbortController();
+    this.run(job, () => this.narrate(job));
+    this.changed();
+  }
+  private async narrate(job: Job) {
+    const data = job.record.data;
+    const { draft, view } = data;
+    const book = data.narration!;
+    const signal = job.abort!.signal;
+    const ref = data.references[0];
+    const text = decodeReference(this.bytes(job, ref.id), draft.encodings![ref.id]);
+    // Pre-splitting jobs have exactly one stored clip per non-empty row.
+    const lines = book.ranges ? restorePlan(text, book.ranges) : narrationLines(text);
+    if (!lines.length || lines.length !== book.total || book.parts.length > book.total)
+      throw Error('INVALID_NARRATION');
+    view.error = undefined;
+    data.errorCode = undefined;
+    view.state = 'running';
+    const completePart = () => {
+      const id = book.pending!;
+      if (job.bytes.has(id)) {
+        this.preserveFile(job, { id, mimeType: 'audio/wav' });
+        job.bytes.delete(id);
+      } else this.options.store.read(job.record, id);
+      book.parts.push(id);
+      delete book.pending;
+      this.checkpoint(job);
+      this.changed();
+    };
+    if (book.pending) completePart();
+    while (book.parts.length < lines.length) {
+      signal.throwIfAborted();
+      const connection = this.options.sounds().connections.find((c) => c.id === draft.connectionId);
+      if (!connection || digest(generationConfigurationSignature(connection)) !== data.signature)
+        throw new TtsError('TTS_INVALID_AUDIO', hostText('spaceGeneration.voiceChanged'));
+      const index = book.parts.length;
+      await this.options.tts.generate(
+        'host',
+        {
+          text: lines[index].text,
+          connectionId: draft.connectionId,
+          instructions: draft.instructions,
+        },
+        signal,
+        (state) => {
+          view.state = state === 'queued' ? 'queued' : 'running';
+          this.changed();
+        },
+        (audio) => {
+          const id = randomUUID();
+          job.bytes.set(id, audio.bytes);
+          if (!audio.seconds) {
+            // TTS also reports malformed responses for rescue. Do not count
+            // these as spoken lines or let them block a corrected retry.
+            (book.incomplete ??= []).push(id);
+            this.preserveFile(job, { id, mimeType: 'audio/wav' });
+            job.bytes.delete(id);
+            return;
+          }
+          book.pending = id;
+          completePart();
+        },
+        ({ model, adapter, voice, instructions }) =>
+          this.resolvedParameters(job, { model, adapter, voice, format: 'wav' }, instructions),
+        this.scheduled.get(job)?.parallel,
+      );
+      if (book.parts.length === index)
+        throw new TtsError('TTS_INVALID_AUDIO', hostText('services.ttsService.invalidWav'));
+    }
+    view.state = 'running';
+    this.changed();
+    this.releaseGeneration(job);
+    const bytes = await joinNarration(
+      lines,
+      draft.narration!,
+      (i) => this.options.store.read(job.record, book.parts[i]),
+      signal,
+    );
+    this.receive(job, { bytes, mimeType: 'audio/wav' });
     await this.save(job);
   }
   private async sound(job: Job) {
     const data = job.record.data;
+    if (!data.consumer) {
+      const current = this.options
+        .sounds()
+        .connections.find((c) => c.id === data.draft.connectionId);
+      if (!current || digest(generationConfigurationSignature(current)) !== data.signature)
+        throw new TtsError('TTS_NOT_CONFIGURED', hostText('spaceGeneration.queuedVoiceChanged'));
+    }
     await this.options.tts.generate(
       'host',
       {
@@ -1245,7 +1561,9 @@ export class GenerationJobs {
       },
       ({ model, adapter, voice, instructions }) =>
         this.resolvedParameters(job, { model, adapter, voice, format: 'wav' }, instructions),
+      this.scheduled.get(job)?.parallel,
     );
+    this.releaseGeneration(job);
     if (job.abort!.signal.aborted) {
       data.view.state = data.results.some((result) => !result.saved)
         ? 'unsaved'
@@ -1376,6 +1694,7 @@ export class GenerationJobs {
   private cancelDetached(job: Job) {
     job.abort?.abort();
     if (job.queued) {
+      this.releaseGeneration(job);
       job.queued = undefined;
       job.record.data.view.state = 'canceled';
       this.checkpoint(job);
@@ -1390,7 +1709,12 @@ export class GenerationJobs {
     if (!resume && !job.record.data.results.length) throw userError(hostText('imageAi.missing'));
     job.abort = new AbortController();
     job.timedOut = false;
-    if (resume && job.record.data.remote && !job.record.data.remote.complete) {
+    if (resume && job.record.data.narration && !job.record.data.results.length) {
+      this.requireExecution();
+      const book = job.record.data.narration;
+      if (book.parts.length === book.total) this.run(job, () => this.narrate(job));
+      else this.enqueue(job, () => this.narrate(job));
+    } else if (resume && job.record.data.remote && !job.record.data.remote.complete) {
       this.requireExecution();
       const connection = this.options
         .images()
@@ -1401,8 +1725,7 @@ export class GenerationJobs {
       )
         throw userError(hostText('comfyui.connectionChanged'));
       const key = connection.authentication === 'bearer' ? this.options.key(connection) : undefined;
-      job.queued = () => this.image(job, structuredClone(connection), key);
-      this.pump();
+      this.enqueue(job, () => this.image(job, structuredClone(connection), key));
     } else this.run(job, () => this.save(job));
     this.changed();
   }
@@ -1483,6 +1806,8 @@ export class GenerationJobs {
       open: (media, selected, current) => this.open(media, selected, current, panel),
       closePanel: () => this.closePanel(panel),
       stop: () => this.stop(panel),
+      sample: (draft, signal) => this.sample(panel, draft, signal),
+      remix: (id, timing) => this.remix(id, timing),
       register: (media, draft, location) => this.register(media, draft, location, undefined, panel),
       cancel: (id) => this.cancel(id),
       retry: (id, resume) => this.retry(id, resume),
@@ -1516,7 +1841,12 @@ export class GenerationJobs {
     }
     if (action.kind === 'prepare-remove' || action.kind === 'confirm-remove') {
       const job = this.jobs.get(action.jobId);
-      if (!current() || !job || job.record.data.view.media !== panel.active || !canRemoveSpaceJob(job))
+      if (
+        !current() ||
+        !job ||
+        job.record.data.view.media !== panel.active ||
+        !canRemoveSpaceJob(job)
+      )
         throw new JobActionError('jobs.stale');
       this.requireSpaceKind(panel.active);
       if (action.kind === 'prepare-remove') {
@@ -1525,12 +1855,16 @@ export class GenerationJobs {
       }
       return manageSpaceGenerationJob(this.actionHost(panel), action.jobId, 'remove');
     }
-    const media = 'media' in action
-      ? action.media
-      : action.kind === 'restore' && this.jobs.get(action.jobId)?.record.data.view.media;
+    const media =
+      'media' in action
+        ? action.media
+        : action.kind === 'restore' && this.jobs.get(action.jobId)?.record.data.view.media;
     if (media) this.requireSpaceKind(media);
     return runSpaceGenerationAction(
-      this.actionHost(panel), action, folder, selected,
+      this.actionHost(panel),
+      action,
+      folder,
+      selected,
       () => current() && (!media || this.space?.enabled(media) !== false),
     );
   }
@@ -1538,7 +1872,11 @@ export class GenerationJobs {
     return manageSpaceGenerationJob(this.actionHost(), id, action);
   }
   private background(): BackgroundJob[] {
-    return buildBackgroundJobs(this.jobs.values(), !!this.options.export, this.options.executionAvailable());
+    return buildBackgroundJobs(
+      this.jobs.values(),
+      !!this.options.export,
+      this.options.executionAvailable(),
+    );
   }
   private backgroundJob(job: Job): BackgroundJob | undefined {
     return buildBackgroundJob(job, !!this.options.export, this.options.executionAvailable());

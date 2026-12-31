@@ -76,7 +76,7 @@ export interface TtsInternalOptions {
   configuration?: { settings: TtsSettings; key?: string };
   observeRequest?: GenerationRequestObserver;
   canStart?(): boolean;
-  audio?: { receive(bytes: Buffer, seconds: number): void };
+  audio?: { parallel?: boolean; receive(bytes: Buffer, seconds: number): void };
 }
 interface InternalJob {
   audit?: ReturnType<typeof beginAudit>;
@@ -238,6 +238,7 @@ export class TtsService {
       instructions?: string;
       adapter: string;
     }) => void,
+    parallel = false,
   ) {
     return new Promise<{ bytes: Buffer; seconds: number }>((resolve, reject) => {
       if (signal.aborted) return reject(new DOMException('Cancelled', 'AbortError'));
@@ -273,6 +274,7 @@ export class TtsService {
           { ...input, requestId: randomUUID() },
           {
             audio: {
+              parallel,
               receive: (bytes, seconds) => {
                 audio = { bytes, seconds };
                 receive?.(audio);
@@ -613,16 +615,25 @@ export class TtsService {
   private pump() {
     if (this.closed) return;
     // Playback keeps its FIFO. Independent generation-only connections can receive audio concurrently.
-    const occupied = new Set([...this.active].map((job) => job.connectionId));
+    const waiting = new Set<string | undefined>();
     let playbackPending = [...this.active].some((job) => !job.internal?.audio);
     for (const job of [...this.queue]) {
       const index = this.queue.indexOf(job);
       if (index < 0) continue;
       const playback = !job.internal?.audio;
-      const blocked = occupied.has(job.connectionId) || (playback && playbackPending);
-      occupied.add(job.connectionId);
+      const blocked =
+        waiting.has(job.connectionId) ||
+        (playback && playbackPending) ||
+        [...this.active].some(
+          (a) =>
+            a.connectionId === job.connectionId &&
+            !(a.internal?.audio?.parallel && job.internal?.audio?.parallel),
+        );
       if (playback) playbackPending = true;
-      if (blocked) continue;
+      if (blocked) {
+        waiting.add(job.connectionId);
+        continue;
+      }
       this.queue.splice(index, 1);
       this.active.add(job);
       let running: Promise<void>;

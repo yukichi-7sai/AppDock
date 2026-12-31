@@ -28,6 +28,7 @@ export const aiLimits = {
   modelLists: 8,
 };
 type Record = {
+  parallel?: boolean;
   audit?: ReturnType<typeof beginAudit>;
   owner: string;
   connectionId: string;
@@ -221,11 +222,12 @@ export class AiService {
       instructions?: string;
       adapter?: string;
     }) => void,
-    options: { recoverPartialText?: boolean } = {},
+    options: { recoverPartialText?: boolean; parallel?: boolean } = {},
   ) {
     signal.throwIfAborted();
     const accepted = this.generate('host', { ...input, requestId: randomUUID() });
     const record = this.records.get(accepted.jobId)!;
+    record.parallel = options.parallel;
     const abort = () => {
       this.finish(record, 'canceled');
       record.abort.abort();
@@ -328,10 +330,14 @@ export class AiService {
   private pump() {
     if (this.closed) return;
     while (this.queue.length) {
-      const index = this.queue.findIndex(
-        (j) =>
-          j.ended === undefined && ![...this.active].some((a) => a.connectionId === j.connectionId),
-      );
+      const waiting = new Set<string>();
+      const index = this.queue.findIndex((j) => {
+        if (j.ended !== undefined || waiting.has(j.connectionId)) return false;
+        waiting.add(j.connectionId);
+        return ![...this.active].some(
+          (a) => a.connectionId === j.connectionId && !(j.parallel && a.parallel),
+        );
+      });
       if (index < 0) return;
       const j = this.queue.splice(index, 1)[0];
       if (!this.valid(j)) {

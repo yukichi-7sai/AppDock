@@ -21,6 +21,62 @@
 .space-generation-jobs-column .split-scroll-body {
   padding: 12px;
 }
+.space-narration-mode,
+.space-narration-timing {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.space-narration-timing > .space-generation-field:nth-last-child(4):first-child,
+.space-narration-timing > label {
+  grid-column: 1 / -1;
+}
+.space-narration-preview {
+  width: 100%;
+  max-height: 70vh;
+  overflow: auto;
+  user-select: text;
+  line-height: 1.65;
+}
+.space-narration-preview > strong {
+  position: sticky;
+  top: 0;
+  display: block;
+  padding: 8px 12px;
+  background: var(--panel);
+  z-index: 1;
+  border-bottom: 1px solid var(--border);
+}
+.space-narration-preview ol {
+  margin: 0;
+  padding-inline-start: 4em;
+}
+.space-narration-preview li {
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.space-narration-preview small,
+.space-narration-preview li::marker {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.space-narration-remix > summary {
+  cursor: pointer;
+}
+.space-narration-remix[open] > * {
+  margin-bottom: 8px;
+}
+.space-narration-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.space-narration-progress progress {
+  flex: 1;
+  min-width: 0;
+}
 .space-generation-fields,
 .space-generation-field {
   display: flex;

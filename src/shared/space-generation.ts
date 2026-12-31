@@ -3,14 +3,29 @@ import type { SpaceMedia } from './space';
 
 import type { TextEncoding, TextReferenceView } from './text-reference';
 export type SpaceGenerationKind = SpaceMedia | 'text';
-export const spaceGenerationKinds = ['text', 'image', 'sound'] as const satisfies readonly SpaceGenerationKind[];
+export const spaceGenerationKinds = [
+  'text',
+  'image',
+  'sound',
+] as const satisfies readonly SpaceGenerationKind[];
 
 export interface SpaceGenerationReference {
   id: string;
   name: string;
   source: string;
 }
+export type NarrationTiming = { splitGap?: number; line: number; blank: number; multiply: boolean };
+export const defaultNarrationTiming: NarrationTiming = { line: 0.3, blank: 1, multiply: true };
+export function validTiming(value: NarrationTiming) {
+  return (
+    !!value &&
+    typeof value.multiply === 'boolean' &&
+    [value.line, value.blank, value.splitGap ?? 0].every((n) => Number.isFinite(n) && n >= 0)
+  );
+}
 export interface SpaceGenerationDraft {
+  narration?: NarrationTiming;
+  narrationSplit?: import('./narration-plan').NarrationSplit;
   connectionId: string;
   text: string;
   /** Empty means automatic; a manual value stays independent from subsequent prompt edits. */
@@ -45,6 +60,7 @@ export interface SpaceGenerationJob {
   outputLimited?: true;
   active: boolean;
   error?: string;
+  narration?: { hasSplits: boolean; done: number; total: number; timing: NarrationTiming };
   canResume: boolean;
   canRemove: boolean;
   results: { id: string; name?: string; saved: boolean; characters?: number; source?: string }[];
@@ -84,6 +100,8 @@ export type SpaceGenerationAction =
   | { kind: 'open'; media: SpaceGenerationKind }
   | { kind: 'close' }
   | { kind: 'draft'; media: SpaceGenerationKind; draft: SpaceGenerationDraft }
+  | { kind: 'sample'; media: 'sound'; draft: SpaceGenerationDraft }
+  | { kind: 'remix'; jobId: string; timing: NarrationTiming }
   | { kind: 'generate'; media: SpaceGenerationKind; draft: SpaceGenerationDraft }
   | { kind: 'cancel' | 'retry-save' | 'resume' | 'restore' | 'export'; jobId: string }
   | { kind: 'prepare-remove'; jobId: string }

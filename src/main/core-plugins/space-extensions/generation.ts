@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { spaceExtensionCatalog } from '../../../shared/core-plugins/space-extensions';
+import { validSplit } from '../../../shared/narration-plan';
 import { hostText } from '../../../shared/i18n';
-import { spaceGenerationKinds, type SpaceGenerationAction } from '../../../shared/space-generation';
+import {
+  validTiming,
+  spaceGenerationKinds,
+  type SpaceGenerationAction,
+} from '../../../shared/space-generation';
 import { AiError, ImageAiError } from '../../core/generation-errors';
 import { AutomationError } from '../../core/appdock-api';
 import { JobActionError } from '../../core/background-jobs';
@@ -15,11 +20,19 @@ function validAction(value: unknown): value is SpaceGenerationAction {
   switch (a.kind) {
     case 'open':
       return spaceGenerationKinds.includes(a.media);
+    case 'remix':
+      return typeof a.jobId === 'string' && validTiming(a.timing);
+    case 'sample':
     case 'draft':
     case 'generate':
       return (
         spaceGenerationKinds.includes(a.media) &&
         !!a.draft &&
+        (a.kind !== 'sample' || (a.media === 'sound' && !!a.draft.narration)) &&
+        (a.draft.narrationSplit === undefined ||
+          (a.media === 'sound' && validSplit(a.draft.narrationSplit))) &&
+        (a.draft.narration === undefined ||
+          (a.media === 'sound' && validTiming(a.draft.narration))) &&
         typeof a.draft.text === 'string' &&
         typeof a.draft.name === 'string' &&
         typeof a.draft.connectionId === 'string' &&
@@ -61,9 +74,12 @@ export const generationPanel: ExtensionDefinition = {
       snapshot: () => service?.model(),
       dialogAction(call) {
         const action = call.input;
-        return validAction(action) && call.operation === action.kind &&
+        return (
+          validAction(action) &&
+          call.operation === action.kind &&
           (action.kind === 'confirm-remove' || action.kind === 'dismiss-remove') &&
-          !!service?.matchesRemoval(action.jobId, action.token);
+          !!service?.matchesRemoval(action.jobId, action.token)
+        );
       },
       targets: () =>
         service?.acceptsReferenceDrops() ? [{ id: 'references', token, kinds: ['file'] }] : [],
@@ -86,7 +102,7 @@ export const generationPanel: ExtensionDefinition = {
         if (['open', 'close', 'restore'].includes(action.kind)) token = randomUUID();
         const request = token;
         try {
-          if (action.kind === 'preview') ctx.stopPlayback();
+          if (action.kind === 'preview' || action.kind === 'sample') ctx.stopPlayback();
           return await service.act(
             action,
             ctx.view.get().folder,

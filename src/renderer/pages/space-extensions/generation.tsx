@@ -4,6 +4,7 @@ import {
   type SpaceGenerationAction,
   type SpaceGenerationModel,
 } from '../../../shared/space-generation';
+import { jobModeKeys } from '../../../shared/space';
 import { SpaceGenerationPanel } from '../SpaceGenerationPanel';
 import type { ModuleContext, SpaceModuleUI } from './types';
 
@@ -21,6 +22,7 @@ function GenerationPane({
   columnOutlet: HTMLDivElement | null;
   onClose: () => void;
 }) {
+  const jobModeKey = jobModeKeys[data.active!];
   const savedRatio = ctx.model.content.view.generationRatio ?? 0.64;
   const jobsInColumn = ctx.model.content.view.generationJobsInColumn ?? false;
   const [revealingJob, setRevealingJob] = useState(!!data.targetJobId);
@@ -58,6 +60,8 @@ function GenerationPane({
         folder={ctx.model.content.folderPath}
         canWrite={ctx.model.content.canWrite}
         onClose={onClose}
+        jobMode={ctx.model.content.view[jobModeKey]}
+        onJobModeChange={(mode) => void ctx.view({ [jobModeKey]: mode })}
         mode={ctx.model.content.view.generationMode ?? 'split'}
         onModeChange={(generationMode) => void ctx.view({ generationMode })}
         jobsMinimized={!revealingJob && !!ctx.model.content.view.generationJobsMinimized}

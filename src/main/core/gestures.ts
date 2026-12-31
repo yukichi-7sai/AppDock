@@ -168,6 +168,9 @@ export class InputCaptureManager {
   private statuses: NativeShortcutStatus[] = [];
   private recording?: { token: string; window: string; allowWin: boolean };
   private faultSettings?: string;
+  private captureReady = false;
+  private recoverOnResume = false;
+  private inputErrorCount = 0;
   private mouseEnabled = false;
   private refreshScheduled = false;
   private refreshRequested = false;
@@ -193,7 +196,7 @@ export class InputCaptureManager {
     private dispatcher: CommandDispatcher,
     private execute: (id: string, invocation: GestureInvocation) => Promise<unknown>,
     private cancelCommand: (session: string) => void,
-    private report: (message: string) => void,
+    private report: (message: string, level?: 'info' | 'error') => void,
     private shortcuts: {
       pressed(event: ShortcutPress): void;
       applied(statuses: NativeShortcutStatus[]): void;
@@ -567,6 +570,7 @@ export class InputCaptureManager {
       return;
     }
     if (method === 'input.error') {
+      this.inputErrorCount++;
       this.report(
         typeof p.message === 'string' ? p.message : hostText('services.gestures.inputFailed'),
       );
@@ -654,6 +658,7 @@ export class InputCaptureManager {
     }
   }
   private connect() {
+    this.captureReady = false;
     this.foregroundWindow = undefined;
     this.touchpadIndicatorSequence = 0;
     const child =
@@ -727,9 +732,15 @@ export class InputCaptureManager {
     }).catch(() => {}); // Privilege remains unknown if the worker cannot report it.
     return peer;
   }
-  private async sync(force: boolean): Promise<NativeShortcutStatus[]> {
+  private async sync(force: boolean, recovering = false): Promise<NativeShortcutStatus[]> {
     if (this.stopped) return [];
     const state = this.state();
+    if (this.recoverOnResume) {
+      if (state.quitting || (this.sessionPaused && !force)) return this.statuses;
+      this.recoverOnResume = false;
+      recovering = true;
+      force = true;
+    }
     if (this.faultSettings && !force && this.faultSettings === JSON.stringify(state.settings))
       return this.statuses;
     const settings = getGestureSettings(state.settings);
@@ -805,6 +816,7 @@ export class InputCaptureManager {
       }
     }
     if (
+      !recovering &&
       !this.peer &&
       !inputs.length &&
       !this.recording &&
@@ -817,7 +829,10 @@ export class InputCaptureManager {
       return [];
     }
     let attemptedPeer: JsonLinePeer | undefined;
+    let syncingCapture = false;
+    const errorsBeforeSync = this.inputErrorCount;
     try {
+      if (recovering) this.report(hostText('services.gestures.recoveryStarted'), 'info');
       if (!this.peer || this.peer.closed) {
         this.connect();
       }
@@ -852,14 +867,19 @@ export class InputCaptureManager {
       const payload = { ...config, practice, gestures: { ...gesture, revision: this.revision } };
       let statuses: NativeShortcutStatus[];
       {
+        syncingCapture = true;
         statuses = await peer.request('capture.sync', { ...payload, shortcutsActive: false });
+        syncingCapture = false;
         await this.shortcuts.ownership(
           statuses.filter((s) => s.registered).flatMap((s) => s.inputKeys ?? [s.shortcut]),
         );
         this.statuses = statuses;
         this.shortcuts.applied(statuses);
-        if (inputs.length)
+        if (inputs.length) {
+          syncingCapture = true;
           statuses = await peer.request('capture.sync', { ...payload, shortcutsActive: true });
+          syncingCapture = false;
+        }
       }
       this.statuses = statuses;
       this.fingerprint = fingerprint;
@@ -867,6 +887,16 @@ export class InputCaptureManager {
       this.practiceFingerprint = practiceFingerprint;
       this.practiceApplied(practiceReady ? practice?.token : undefined);
       this.shortcuts.applied(statuses);
+      this.captureReady = true;
+      if (recovering) {
+        this.touchpadCallbacks?.changed();
+        if (
+          !this.stopped && this.peer === peer && !peer.closed && !this.faultSettings &&
+          this.inputErrorCount === errorsBeforeSync &&
+          statuses.length === inputs.length && statuses.every((status) => status.registered)
+        )
+          this.report(hostText('services.gestures.recoverySucceeded'), 'info');
+      }
       return statuses;
     } catch (error) {
       this.faultSettings = JSON.stringify(state.settings);
@@ -875,6 +905,15 @@ export class InputCaptureManager {
       const alreadyDisconnected = !!attemptedPeer && this.peer !== attemptedPeer;
       if (!alreadyDisconnected) {
         const failedPeer = this.peer;
+        const recover = !recovering && this.captureReady && syncingCapture &&
+          (error as NodeJS.ErrnoException)?.code === 'RPC_TIMEOUT' && !this.stopped && !state.quitting;
+        const child = this.child;
+        const exited = recover && child && child.exitCode === null && child.signalCode === null
+          ? new Promise<boolean>((resolve) => {
+              child.once('exit', () => resolve(true));
+              child.once('error', () => resolve(false));
+            })
+          : undefined;
         this.peer = undefined;
         this.setPrivilege(undefined);
         this.child = undefined;
@@ -901,6 +940,17 @@ export class InputCaptureManager {
             this.shortcuts.recordingEnded?.();
           }
           failedPeer.close();
+        }
+        if (recover && (!exited || (child?.killed && await exited))) {
+          // Stay on the sync queue. Only reapply configuration, never replay input.
+          this.touchpadCallbacks?.failed();
+          await this.shortcuts.ownership([]);
+          if (this.stopped || this.state().quitting) return [];
+          if (this.sessionPaused) {
+            this.recoverOnResume = true;
+            return this.statuses;
+          }
+          return this.sync(true, true);
         }
         this.shortcuts.failed(error instanceof Error ? error : new Error(String(error)));
         this.touchpadCallbacks?.failed();

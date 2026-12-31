@@ -1,5 +1,14 @@
+import {
+  defaultNarrationSplit,
+  narrationPlan,
+  type NarrationSplit,
+} from '../../shared/narration-plan';
 import { textEncodings, type TextEncoding } from '../../shared/text-reference';
-import type { SpaceGenerationPanelMode } from '../../shared/space';
+import {
+  defaultJobMode,
+  type GenerationJobMode,
+  type SpaceGenerationPanelMode,
+} from '../../shared/space';
 import { Icon } from '../Icon';
 import { IconButton } from '../ui/controls/IconButton';
 import { SettingsInput, SettingsTextarea } from '../settings-ui/SettingsInput';
@@ -18,6 +27,8 @@ import { MediaPreviewDialog } from '../ui/media-preview/MediaPreviewDialog';
 import { JobCleanupDialog } from '../system-management/JobCleanupDialog';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
+  defaultNarrationTiming,
+  type NarrationTiming,
   spaceGenerationPhase,
   type SpaceGenerationAction,
   type SpaceGenerationDraft,
@@ -30,6 +41,153 @@ import { useHostTranslation } from '../HostTranslation';
 import { type PageNoticeRequest } from '../ui/page/PageNotice';
 import './space-generation.css';
 
+function SplitFields({
+  value,
+  onChange,
+}: {
+  value: NarrationSplit;
+  onChange(value: NarrationSplit): void;
+}) {
+  const { t } = useHostTranslation();
+  const id = useId();
+  return (
+    <div className="space-narration-timing">
+      <label>
+        <input
+          type="checkbox"
+          checked={value.enabled}
+          onChange={(event) => onChange({ ...value, enabled: event.target.checked })}
+        />
+        {t('spaceGeneration.autoSplit')}
+      </label>
+      {value.enabled && (
+        <>
+          {(['target', 'maximum'] as const).map((key) => (
+            <div key={key} className="space-generation-field">
+              <label htmlFor={id + key}>
+                {t(key === 'target' ? 'spaceGeneration.target' : 'spaceGeneration.maximum')}
+              </label>
+              <SettingsInput
+                id={id + key}
+                name={key}
+                type="number"
+                min={1}
+                step={1}
+                max={key === 'target' ? value.maximum : undefined}
+                value={value[key]}
+                onChange={(event) => {
+                  const n = Number(event.target.value);
+                  if (!Number.isSafeInteger(n) || n < 1) return;
+                  onChange(
+                    key === 'maximum'
+                      ? { ...value, maximum: n, target: Math.min(value.target, n) }
+                      : { ...value, target: Math.min(n, value.maximum) },
+                  );
+                }}
+              />
+            </div>
+          ))}
+          <label>
+            <input
+              type="checkbox"
+              checked={value.comma}
+              onChange={(event) => onChange({ ...value, comma: event.target.checked })}
+            />
+            {t('spaceGeneration.comma')}
+          </label>
+        </>
+      )}
+    </div>
+  );
+}
+
+function SplitPreview({ plan }: { plan: ReturnType<typeof narrationPlan> }) {
+  const { t } = useHostTranslation();
+  return (
+    <div className="space-narration-preview" tabIndex={0}>
+      <strong>
+        {t('spaceGeneration.planSummary', {
+          characters: plan.characters,
+          rows: plan.rows,
+          count: plan.pieces.length,
+        })}
+      </strong>
+      <ol>
+        {plan.pieces.map((piece) => (
+          <li key={piece.start}>
+            <small>
+              {t('spaceGeneration.piece', { row: piece.row, count: piece.characters })} ·{' '}
+              {t(`spaceGeneration.boundary.${piece.reason}`)}
+            </small>
+            <div>{piece.text}</div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function TimingFields({
+  showSplit,
+  value,
+  onChange,
+}: {
+  showSplit: boolean;
+  value: NarrationTiming;
+  onChange(value: NarrationTiming): void;
+}) {
+  const { t } = useHostTranslation();
+  const id = useId();
+  return (
+    <div className="space-narration-timing">
+      {(['splitGap', 'line', 'blank'] as const)
+        .filter((key) => showSplit || key !== 'splitGap')
+        .map((key) => (
+          <div className="space-generation-field" key={key}>
+            <label htmlFor={id + key}>
+              {t(
+                key === 'splitGap'
+                  ? 'spaceGeneration.splitGap'
+                  : key === 'line'
+                    ? 'spaceGeneration.lineGap'
+                    : 'spaceGeneration.blankGap',
+              )}
+            </label>
+            <SettingsInput
+              id={id + key}
+              name={key}
+              type="number"
+              min={0}
+              step={0.1}
+              value={value[key] ?? 0}
+              onChange={(event) => onChange({ ...value, [key]: Number(event.target.value) })}
+            />
+          </div>
+        ))}
+      <label>
+        <input
+          type="checkbox"
+          checked={value.multiply}
+          onChange={(event) => onChange({ ...value, multiply: event.target.checked })}
+        />
+        {t('spaceGeneration.multiply')}
+      </label>
+    </div>
+  );
+}
+
+function Remix({ job, save }: { job: SpaceGenerationJob; save(timing: NarrationTiming): void }) {
+  const { t } = useHostTranslation();
+  const [timing, setTiming] = useState(job.narration!.timing);
+  return (
+    <details className="space-narration-remix">
+      <summary>{t('spaceGeneration.remix')}</summary>
+      <TimingFields showSplit={job.narration!.hasSplits} value={timing} onChange={setTiming} />
+      <ActionButton onClick={() => save(timing)}>{t('spaceGeneration.saveCopy')}</ActionButton>
+    </details>
+  );
+}
+
 export function SpaceGenerationPanel({
   model,
   folder,
@@ -37,6 +195,8 @@ export function SpaceGenerationPanel({
   onClose,
   mode,
   onModeChange,
+  jobMode,
+  onJobModeChange,
   ratio,
   onRatio,
   jobsMinimized,
@@ -48,6 +208,8 @@ export function SpaceGenerationPanel({
   folder: string;
   canWrite: boolean;
   onClose(): void;
+  jobMode?: GenerationJobMode;
+  onJobModeChange(value: GenerationJobMode): void;
   mode: SpaceGenerationPanelMode;
   onModeChange(value: SpaceGenerationPanelMode): void;
   ratio: number;
@@ -78,6 +240,7 @@ export function SpaceGenerationPanel({
     opener: HTMLElement;
   }>();
   const [preview, setPreview] = useState<{
+    plan?: ReturnType<typeof narrationPlan>;
     source?: string;
     text?: string;
     name: string;
@@ -131,11 +294,14 @@ export function SpaceGenerationPanel({
     removing.current = true;
     setRemovalBusy(true);
     try {
-      await run({
-        kind: confirm ? 'confirm-remove' : 'dismiss-remove',
-        jobId: removal.job.id,
-        token: removal.token,
-      }, jobsList.current);
+      await run(
+        {
+          kind: confirm ? 'confirm-remove' : 'dismiss-remove',
+          jobId: removal.job.id,
+          token: removal.token,
+        },
+        jobsList.current,
+      );
     } finally {
       setRemoval(undefined);
       removing.current = false;
@@ -148,6 +314,11 @@ export function SpaceGenerationPanel({
     anchor?.focus();
     setNotice({ message, anchor });
   };
+  const split = draft.narrationSplit ?? defaultNarrationSplit;
+  const narration = media === 'sound' ? draft.narration : undefined;
+  const source = narration
+    ? model.textReferences.find((ref) => ref.id === draft.references[0])
+    : undefined;
   const manualName = !!draft.name.trim();
   const format =
     media === 'text'
@@ -158,17 +329,22 @@ export function SpaceGenerationPanel({
   const suffix = '.' + (format === 'jpeg' ? 'jpg' : format);
   const name = manualName
     ? draft.name
-    : generationFilename(automaticGenerationName(draft.text), suffix, 0, true).slice(
+    : generationFilename(
+        automaticGenerationName(
+          narration ? (source?.name.replace(/\.[^.]+$/, '') ?? '') : draft.text,
+        ),
+        suffix,
         0,
-        -suffix.length,
-      );
+        true,
+      ).slice(0, -suffix.length);
   const submit = async () => {
     if (submitting.current) return;
     if (!servers.some((server) => server.id === draft.connectionId))
       return fail('server', t('spaceGeneration.required'));
-    if (!draft.text.trim()) return fail('text', t('spaceGeneration.required'));
+    if (narration && !source) return fail('book', t('spaceGeneration.bookDrop'));
+    if (!narration && !draft.text.trim()) return fail('text', t('spaceGeneration.required'));
     const unresolved =
-      media === 'text' &&
+      (media === 'text' || narration) &&
       model.textReferences.find((ref) => draft.references.includes(ref.id) && !ref.readable);
     if (unresolved)
       return fail('encoding-' + unresolved.id, t('spaceGeneration.textReferenceInvalid'));
@@ -278,6 +454,26 @@ export function SpaceGenerationPanel({
             footer,
             children: (
               <div className="space-generation-fields">
+                {media === 'sound' && (
+                  <div className="space-narration-mode" data-space-drop-target="references">
+                    <ActionButton
+                      aria-pressed={!narration}
+                      appearance={!narration ? 'filled' : 'standard'}
+                      onClick={() =>
+                        edit({ narration: undefined, references: [], encodings: undefined })
+                      }
+                    >
+                      {t('spaceGeneration.direct')}
+                    </ActionButton>
+                    <ActionButton
+                      aria-pressed={!!narration}
+                      appearance={narration ? 'filled' : 'standard'}
+                      onClick={() => edit({ narration: narration ?? defaultNarrationTiming })}
+                    >
+                      {t('spaceGeneration.book')}
+                    </ActionButton>
+                  </div>
+                )}
                 <div className="space-generation-field">
                   <label htmlFor={id + '-server'}>
                     {t(
@@ -315,59 +511,97 @@ export function SpaceGenerationPanel({
                   </select>
                 </div>
                 <div className="space-generation-field">
-                  <label htmlFor={id + '-text'}>
-                    {t(
-                      media === 'text'
-                        ? 'spaceGeneration.textInstruction'
-                        : media === 'image'
-                          ? 'space.generation.imageInput'
-                          : 'space.generation.soundInput',
-                    )}
-                  </label>
-                  <SettingsTextarea
-                    id={id + '-text'}
-                    name="text"
-                    rows={5}
-                    commitOn="input"
-                    value={draft.text}
-                    aria-invalid={invalid === 'text'}
-                    aria-describedby={invalid === 'text' ? id + '-error' : undefined}
-                    onChange={(event) => edit({ text: event.target.value })}
-                  />
+                  <div className="space-generation-label">
+                    <label htmlFor={id + '-job-mode'}>{t('spaceGeneration.jobMode')}</label>
+                    <SettingsDescriptionIcon
+                      title={t('spaceGeneration.jobMode')}
+                      description={t('spaceGeneration.jobModeHint')}
+                    />
+                  </div>
+                  <select
+                    id={id + '-job-mode'}
+                    name="jobMode"
+                    value={jobMode ?? defaultJobMode(media)}
+                    onChange={(event) => onJobModeChange(event.target.value as GenerationJobMode)}
+                  >
+                    <option value="serial">{t('spaceGeneration.serial')}</option>
+                    <option value="server">{t('spaceGeneration.byServer')}</option>
+                    <option value="connection">{t('spaceGeneration.byConnection')}</option>
+                    <option value="parallel">{t('spaceGeneration.parallel')}</option>
+                  </select>
                 </div>
-                {media === 'text' ? (
+                {!narration && (
+                  <div className="space-generation-field">
+                    <label htmlFor={id + '-text'}>
+                      {t(
+                        media === 'text'
+                          ? 'spaceGeneration.textInstruction'
+                          : media === 'image'
+                            ? 'space.generation.imageInput'
+                            : 'space.generation.soundInput',
+                      )}
+                    </label>
+                    <SettingsTextarea
+                      id={id + '-text'}
+                      name="text"
+                      rows={5}
+                      commitOn="input"
+                      value={draft.text}
+                      aria-invalid={invalid === 'text'}
+                      aria-describedby={invalid === 'text' ? id + '-error' : undefined}
+                      onChange={(event) => edit({ text: event.target.value })}
+                    />
+                  </div>
+                )}
+                {media === 'text' || narration ? (
                   <>
-                    <div className="space-generation-field">
-                      <label htmlFor={id + '-input'}>{t('spaceGeneration.textInput')}</label>
-                      <SettingsTextarea
-                        id={id + '-input'}
-                        name="input"
-                        rows={3}
-                        commitOn="input"
-                        value={draft.input ?? ''}
-                        onChange={(event) => edit({ input: event.target.value })}
-                      />
-                    </div>
+                    {!narration && (
+                      <div className="space-generation-field">
+                        <label htmlFor={id + '-input'}>{t('spaceGeneration.textInput')}</label>
+                        <SettingsTextarea
+                          id={id + '-input'}
+                          name="input"
+                          rows={3}
+                          commitOn="input"
+                          value={draft.input ?? ''}
+                          onChange={(event) => edit({ input: event.target.value })}
+                        />
+                      </div>
+                    )}
                     <div
+                      id={id + '-book'}
+                      tabIndex={-1}
                       className="space-generation-references"
                       data-space-generation-references="true"
                       data-space-drop-target="references"
                       role="group"
-                      aria-label={t('spaceGeneration.textFiles')}
+                      aria-label={t(
+                        narration ? 'spaceGeneration.bookFile' : 'spaceGeneration.textFiles',
+                      )}
                     >
                       <div className="space-generation-label">
-                        <span>{t('spaceGeneration.textFiles')}</span>
+                        <span>
+                          {t(narration ? 'spaceGeneration.bookFile' : 'spaceGeneration.textFiles')}
+                        </span>
                         <span className="space-generation-reference-count">
-                          {draft.references.length}
+                          {narration && source?.summary
+                            ? t('spaceGeneration.bookCount', source.summary)
+                            : draft.references.length}
                         </span>
                         <SettingsDescriptionIcon
-                          title={t('spaceGeneration.textFiles')}
-                          description={t('spaceGeneration.textFilesHint')}
+                          title={t(
+                            narration ? 'spaceGeneration.bookFile' : 'spaceGeneration.textFiles',
+                          )}
+                          description={t(
+                            narration
+                              ? 'spaceGeneration.bookHint'
+                              : 'spaceGeneration.textFilesHint',
+                          )}
                         />
                       </div>
                       {!draft.references.length && (
                         <p className="space-generation-drop-hint">
-                          {t('spaceGeneration.textDrop')}
+                          {t(narration ? 'spaceGeneration.bookDrop' : 'spaceGeneration.textDrop')}
                         </p>
                       )}
                       {model.textReferences
@@ -445,20 +679,71 @@ export function SpaceGenerationPanel({
                           );
                         })}
                     </div>
-                    <div className="space-generation-field">
-                      <label htmlFor={id + '-format'}>{t('spaceGeneration.textFormat')}</label>
-                      <select
-                        id={id + '-format'}
-                        name="format"
-                        value={draft.textFormat ?? 'txt'}
-                        onChange={(event) =>
-                          edit({ textFormat: event.target.value as 'txt' | 'md' })
-                        }
-                      >
-                        <option value="txt">{t('spaceGeneration.plainText')}</option>
-                        <option value="md">{t('spaceGeneration.markdown')}</option>
-                      </select>
-                    </div>
+                    {narration ? (
+                      <>
+                        <SplitFields
+                          value={split}
+                          onChange={(narrationSplit) => edit({ narrationSplit })}
+                        />
+                        <ActionButton
+                          disabled={!source?.readable}
+                          onClick={async (event) => {
+                            if (!source) return;
+                            const opener = event.currentTarget;
+                            const response = await run({
+                              kind: 'reference-preview',
+                              id: source.id,
+                              encoding: current.current.encodings?.[source.id],
+                            });
+                            if (response.text !== undefined)
+                              setPreview({
+                                name: t('spaceGeneration.splitPreview') + ' · ' + source.name,
+                                plan: narrationPlan(
+                                  response.text,
+                                  current.current.narrationSplit ?? defaultNarrationSplit,
+                                ),
+                                opener,
+                              });
+                          }}
+                        >
+                          {t('spaceGeneration.splitPreview')}
+                        </ActionButton>
+                        <TimingFields
+                          showSplit={split.enabled}
+                          value={narration}
+                          onChange={(value) => edit({ narration: value })}
+                        />
+                        {model.playback?.id === 'sample' ? (
+                          <ActionButton onClick={() => void run({ kind: 'stop' })}>
+                            {t('spaceGeneration.stopSample')}
+                          </ActionButton>
+                        ) : (
+                          <ActionButton
+                            disabled={!source?.readable || !sound?.ready}
+                            onClick={() =>
+                              void run({ kind: 'sample', media: 'sound', draft: current.current })
+                            }
+                          >
+                            {t('spaceGeneration.sample')}
+                          </ActionButton>
+                        )}
+                      </>
+                    ) : (
+                      <div className="space-generation-field">
+                        <label htmlFor={id + '-format'}>{t('spaceGeneration.textFormat')}</label>
+                        <select
+                          id={id + '-format'}
+                          name="format"
+                          value={draft.textFormat ?? 'txt'}
+                          onChange={(event) =>
+                            edit({ textFormat: event.target.value as 'txt' | 'md' })
+                          }
+                        >
+                          <option value="txt">{t('spaceGeneration.plainText')}</option>
+                          <option value="md">{t('spaceGeneration.markdown')}</option>
+                        </select>
+                      </div>
+                    )}
                   </>
                 ) : media === 'image' ? (
                   <>
@@ -575,22 +860,21 @@ export function SpaceGenerationPanel({
                       )}
                     </div>
                   </>
-                ) : (
-                  sound?.supportsInstructions && (
-                    <div className="space-generation-field">
-                      <label htmlFor={id + '-instructions'}>
-                        {t('space.generation.instructions')}
-                      </label>
-                      <SettingsTextarea
-                        id={id + '-instructions'}
-                        name="instructions"
-                        rows={3}
-                        commitOn="input"
-                        value={draft.instructions ?? sound.instructions}
-                        onChange={(event) => edit({ instructions: event.target.value })}
-                      />
-                    </div>
-                  )
+                ) : null}
+                {media === 'sound' && sound?.supportsInstructions && (
+                  <div className="space-generation-field">
+                    <label htmlFor={id + '-instructions'}>
+                      {t('space.generation.instructions')}
+                    </label>
+                    <SettingsTextarea
+                      id={id + '-instructions'}
+                      name="instructions"
+                      rows={3}
+                      commitOn="input"
+                      value={draft.instructions ?? sound.instructions}
+                      onChange={(event) => edit({ instructions: event.target.value })}
+                    />
+                  </div>
                 )}
               </div>
             ),
@@ -617,10 +901,15 @@ export function SpaceGenerationPanel({
                       />
                       <strong title={job.name}>{job.name}</strong>
                       <SettingsDescriptionButton
-                        label={t(`spaceGeneration.status.${spaceGenerationPhase(job)}`)}
+                        label={
+                          job.narration && job.state === 'canceled' && job.canResume
+                            ? t('spaceGeneration.paused')
+                            : t(`spaceGeneration.status.${spaceGenerationPhase(job)}`)
+                        }
                         title={t('spaceGeneration.details')}
                         description={[
-                          spaceGenerationPhase(job) === 'partial' && t('spaceGeneration.partialSaved'),
+                          spaceGenerationPhase(job) === 'partial' &&
+                            t('spaceGeneration.partialSaved'),
                           job.server,
                           job.folder,
                           job.text,
@@ -631,6 +920,21 @@ export function SpaceGenerationPanel({
                         textMode="literal"
                       />
                     </div>
+                    {job.narration && (
+                      <div className="space-narration-progress">
+                        <progress value={job.narration.done} max={job.narration.total} />
+                        {t('spaceGeneration.linesDone', {
+                          done: job.narration.done,
+                          total: job.narration.total,
+                        })}
+                      </div>
+                    )}
+                    {job.narration && job.canRemove && (
+                      <Remix
+                        job={job}
+                        save={(timing) => void run({ kind: 'remix', jobId: job.id, timing })}
+                      />
+                    )}
                     <div className="space-generation-job-actions">
                       <IconButton
                         icon="file-input"
@@ -640,7 +944,11 @@ export function SpaceGenerationPanel({
                       {job.active && (
                         <IconButton
                           icon="square"
-                          label={t('spaceGeneration.cancel')}
+                          label={t(
+                            job.narration && job.narration.done < job.narration.total
+                              ? 'spaceGeneration.pauseBook'
+                              : 'spaceGeneration.cancel',
+                          )}
                           onClick={() => void run({ kind: 'cancel', jobId: job.id })}
                         />
                       )}
@@ -666,7 +974,11 @@ export function SpaceGenerationPanel({
                       )}
                       {!job.active && job.canResume && (
                         <ActionButton onClick={() => void run({ kind: 'resume', jobId: job.id })}>
-                          {t('spaceGeneration.resume')}
+                          {t(
+                            job.narration
+                              ? 'spaceGeneration.continueBook'
+                              : 'spaceGeneration.resume',
+                          )}
                         </ActionButton>
                       )}
                     </div>
@@ -764,18 +1076,20 @@ export function SpaceGenerationPanel({
             confirmation: removal.token,
             bulk: false,
             opener: removal.opener,
-            entries: [{
-              command: 'remove',
-              row: {
-                id: removal.job.id,
-                title: removal.job.name,
-                sourceTitle: t('space.title'),
-                summary: [title, removal.job.folder].filter(Boolean),
-                createdAt: removal.job.createdAt,
-                pending: 0,
-                resumable: false,
+            entries: [
+              {
+                command: 'remove',
+                row: {
+                  id: removal.job.id,
+                  title: removal.job.name,
+                  sourceTitle: t('space.title'),
+                  summary: [title, removal.job.folder].filter(Boolean),
+                  createdAt: removal.job.createdAt,
+                  pending: 0,
+                  resumable: false,
+                },
               },
-            }],
+            ],
           }}
           busy={removalBusy}
           close={() => void finishRemoval(false)}
@@ -789,7 +1103,9 @@ export function SpaceGenerationPanel({
           returnFocus={preview.opener}
           onClose={() => setPreview(undefined)}
         >
-          {preview.text !== undefined ? (
+          {preview.plan ? (
+            <SplitPreview plan={preview.plan} />
+          ) : preview.text !== undefined ? (
             <pre tabIndex={0} className="space-generation-text-preview">
               {preview.text}
             </pre>

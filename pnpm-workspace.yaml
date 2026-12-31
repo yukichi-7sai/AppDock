@@ -18,10 +18,10 @@ overrides:
   'semver@7.7.4': '7.8.6'
   'body-parser@2.3.0': '2.4.0'
   # CVE-2026-140006 and CVE-2026-141514: use patched builder matchers; retain older API families elsewhere.
-  'app-builder-lib>minimatch': '11.0.10'
-  '@electron/universal>minimatch': '11.0.10'
-  # GHSA-9hmx-4f52-v64x: use the patched archive APIs in the build tools that require tar 7.
-  'app-builder-lib>tar': '8.1.4'
-  'node-gyp>tar': '8.1.4'
+  'app-builder-lib>minimatch': '11.0.22'
+  '@electron/universal>minimatch': '11.0.22'
+  # Keep both build tools on tar 8.1 while 8.2.0 and 8.2.1 are affected by GHSA-h4px-73qx-fmc4.
+  'app-builder-lib>tar': '8.1.12'
+  'node-gyp>tar': '8.1.12'
 patchedDependencies:
   node-gyp@12.4.0: patches/node-gyp@12.4.0.patch

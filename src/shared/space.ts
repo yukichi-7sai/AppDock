@@ -167,6 +167,12 @@ export interface SpaceFolderSnapshot extends SpaceLocation {
   error?: string;
   partial?: boolean;
 }
+const generationJobModes = ['serial', 'server', 'connection', 'parallel'] as const;
+export type GenerationJobMode = typeof generationJobModes[number];
+export const jobModeKeys = { text: 'textJobMode', image: 'imageJobMode', sound: 'soundJobMode' } as const;
+export function defaultJobMode(media: keyof typeof jobModeKeys): GenerationJobMode {
+  return media === 'sound' ? 'serial' : 'server';
+}
 export type SpaceGenerationPanelMode = 'split' | 'unified';
 export interface SpaceSortKey {
   sort: SpaceDetailsColumn;
@@ -213,6 +219,9 @@ export interface SpaceViewSettings extends SpaceSortKey {
   extensionDisabledThumbnailSuffixes?: Record<string, string[]>;
   extensionPanelPinned?: boolean;
   generationWidth?: number;
+  textJobMode?: GenerationJobMode;
+  imageJobMode?: GenerationJobMode;
+  soundJobMode?: GenerationJobMode;
   generationMode?: SpaceGenerationPanelMode;
   generationRatio?: number;
   generationJobsMinimized?: boolean;
@@ -393,6 +402,9 @@ export const defaultSpaceViewState: SpaceViewState = {
   extensionOrder: undefined,
   extensionPanelPinned: true,
   generationWidth: 392,
+  textJobMode: defaultJobMode('text'),
+  imageJobMode: defaultJobMode('image'),
+  soundJobMode: defaultJobMode('sound'),
   generationMode: 'split',
   generationRatio: 0.64,
   generationJobsMinimized: false,
@@ -444,6 +456,8 @@ function validSpaceViewSettings(value: Record<string, unknown>) {
           new Set(suffixes).size === suffixes.length && suffixes.every((suffix) => typeof suffix === 'string' && /^[a-z0-9][a-z0-9_+-]*$/.test(suffix)),
       ))) &&
     (value.extensionOrder === undefined || validSpaceExtensionOrder(value.extensionOrder)) &&
+    Object.values(jobModeKeys).every((key) =>
+      value[key] === undefined || generationJobModes.some((mode) => mode === value[key])) &&
     (value.generationMode === undefined ||
       value.generationMode === 'split' ||
       value.generationMode === 'unified') &&

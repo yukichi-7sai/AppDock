@@ -330,7 +330,7 @@ export class SpaceViewStateStore {
     this.stored = next;
     if (this.onConfigurationChanged) {
       const workViewsChanged = !isDeepStrictEqual(previous.workViews?.definitions, next.workViews?.definitions);
-      if (workViewsChanged || (['treeDragLocked', 'extensionEnabled', 'extensionSettings', 'extensionOrder', 'extensionDisabledSuffixes', 'extensionDisabledThumbnailSuffixes'] as const)
+      if (workViewsChanged || (['treeDragLocked', 'textJobMode', 'imageJobMode', 'soundJobMode', 'extensionEnabled', 'extensionSettings', 'extensionOrder', 'extensionDisabledSuffixes', 'extensionDisabledThumbnailSuffixes'] as const)
         .some((key) => !isDeepStrictEqual(previous[key], next[key]))) this.onConfigurationChanged(workViewsChanged);
     }
   }

@@ -9,11 +9,7 @@ import type {
 } from '../../shared/space-generation';
 import type { AudioPlaybackRequest } from './audio-playback';
 import { JobActionError, type BackgroundJobs, type JobManagementCommand } from './background-jobs';
-import {
-  readGenerationCopy,
-  type GenerationCopy,
-  type GenerationStore,
-} from './generation-store';
+import { readGenerationCopy, type GenerationCopy, type GenerationStore } from './generation-store';
 import type { SpaceGenerationDestination, SpaceGenerationFiles } from './space-generation-files';
 import { decodeReference, detectReference } from './text-reference';
 import {
@@ -57,7 +53,9 @@ export interface SpaceGenerationActionHost {
   checkpoint(job: Job): void;
   checkpointWrite(job: Job): boolean;
   releaseSavedFallbacks(job: Job): void;
-  pruneDraftReferences(media: 'image' | 'text'): void;
+  pruneDraftReferences(media: SpaceGenerationKind): void;
+  sample(draft: SpaceGenerationDraft, signal: AbortSignal): Promise<Buffer>;
+  remix(id: string, timing: NonNullable<SpaceGenerationDraft['narration']>): void;
   open(media: SpaceGenerationKind, selected: SpaceEntry[], current: () => boolean): Promise<void>;
   closePanel(): void;
   stop(): void;
@@ -154,8 +152,7 @@ export async function manageSpaceGenerationJob(
   host.background.assertAccepting();
   const job = host.job(id);
   const data = job.record.data;
-  if (job.managing || job.task || job.queued || job.removed)
-    throw new JobActionError('jobs.stale');
+  if (job.managing || job.task || job.queued || job.removed) throw new JobActionError('jobs.stale');
   if (action === 'hide') {
     if (!data.consumer || job.storageError || data.results.some((r) => !r.saved))
       throw new JobActionError('jobs.stale');
@@ -171,7 +168,8 @@ export async function manageSpaceGenerationJob(
   }
   if (data.consumer) throw new JobActionError('jobs.stale');
   if (action === 'export') return exportPendingSpaceGeneration(host, job);
-  const resumable = !!data.remote && !data.remote.complete;
+  const resumable =
+    (!!data.remote && !data.remote.complete) || (!!data.narration && !data.results.length);
   if (action === 'resume') {
     if (!resumable) throw new JobActionError('jobs.stale');
     return host.retry(id, true);
@@ -186,6 +184,9 @@ export async function manageSpaceGenerationJob(
   job.managing = true;
   try {
     const known = new Set([...data.results, ...data.references].map((r) => r.id));
+    for (const part of data.narration?.parts ?? []) known.add(part);
+    for (const part of data.narration?.incomplete ?? []) known.add(part);
+    if (data.narration?.pending) known.add(data.narration.pending);
     if (
       job.record.results.some((r) => !known.has(r.id)) ||
       [...job.bytes.keys()].some((key) => !known.has(key))
@@ -227,7 +228,11 @@ export async function runSpaceGenerationAction(
     case 'reference-preview': {
       const ref = host.textReferences.get(action.id);
       const encoding = action.encoding ?? ref?.detected;
-      if (!ref || !host.drafts.text.references.includes(ref.id) || !encoding)
+      if (
+        !ref ||
+        !host.drafts[host.getActive() === 'sound' ? 'sound' : 'text'].references.includes(ref.id) ||
+        !encoding
+      )
         throw userError(hostText('spaceGeneration.textReferenceInvalid'));
       try {
         return { text: decodeReference(ref.bytes, encoding) };
@@ -246,8 +251,12 @@ export async function runSpaceGenerationAction(
       return;
     case 'draft':
       host.drafts[action.media] = structuredClone(action.draft);
-      if (action.media === 'image' || action.media === 'text')
-        host.pruneDraftReferences(action.media);
+      host.pruneDraftReferences(action.media);
+      return;
+    case 'sample':
+      return playGeneration(host, 'sample', (signal) => host.sample(action.draft, signal));
+    case 'remix':
+      host.remix(action.jobId, action.timing);
       return;
     case 'generate':
       await host.register(action.media, action.draft, folder);
@@ -273,7 +282,7 @@ export async function runSpaceGenerationAction(
       const texts: TextReference[] = [];
       const images: Reference[] = [];
       for (const ref of data.references) {
-        if (data.view.media === 'text') {
+        if (data.view.media === 'text' || data.narration) {
           const bytes = host.bytes(job, ref.id);
           texts.push({ ...ref, bytes, detected: detectReference(bytes) });
           continue;
@@ -295,8 +304,7 @@ export async function runSpaceGenerationAction(
           host.drafts.image.options = structuredClone(data.imageOptions);
         }
       }
-      if (data.view.media === 'image' || data.view.media === 'text')
-        host.pruneDraftReferences(data.view.media);
+      host.pruneDraftReferences(data.view.media);
       host.setActive(data.view.media);
       host.bumpDraftRevision();
       host.changed();
@@ -317,7 +325,9 @@ export async function runSpaceGenerationAction(
           file = result.alternate.file;
         } else {
           if (!result.intent || !data.destination) throw Error('MISSING_RESULT');
-          file = await host.files().saved(data.destination as SpaceGenerationDestination, result.intent);
+          file = await host
+            .files()
+            .saved(data.destination as SpaceGenerationDestination, result.intent);
         }
         if (!current()) return;
         if (action.kind === 'reveal') host.reveal(file);
@@ -343,41 +353,54 @@ export async function runSpaceGenerationAction(
       if (data.view.media === 'text') return { text: bytes.toString('utf8') };
       if (data.view.media === 'image')
         return { source: (await host.decode(bytes, 2048)).thumbnail };
-      host.stop();
-      const playing: { id: string; state: 'waiting' | 'playing'; abort: AbortController } = {
-        id: result.id,
-        state: 'waiting',
-        abort: new AbortController(),
-      };
-      host.setPlayback(playing);
-      host.changed();
-      void host
-        .play({
-          bytes,
-          signal: playing.abort.signal,
-          playbackTimeoutMs: null,
-          beforePlay: () => {
-            if (host.getPlayback() === playing) {
-              playing.state = 'playing';
-              host.changed();
-            }
-          },
-        })
-        .catch((error) => {
-          if (!playing.abort.signal.aborted) {
-            host.diagnostic(error);
-            const message = hostText('space.error.preview');
-            host.setError(message);
-            host.failed('sound', message);
-          }
-        })
-        .finally(() => {
-          if (host.getPlayback() === playing) {
-            host.setPlayback(undefined);
-            host.changed();
-          }
-        });
-      return;
+      return playGeneration(host, result.id, async () => bytes);
     }
   }
+}
+
+function playGeneration(
+  host: SpaceGenerationActionHost,
+  id: string,
+  load: (signal: AbortSignal) => Promise<Buffer>,
+): undefined {
+  host.stop();
+  const playing: { id: string; state: 'waiting' | 'playing'; abort: AbortController } = {
+    id,
+    state: 'waiting',
+    abort: new AbortController(),
+  };
+  host.setPlayback(playing);
+  host.changed();
+  void load(playing.abort.signal)
+    .then((bytes) => {
+      playing.abort.signal.throwIfAborted();
+      return host.play({
+        bytes,
+        signal: playing.abort.signal,
+        playbackTimeoutMs: null,
+        beforePlay: () => {
+          if (host.getPlayback() === playing) {
+            playing.state = 'playing';
+            host.changed();
+          }
+        },
+      });
+    })
+    .catch((error) => {
+      if (!playing.abort.signal.aborted) {
+        host.diagnostic(error);
+        const message =
+          error instanceof Error && id === 'sample'
+            ? error.message
+            : hostText('space.error.preview');
+        host.setError(message);
+        host.failed('sound', message);
+      }
+    })
+    .finally(() => {
+      if (host.getPlayback() === playing) {
+        host.setPlayback(undefined);
+        host.changed();
+      }
+    });
 }

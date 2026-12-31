@@ -26,13 +26,22 @@ import {
   type TtsConfiguration,
 } from '../../shared/tts';
 import type { BackgroundJob } from './background-jobs';
+import { narrationSummary } from '../../shared/narration-plan';
 import { decodeReference } from './text-reference';
 import type { Job, Reference, TextReference } from './space-generation-types';
 
 export function canRemoveSpaceJob(job: Job): boolean {
   const data = job.record.data;
-  return !data.consumer && !job.task && !job.queued && !job.managing && !job.removed &&
-    (!data.remote || data.remote.complete) && data.results.every((result) => result.saved);
+  return (
+    !data.consumer &&
+    !job.task &&
+    !job.queued &&
+    !job.managing &&
+    !job.removed &&
+    (!data.narration || data.results.length > 0) &&
+    (!data.remote || data.remote.complete) &&
+    data.results.every((result) => result.saved)
+  );
 }
 
 export function buildSpaceGenerationModel(params: {
@@ -61,21 +70,38 @@ export function buildSpaceGenerationModel(params: {
       .filter((ref) => params.drafts.image.references.includes(ref.id))
       .map(({ id, name, source }) => ({ id, name, source })),
     textServers: (params.texts?.connections ?? []).map(({ id, name }) => ({ id, name })),
-    textReferences: params.drafts.text.references.flatMap((id) => {
+    textReferences: (params.active === 'sound'
+      ? params.drafts.sound
+      : params.drafts.text
+    ).references.flatMap((id) => {
       const ref = params.textReferences.get(id);
       if (!ref) return [];
-      const encoding = params.drafts.text.encodings?.[id] ?? ref.detected;
+      const encoding =
+        (params.active === 'sound' ? params.drafts.sound : params.drafts.text).encodings?.[id] ??
+        ref.detected;
       const checked = (ref.checked ??= new Map());
-      if (encoding && !checked.has(encoding)) {
+      if (
+        encoding &&
+        (!checked.has(encoding) || (params.active === 'sound' && checked.get(encoding) === true))
+      ) {
         try {
-          decodeReference(ref.bytes, encoding);
-          checked.set(encoding, true);
+          const text = decodeReference(ref.bytes, encoding);
+          checked.set(encoding, params.active === 'sound' ? narrationSummary(text) : true);
         } catch {
           checked.set(encoding, false);
         }
       }
-      const readable = !!encoding && checked.get(encoding) === true;
-      return [{ id, name: ref.name, encoding, detected: ref.detected, readable }];
+      const summary = (encoding && checked.get(encoding)) || undefined;
+      return [
+        {
+          id,
+          name: ref.name,
+          encoding,
+          detected: ref.detected,
+          readable: !!summary,
+          ...(params.active === 'sound' && summary !== true ? { summary } : {}),
+        },
+      ];
     }),
     imageServers: params.images.connections.map((connection) => ({
       id: connection.id,
@@ -100,7 +126,15 @@ export function buildSpaceGenerationModel(params: {
       .map((job) => ({
         ...job.record.data.view,
         active: !!(job.task || job.queued),
-        canResume: !!job.record.data.remote && !job.record.data.remote.complete,
+        narration: job.record.data.narration && {
+          done: job.record.data.narration.parts.length,
+          total: job.record.data.narration.total,
+          timing: structuredClone(job.record.data.draft.narration!),
+          hasSplits: !!job.record.data.narration.ranges?.some((range) => range[2] === -1),
+        },
+        canResume:
+          (!!job.record.data.narration && !job.record.data.results.length) ||
+          (!!job.record.data.remote && !job.record.data.remote.complete),
         canRemove: canRemoveSpaceJob(job),
         results: job.record.data.results.map((result) => ({
           id: result.id,
@@ -132,8 +166,9 @@ export function buildGenerationDetails(
   }
   if (data.consumer) return details;
   if (data.view.server) details.values.server = data.view.server;
-  details.prompt =
-    job.record.kind === 'text'
+  details.prompt = data.narration
+    ? data.view.text
+    : job.record.kind === 'text'
       ? (data.effectiveInstructions ?? data.draft.text)
       : data.draft.text;
   if (job.record.kind === 'sound') details.instructions = data.effectiveInstructions;
@@ -181,14 +216,20 @@ export function buildApiJobView(job: Job): GenerationJobView {
   };
 }
 
-export function buildBackgroundJob(job: Job, exportSupported: boolean, executionAvailable: boolean): BackgroundJob | undefined {
+export function buildBackgroundJob(
+  job: Job,
+  exportSupported: boolean,
+  executionAvailable: boolean,
+): BackgroundJob | undefined {
   const data = job.record.data;
   const pending = data.results.filter((result) => !result.saved).length;
   const active = !!(job.task || job.queued);
   if (data.consumer && data.centerHidden === true && !active && !pending && !job.storageError)
     return;
   const canceling = active && !!job.abort?.signal.aborted && !job.timedOut;
-  const resumable = !data.consumer && !!data.remote && !data.remote.complete;
+  const resumable =
+    !data.consumer &&
+    ((!!data.remote && !data.remote.complete) || (!!data.narration && !data.results.length));
   const actions: BackgroundJob['actions'] = ['details'];
   if (active) {
     if (!canceling) actions.push('cancel');
@@ -238,9 +279,8 @@ export function buildBackgroundJob(job: Job, exportSupported: boolean, execution
       folder,
       resumable,
       parametersReady: !!data.parameters,
-      preservedPending: data.results.filter(
-        (result) => !result.saved && job.durable.has(result.id),
-      ).length,
+      preservedPending: data.results.filter((result) => !result.saved && job.durable.has(result.id))
+        .length,
     },
     createdAt: data.view.createdAt,
     updatedAt: data.view.createdAt,
@@ -262,7 +302,11 @@ export function buildBackgroundJob(job: Job, exportSupported: boolean, execution
   };
 }
 
-export function buildBackgroundJobs(jobs: Iterable<Job>, exportSupported: boolean, executionAvailable: boolean): BackgroundJob[] {
+export function buildBackgroundJobs(
+  jobs: Iterable<Job>,
+  exportSupported: boolean,
+  executionAvailable: boolean,
+): BackgroundJob[] {
   const visible: BackgroundJob[] = [];
   for (const job of jobs) {
     const row = buildBackgroundJob(job, exportSupported, executionAvailable);

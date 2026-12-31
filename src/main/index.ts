@@ -3505,7 +3505,7 @@ function initializeInputServices(executable: string, operations: ElevatedProcess
         if (item.peer && !item.peer.closed)
           item.peer.send({ jsonrpc: '2.0', method: 'command.cancel', params: { session } });
     },
-    (message) => log.write('error', 'gestures', message),
+    (message, level = 'error') => log.write(level, 'gestures', message),
     {
       pressed: (press) => {
         void hotKeys

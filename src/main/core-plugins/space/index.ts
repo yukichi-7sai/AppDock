@@ -1,5 +1,5 @@
 import type { BrowserWindow } from 'electron';
-import { sameSpaceLocation, spaceLocationContains, spaceWorkViewIncludesRoot, type SpaceLocation } from '../../../shared/space';
+import { defaultJobMode, jobModeKeys, sameSpaceLocation, spaceLocationContains, spaceWorkViewIncludesRoot, type SpaceLocation } from '../../../shared/space';
 import { rescueGeneration } from '../../core/generation-rescue';
 import { openSpaceWindow } from '../../core/space-window';
 import { SpaceHost } from '../../core/space-host';
@@ -101,7 +101,8 @@ export async function startSpace(
       const field = definition.settings.fields.find((item) => item.id === media);
       return !!field && host.view.extensionSettingValue(definition.id, field);
     };
-    generation.connectSpace(host.files, refresh, generationEnabled);
+    generation.connectSpace(host.files, refresh, generationEnabled,
+      (media) => shared.get()[jobModeKeys[media]] ?? defaultJobMode(media));
     void generation
       .recoverWrites()
       .catch((error) => logFailureDiagnostic('space-generation', 'recovery', error));

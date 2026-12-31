@@ -2,6 +2,34 @@
 
 公開日は日本時間です。各バージョンのリンクから、その時点のソースコードを確認できます。配布を終了した版も、当時のリリースノートを掲載しています。
 
+## [v1.15.1](https://github.com/yukichi-7sai/AppDock/tree/v1.15.1)　2026-12-31
+
+### 変更点
+
+- スペースの「音声生成」でテキストファイルを朗読し、1つのWAVに保存できます。改行と空行の間隔を別々に設定でき、生成済みの音声を使って間隔を変えたコピーも保存できます。
+- 長い行は指定した文字数に合わせて句読点などで自動分割します。「分割プレビュー」で区切りと生成回数を確認でき、朗読が途中で止まっても保存済みの区間の続きから再開できます。
+- 文章・画像・音声の「ジョブの実行方法」を種類ごとに設定できます。登録順、サーバーごと、接続ごと、並行の4方式です。初期設定では文章と画像はサーバーごとに、音声は原稿の途中でモデルが切り替わらないよう登録順に1件ずつ生成します。
+- 入力設定の同期がタイムアウトしたときにジェスチャーを自動復旧し、復旧の開始と成功を情報ログに記録します。
+- Electronを45.8.3に更新しました。
+
+### Windowsでの起動と更新
+
+Windows x64 と .NET 10 Desktop Runtime（x64）が必要です。初めて使う場合は `AppDock.at365-starter-1.15.1.zip` を展開し、`AppDock.at365.exe` を起動してください。AppDock 1.0.0 以降はアプリ内から更新できます。`update.zip` は本体の更新用で、`update.json` は版・サイズ・SHA-256 の照合に使います。
+
+Windowsの隔離環境で起動、更新確認、再起動、模擬サーバーでの生成を確認しました。実際の同時実行数はサーバーによって異なります。実行時依存の監査では指摘はありませんでした。ビルド用の間接依存には中程度3件、低1件の指摘が残っています。
+
+### English
+
+- Turn a text file into a single WAV in Space. Set separate pauses for line breaks and blank lines, then save another copy with different pauses without regenerating the audio.
+- Split long lines at punctuation using a configurable character limit. Preview the segments and request count before generating, and resume an interrupted reading from the next unsaved segment.
+- Choose how text, image and speech jobs run independently. Options include registration order, one at a time per server, one at a time per connection, and concurrent generation. Text and images default to one job per server. Speech defaults to registration order to avoid switching models during a reading.
+- Gestures recover automatically after an input settings synchronization timeout. The log records when recovery starts and succeeds.
+- Updated Electron to 45.8.3.
+
+Requires Windows x64 and the .NET 10 Desktop Runtime (x64). For a first install, extract the starter ZIP and run `AppDock.at365.exe`. AppDock 1.0.0 and later support in-app updates. The other two assets provide the app update and its verification metadata.
+
+We tested startup, update checks, restart and generation with local test servers on Windows. Actual concurrency depends on your server. The runtime audit reported no findings. Three moderate and one low finding remain in build dependencies.
+
 ## [v1.11.1](https://github.com/yukichi-7sai/AppDock/tree/v1.11.1)　2026-12-21
 
 ### 変更点

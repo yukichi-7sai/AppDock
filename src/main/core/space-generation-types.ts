@@ -16,10 +16,7 @@ import {
   type GenerationRecord,
 } from './generation-store';
 import type { ImageAdapterImage } from './image-ai-adapter';
-import type {
-  SpaceGenerationDestination,
-  SpaceGenerationWrite,
-} from './space-generation-files';
+import type { SpaceGenerationDestination, SpaceGenerationWrite } from './space-generation-files';
 
 export type Reference = SpaceGenerationReference & ImageAdapterImage & { identity: string };
 
@@ -29,7 +26,7 @@ export type TextReference = {
   identity: string;
   bytes: Buffer;
   detected?: TextEncoding;
-  checked?: Map<TextEncoding, boolean>;
+  checked?: Map<TextEncoding, boolean | { characters: number; lines: number }>;
 };
 
 export type Result = {
@@ -57,6 +54,13 @@ export interface Recovery {
   parameters?: JobParameterValues;
   effectiveInstructions?: string;
   signature?: string;
+  narration?: {
+    ranges?: import('../../shared/narration-plan').NarrationRange[];
+    parts: string[];
+    total: number;
+    pending?: string;
+    incomplete?: string[];
+  };
   remote?: { id: string; received: Record<string, string>; complete: boolean };
   centerHidden?: boolean;
 }
