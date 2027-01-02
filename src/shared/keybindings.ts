@@ -247,7 +247,7 @@ export function collectionKeybindingDefaults(
   const template =
     settings.extensions[page.binding.owner]?.settings[key] ??
     page.parent.settings?.find((field) => field.key === key)?.default;
-  return parseKeybindingDefaults(template, collectionActions(page.definition.source), page.id).map(
+  return parseKeybindingDefaults(template, collectionActions, page.id).map(
     (binding) => ({ ...binding, command: `${page.id}.${binding.command}` }),
   );
 }

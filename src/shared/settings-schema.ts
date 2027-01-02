@@ -286,7 +286,7 @@ export function parseSettings(
     )
       throw new Error(hostText('settings.settings-schema.extension', { id: id }));
     validateAppletCommonValues(item);
-    if (item.updateSource !== undefined) validateUpdateSource(item.updateSource);
+    if (item.updateSource !== undefined) validateUpdateSource(item.updateSource, true);
     if (
       item.pages !== undefined &&
       (!object(item.pages) ||

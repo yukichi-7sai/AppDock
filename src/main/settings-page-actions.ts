@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { themesDirectory } from './core/theme-source';
+import { themesDirectory } from './core/resources/theme-source';
 import fs from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -37,48 +37,48 @@ import { ttsServerId } from '../shared/tts';
 import { updateCommands } from '../shared/update-commands';
 import { validAppletRepository } from '../shared/versions';
 import { repositoryPage } from '../shared/update-sources';
-import type { GenerationAi } from './core-plugins/generation-ai';
-import type { AiSettingsController } from './core/ai-settings';
-import type { AppletCatalog } from './core/applet-catalog';
-import type { AppletManagement } from './core/applet-management';
-import type { AppletMcpTools } from './core/applet-mcp-tools';
-import type { AppletProviders } from './core/applet-providers';
-import { auditCall } from './core/audit-log';
-import type { CommandPaletteSession } from './core/command-palette';
-import type { CommandSetService } from './core/command-sets';
-import { customCommandInputOperation } from './core/custom-command-input';
-import type { CustomCommandService } from './core/custom-commands';
-import type { DeviceSettingsStore } from './core/device-settings-store';
-import type { ErrorReporter } from './core/error-reporter';
-import type { ExtensionManager } from './core/extensions';
-import { generationJsonTransfer } from './core/generation-json-transfer';
-import type { GenerationPreviewRequests } from './core/generation-preview-requests';
-import type { HostModalLayer } from './core/host-modal-layer';
-import type { ImageAiSettingsController } from './core/image-ai-settings';
-import type { NotificationSpeechService } from './core/notification-speech';
-import type { OperationFeedbackReporter } from './core/operation-feedback';
-import type { OverlayHost } from './core/overlay-host';
-import type { PageCollectionManager } from './core/page-collections';
-import type { PortableUpdates } from './core/portable-updates';
-import { RibbonCommands } from './core/ribbon-commands';
-import type { SettingSoundAssets } from './core/setting-sound-assets';
-import { isObject } from './core/settings';
-import type { SettingsCommands } from './core/settings-commands';
-import type { SettingsInputSession } from './core/settings-input-session';
-import type { SettingsJsonTransferSession } from './core/settings-json-transfer';
-import type { SettingsPageHost } from './core/settings-page-host';
-import type { SettingsRecoveryUi } from './core/settings-recovery';
-import type { dataFolder } from './core/startup-context';
-import type { TouchpadBridgeManager } from './core/touchpad-bridge';
-import type { TtsSettingsController } from './core/tts-settings';
-import type { NavigationCoordinator } from './core/ui-presentation';
-import type { WindowsLaunch } from './core/windows-launch';
+import type { GenerationAi } from './core-plugins/generation-ai/index';
+import type { AiSettingsController } from './core-plugins/generation-ai/ai-settings';
+import type { AppletCatalog } from './core/extensions/applet-catalog';
+import type { AppletManagement } from './core/extensions/applet-management';
+import type { AppletMcpTools } from './core-plugins/mcp-integration/applet-mcp-tools';
+import type { AppletProviders } from './core/extensions/applet-providers';
+import { auditCall } from './core/logging/audit-log';
+import type { CommandPaletteSession } from './core/commands/command-palette';
+import type { CommandSetService } from './core/commands/command-sets';
+import { customCommandInputOperation } from './core/commands/custom-command-input';
+import type { CustomCommandService } from './core/commands/custom-commands';
+import type { DeviceSettingsStore } from './core/settings/device-settings-store';
+import type { ErrorReporter } from './core/notifications/error-reporter';
+import type { ExtensionManager } from './core/extensions/extensions';
+import { generationJsonTransfer } from './core-plugins/generation-ai/generation-json-transfer';
+import type { GenerationPreviewRequests } from './core-plugins/generation-ai/generation-preview-requests';
+import type { HostModalLayer } from './core/workspace/host-modal-layer';
+import type { ImageAiSettingsController } from './core-plugins/generation-ai/image-ai-settings';
+import type { NotificationSpeechService } from './core/notifications/notification-speech';
+import type { OperationFeedbackReporter } from './core/notifications/operation-feedback';
+import type { OverlayHost } from './core/workspace/overlay-host';
+import type { PageCollectionManager } from './core/extensions/page-collections';
+import type { PortableUpdates } from './platform/windows/updates/portable-updates';
+import { RibbonCommands } from './core/commands/ribbon-commands';
+import type { SettingSoundAssets } from './core/settings/setting-sound-assets';
+import { isObject } from './core/settings/settings';
+import type { SettingsCommands } from './core/settings/settings-commands';
+import type { SettingsInputSession } from './core/settings/settings-input-session';
+import type { SettingsJsonTransferSession } from './core/settings/settings-json-transfer';
+import type { SettingsPageHost } from './core/settings/settings-page-host';
+import type { SettingsRecoveryUi } from './core/settings/settings-recovery';
+import type { dataFolder } from './platform/startup-context';
+import type { TouchpadBridgeManager } from './platform/windows/input/touchpad-bridge';
+import type { TtsSettingsController } from './core-plugins/generation-ai/tts-settings';
+import type { NavigationCoordinator } from './core/workspace/ui-presentation';
+import type { WindowsLaunch } from './platform/windows/launch';
 
 export interface SettingsPageActionsContext {
   dataDirectory: string;
   sharedDirectory: string;
   dataFolder: typeof dataFolder;
-  kvCache: import('./core/kv-cache').KvCache;
+  kvCache: import('./core/storage/kv-cache').KvCache;
   settings: DeviceSettingsStore;
   settingsEditing: SettingsInputSession;
   settingsCommands: SettingsCommands;
@@ -252,9 +252,9 @@ export function buildSettingsPageActions(
       if (typeof inputId !== 'string') throw Error(hostText('settings.index.invalidAction'));
       const owner = pageOwner;
       const jobId = inputId;
-      if (action === 'get') return appletProviders.jobs.result(owner, jobId) ?? null;
+      if (action === 'get') return (await appletProviders.jobs.result(owner, jobId)) ?? null;
       if (action === 'retry') {
-        appletProviders.jobs.retry(owner, jobId);
+        await appletProviders.jobs.retry(owner, jobId);
         return null;
       }
       if (action === 'delete') {
@@ -262,7 +262,7 @@ export function buildSettingsPageActions(
         return null;
       }
       if (action === 'export') {
-        const result = appletProviders.jobs.result(owner, jobId);
+        const result = await appletProviders.jobs.result(owner, jobId);
         if (result === undefined) throw Error(hostText('services.providers.resultNotSaved'));
         const selection = await dialog.showSaveDialog({
           title: hostText('services.providers.export'),
@@ -445,7 +445,7 @@ export function buildSettingsPageActions(
       const plan = await updater.prepareAppletUninstall(a.id, packageOwner);
       return {
         ...plan,
-        siteCount: allApplets().filter((p) => p.collection?.owner === a.id).length,
+        collectionPageCount: allApplets().filter((p) => p.collection?.owner === a.id).length,
       };
     };
     actions.discardAppletPackage = async ([id]) =>
@@ -661,11 +661,11 @@ export function buildSettingsPageActions(
     actions.imageAiCancelPreview = async ([id]) => requireGenerationAi().imagePreview.cancel(string(id));
     actions.imageAiSaveConnection = async ([draft, original, key, keyRevision, copySource]) => {
       assertSettingsWritable();
-      imageAiSettings.save(draft, original, key, keyRevision, copySource);
+      await imageAiSettings.save(draft, original, key, keyRevision, copySource);
     };
     actions.imageAiDeleteConnection = async ([original, keyRevision]) => {
       assertSettingsWritable();
-      imageAiSettings.remove(original, keyRevision);
+      await imageAiSettings.remove(original, keyRevision);
     };
     actions.imageAiOrderConnections = async ([original, ordered]) => {
       assertSettingsWritable();
@@ -691,7 +691,7 @@ export function buildSettingsPageActions(
     };
     actions.aiCancelModels = async ([requestId]) => aiSettings.cancelModels(requestId);
     actions.aiPreview = async ([input]) => {
-      const job = requireGenerationAi().ai.generate('host', input, previewRequests.begin('ai'));
+      const job = await requireGenerationAi().ai.generate('host', input, previewRequests.begin('ai'));
       aiPreviewJobs.add(job.jobId);
       changed();
       return job;
@@ -705,7 +705,7 @@ export function buildSettingsPageActions(
   if (page.id === 'tts') {
     actions.ttsSaveConnection = async ([draft, original, key, keyRevision, copySource]) => {
       assertSettingsWritable();
-      ttsSettings.save(draft, original, key, keyRevision, copySource);
+      await ttsSettings.save(draft, original, key, keyRevision, copySource);
       if (key != null)
         operationFeedback.report(
           'tts',
@@ -715,26 +715,26 @@ export function buildSettingsPageActions(
     };
     actions.ttsDeleteConnection = async ([original, keyRevision, replacement, originalDefault]) => {
       assertSettingsWritable();
-      ttsSettings.remove(original, keyRevision, replacement, originalDefault);
+      await ttsSettings.remove(original, keyRevision, replacement, originalDefault);
     };
     actions.ttsOrderConnections = async ([original, ordered]) => {
       assertSettingsWritable();
       ttsSettings.reorder(original, ordered);
     };
     actions.ttsDraftModels = async ([draft, key, copySource]) =>
-      requireGenerationAi().tts.models('host', ttsSettings.draftConfiguration(draft, key, copySource));
+      requireGenerationAi().tts.models('host', await ttsSettings.draftConfiguration(draft, key, copySource));
     actions.ttsDraftVoices = async ([draft, key, copySource]) =>
-      requireGenerationAi().tts.voices('host', ttsSettings.draftConfiguration(draft, key, copySource));
+      requireGenerationAi().tts.voices('host', await ttsSettings.draftConfiguration(draft, key, copySource));
     actions.ttsVoices = async ([id]) =>
-      requireGenerationAi().tts.voices('host', ttsSettings.configuration(id as string | undefined));
+      requireGenerationAi().tts.voices('host', await ttsSettings.configuration(id as string | undefined));
     actions.ttsModels = async ([id]) =>
-      requireGenerationAi().tts.models('host', ttsSettings.configuration(id as string | undefined));
+      requireGenerationAi().tts.models('host', await ttsSettings.configuration(id as string | undefined));
     actions.ttsPreview = async ([text, requestId, id, instructions]) => {
-      const job = requireGenerationAi().tts.speak(
+      const job = await requireGenerationAi().tts.speak(
         'host',
         { text, requestId, ...(instructions === undefined ? {} : { instructions }) },
         {
-          configuration: ttsSettings.configuration(id as string | undefined),
+          configuration: await ttsSettings.configuration(id as string | undefined),
           observeRequest: previewRequests.begin('tts'),
         },
       );
@@ -826,7 +826,7 @@ export function buildSettingsPageActions(
         })
       )
         throw Error(hostText('settings.index.previewRunning'));
-      const job = requireGenerationAi().tts.speak('notification-preview', {
+      const job = await requireGenerationAi().tts.speak('notification-preview', {
         text: hostText('settings.index.notificationPreview'),
         ...resolveNotificationSpeech(settings.value),
         requestId,
@@ -865,7 +865,7 @@ export function buildSettingsPageActions(
   }
   if (page.id === 'about') {
     actions.prepareDataFolder = async ([mode]) => {
-      if (mode === 'portable' || mode === 'roaming') return dataFolderService.prepare({ mode });
+      if (mode === 'portable' || (mode === 'roaming' && process.platform === 'win32')) return dataFolderService.prepare({ mode });
       if (mode !== 'custom') throw Error(hostText('dataFolder.changed'));
       const picked = await dialog.showOpenDialog({
         title: hostText('dataFolder.choose'),

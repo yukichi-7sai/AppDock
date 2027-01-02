@@ -3,9 +3,9 @@ import { spaceExtensionCatalog } from '../../../shared/core-plugins/space-extens
 import { sameSpaceLocation, spacePreviewVisible, validSpaceLocation, type SpaceEntry } from '../../../shared/space';
 import { isGifName, spaceFileSuffix, type ExtensionCall } from '../../../shared/space-extensions';
 import type { ExtensionDefinition } from './registry';
-import type { SpaceMedia } from '../../core/space-media';
-import { decodeRegisteredImageFile } from '../../core/image-file-decoder';
-import { spaceImageOptions } from '../../core/image-file';
+import type { SpaceMedia } from '../space/space-media';
+import { decodeRegisteredImageFile } from '../../core/media/image-file-decoder';
+import { spaceImageOptions } from '../../core/media/image-file';
 
 const reducedImage = async (file: string, edge: number, name: string, active: () => boolean) =>
   (await decodeRegisteredImageFile(file, edge, name, active, undefined, spaceImageOptions)).thumbnail;

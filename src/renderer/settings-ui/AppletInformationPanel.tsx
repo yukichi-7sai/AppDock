@@ -194,34 +194,36 @@ export function AppletInformationPanel({
           }
         >
           <VersionDisplay version={applet.version} result={result} />
-          <ActionButton
-            icon
-            className="about-update-check"
-            title={checkLabel}
-            aria-label={checkLabel}
-            disabled={changing || !source}
-            pending={checking}
-            onClick={() => {
-              if (pending.current) return;
-              pending.current = true;
-              setError('');
-              setErrorTarget(checkLabel);
-              setChecking(true);
-              void controls
-                .checkUpdates(applet.id)
-                .then((checked) => {
-                  if (checked.status === 'error')
-                    setError(checked.message ?? t('settings.versionCheck.failed'));
-                })
-                .catch((reason) => setError(updateError(reason)))
-                .finally(() => {
-                  pending.current = false;
-                  setChecking(false);
-                });
-            }}
-          >
-            <Icon name="refresh" size={16} />
-          </ActionButton>
+          {updates.supported !== false && (
+            <ActionButton
+              icon
+              className="about-update-check"
+              title={checkLabel}
+              aria-label={checkLabel}
+              disabled={changing || !source}
+              pending={checking}
+              onClick={() => {
+                if (pending.current) return;
+                pending.current = true;
+                setError('');
+                setErrorTarget(checkLabel);
+                setChecking(true);
+                void controls
+                  .checkUpdates(applet.id)
+                  .then((checked) => {
+                    if (checked.status === 'error')
+                      setError(checked.message ?? t('settings.versionCheck.failed'));
+                  })
+                  .catch((reason) => setError(updateError(reason)))
+                  .finally(() => {
+                    pending.current = false;
+                    setChecking(false);
+                  });
+              }}
+            >
+              <Icon name="refresh" size={16} />
+            </ActionButton>
+          )}
           {source && <UpdateCheckTime checkedAt={result?.checkedAt} />}
         </SettingsAppIdentity>
         {descriptionText}
@@ -306,15 +308,17 @@ export function AppletInformationPanel({
         className="information-panel-actions"
         data-label-priority={2}
         aria-label={t('settings.appletInformation.actions')}
-        end={uninstall}
+        end={updates.supported !== false && uninstall}
       >
-        <VersionCheck
-          id={applet.id}
-          inline
-          labelPriority={1}
-          disabled={changing || !source}
-          disabledReason={!source ? t('settings.versionCheck.noRepository') : undefined}
-        />
+        {updates.supported !== false && (
+          <VersionCheck
+            id={applet.id}
+            inline
+            labelPriority={1}
+            disabled={changing || !source}
+            disabledReason={!source ? t('settings.versionCheck.noRepository') : undefined}
+          />
+        )}
         <ActionButton
           data-testid="applet-lifecycle"
           icon

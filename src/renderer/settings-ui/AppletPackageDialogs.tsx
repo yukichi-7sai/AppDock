@@ -51,8 +51,8 @@ export function AppletUninstallDialog({
         })}
       </p>
       <p>{t('settings.appletManagementSettings.uninstallHint')}</p>
-      {!!plan.siteCount && (
-        <p>{t('settings.appletManagementSettings.sitesHint', { count: plan.siteCount })}</p>
+      {!!plan.collectionPageCount && (
+        <p>{t('settings.appletManagementSettings.collectionPagesHint', { count: plan.collectionPageCount })}</p>
       )}
     </SettingsDialog>
   );

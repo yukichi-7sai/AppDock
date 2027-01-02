@@ -43,6 +43,9 @@ importers:
       smol-toml:
         specifier: 1.9.1
         version: 1.9.1
+      unzipper:
+        specifier: 0.12.5
+        version: 0.12.5
     devDependencies:
       '@shikijs/core':
         specifier: 4.8.2

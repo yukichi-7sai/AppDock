@@ -27,7 +27,6 @@ export function ObjectListDialogSetting({
   definition,
   listFrame,
   value,
-  deleteDetail,
   onCommit,
   onOpen,
 }: {
@@ -35,7 +34,6 @@ export function ObjectListDialogSetting({
   listFrame?: React.ComponentProps<typeof SettingsListTable>['listFrame'];
   definition: SettingDefinition;
   value: unknown;
-  deleteDetail?: string;
   onCommit(value: Record<string, unknown>[], before: Record<string, unknown>[]): Promise<unknown>;
   onOpen?(entry: Record<string, unknown>): Promise<unknown>;
 }) {
@@ -175,7 +173,6 @@ export function ObjectListDialogSetting({
           )}
           onClose={() => setDialog(null)}
           applyAppearance={dialog.kind === 'delete' ? 'destructive' : 'primary'}
-          message={dialog.kind === 'delete' ? deleteDetail : undefined}
           applyLabel={
             dialog.kind === 'delete' ? translate('settings.objectListDialogSetting.delete') : 'OK'
           }

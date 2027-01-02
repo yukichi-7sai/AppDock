@@ -3,14 +3,14 @@ import type { HostSettings } from '../../../shared/contracts';
 import { hostText } from '../../../shared/i18n';
 import type { DesktopAction } from '../../../shared/core-plugins/windows-desktop';
 import { isPlatformCommand, type PlatformCommandId } from '../../../shared/platform-commands';
-import { AutomationError } from '../../core/appdock-api';
-import type { InputInvocation } from '../../core/command-contexts';
-import type { ExecutionPermission } from '../../core/execution-permissions';
+import { AutomationError } from '../../core/automation/appdock-api';
+import type { InputInvocation } from '../../core/commands/command-contexts';
+import type { ExecutionPermission } from '../../core/security/execution-permissions';
 import { WindowsNotificationState } from './notification-state';
 import { WindowsKeyRecording } from './key-recording';
 import { WindowsInputPalette } from './input-palette';
 import { readInstalledFonts } from './installed-fonts';
-import type { InputCaptureManager } from '../../core/gestures';
+import type { InputCaptureManager } from '../../platform/windows/input/gestures';
 
 const windowsKeys: Record<PlatformCommandId, string> = {
   'appdock.edit.copy': 'Ctrl+C',

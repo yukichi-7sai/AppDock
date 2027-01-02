@@ -1,50 +1,47 @@
 import { validSpaceManagementLayout, type SpaceManagementLayout } from '../shared/space-management';
-import {
-  createBase64SafeStorageCipher,
-  createBufferSafeStorageCipher,
-} from './core/safe-storage-crypto';
+import { createCredentialCipher } from './platform/electron/safe-storage';
 import { buildSettingsPageAuxiliaryContent } from './settings-page-auxiliary';
 import { appletWorkspaceActions, buildSettingsPageActions } from './settings-page-actions';
 import { registerHostIpc } from './ipc-handlers';
-import { SettingAssetPicker } from './core/setting-asset-picker';
-import { SettingImageAssets } from './core/setting-image-assets';
-import { SettingSoundAssets } from './core/setting-sound-assets';
-import type { McpIntegration } from './core-plugins/mcp-integration';
+import { SettingAssetPicker } from './core/settings/setting-asset-picker';
+import { SettingImageAssets } from './core/settings/setting-image-assets';
+import { SettingSoundAssets } from './core/settings/setting-sound-assets';
+import type { McpIntegration } from './core-plugins/mcp-integration/index';
 import { CorePlugins } from './core-plugins/core-plugins';
 import { CorePluginManagementPage } from './core-plugins/management-page';
-import { SpaceViewStateStore } from './core/space-view-state';
-import { fileClipboard } from './core/file-clipboard';
+import { SpaceViewStateStore } from './core-plugins/space/space-view-state';
+import { fileClipboard } from './core/storage/file-clipboard';
 import { isSpaceDisplayRequest } from '../shared/space-page';
 import type { SpaceGenerationKind } from '../shared/space-generation';
-import { gestureAssignmentActions } from './core/gesture-assignment-actions';
-import type { ProviderActor } from './core/service-providers';
-import { AppletProviders } from './core/applet-providers';
+import { gestureAssignmentActions } from './core-plugins/gestures/gesture-assignment-actions';
+import type { ProviderActor } from './core/extensions/service-providers';
+import { AppletProviders } from './core/extensions/applet-providers';
 import { captureOperationIssue } from '../shared/operation-issue';
-import { CommandSetService } from './core/command-sets';
-import { CommandSetCatalog } from './core/command-set-catalog';
+import { CommandSetService } from './core/commands/command-sets';
+import { CommandSetCatalog } from './core/commands/command-set-catalog';
 import { commandTriggerBindings, isCommandTriggerKind } from '../shared/command-triggers';
-import { generationPresetProblems } from './core/generation-preset-source';
-import { FolderSourceRegistry } from './core/folder-source-registry';
-import { setHttpErrorLog, logHttpErrorBody } from './core/http-client';
+import { generationPresetProblems } from './core-plugins/generation-ai/generation-preset-source';
+import { FolderSourceRegistry } from './core/storage/folder-source-registry';
+import { setHttpErrorLog, logHttpErrorBody } from './core/runtime/http-client';
 import {
   failureDetails,
   logFailureDiagnostic,
   setFailureDiagnosticLog,
-} from './core/failure-diagnostics';
-import { setAuditOutput, auditCall, auditEntity, captureAuditLink } from './core/audit-log';
-import { appletAuditSecretKeys, setAuditSecretKeys } from './core/audit-redaction';
-import { setLogPrivacySettings, speakAppletId } from './core/log-privacy';
+} from './core/logging/failure-diagnostics';
+import { setAuditOutput, auditCall, auditEntity, captureAuditLink } from './core/logging/audit-log';
+import { appletAuditSecretKeys, setAuditSecretKeys } from './core/logging/audit-redaction';
+import { setLogPrivacySettings, speakAppletId } from './core/logging/log-privacy';
 import { replaceNotificationPreference } from '../shared/notification-preference-edit';
-import { hostStartupTiming } from './core/host-startup-timing';
+import { hostStartupTiming } from './core/logging/host-startup-timing';
 import {
   configureGraphics,
   GraphicsDiagnosticsService,
   graphicsRestartRequired,
-} from './core/graphics';
-import { SettingsReadScope } from './core/settings-read-scope';
-import { HostSnapshotCache } from './core/host-snapshot';
-import { startupAssetReferences } from './core/startup-assets';
-import { SettingsServiceTargets } from './core/settings-service-targets';
+} from './platform/electron/graphics';
+import { SettingsReadScope } from './core/settings/settings-read-scope';
+import { HostSnapshotCache } from './core/workspace/host-snapshot';
+import { startupAssetReferences } from './core/runtime/startup-assets';
+import { SettingsServiceTargets } from './core/settings/settings-service-targets';
 import { hostText } from '../shared/i18n';
 import {
   hostActionCommands,
@@ -56,18 +53,17 @@ import { hostToggleCommand } from '../shared/host-toggle-settings';
 import { applyHostToggle } from '../shared/host-toggle-apply';
 import { displayZoomChoices } from '../shared/display-zoom';
 import { quoteFontFamily } from '../shared/display-fonts';
-import { HostCommandSession } from './core/host-command-session';
+import { HostCommandSession } from './core/commands/host-command-session';
 import { validRepository } from '../shared/versions';
 import { isDialogNavigationShortcut } from '../shared/commands';
-import { webAccountSettingsTargets } from './core/settings-web-account-target';
-import { StartupUiBarrier } from './core/startup';
-import { takeUpdateStartupSignal } from './core/update-startup-signal';
-import { physicalFs } from './core/physical-fs';
-import type { GestureIndicatorHost } from './core/gesture-indicator-host';
-import { GestureHtmlFiles, gestureHtmlDirectory } from './core/gesture-html-files';
-import { spaceHtmlSources } from './core/space-html-source';
+import { StartupUiBarrier } from './core/runtime/startup';
+import { takeUpdateStartupSignal } from './platform/windows/updates/update-startup-signal';
+import { physicalFs } from './platform/electron/physical-fs';
+import type { GestureIndicatorHost } from './core-plugins/gestures/gesture-indicator-host';
+import { GestureHtmlFiles, gestureHtmlDirectory } from './core-plugins/gestures/gesture-html-files';
+import { spaceHtmlSources } from './core-plugins/space/space-html-source';
 import { spaceHtmlPreviewUrl } from '../shared/space-extensions';
-import type { TouchpadBridgeManager } from './core/touchpad-bridge';
+import type { TouchpadBridgeManager } from './platform/windows/input/touchpad-bridge';
 import { touchpadTriggerContext } from '../shared/touchpad-indicator';
 import {
   defaultTouchpadGestures,
@@ -76,20 +72,20 @@ import {
   touchpadId,
   touchpadInputId,
 } from '../shared/touchpad-gestures';
-import { customCommandInputOperation } from './core/custom-command-input';
+import { customCommandInputOperation } from './core/commands/custom-command-input';
 import {
   configureDisplayZoom,
   registerDisplayZoom,
   refreshDisplayZoom,
-} from './core/display-zoom-host';
+} from './platform/electron/display-zoom-host';
 import {
   appearanceArguments,
   configureAppearance,
   registerAppearance,
   refreshAppearance,
-} from './core/appearance-host';
+} from './core/workspace/appearance-host';
 import { resolveAppearance, type WorkspaceThemes } from '../shared/appearance';
-import { customThemeOptions, nativeThemePreference, themeColors, themeStyles } from './core/theme-source';
+import { customThemeOptions, nativeThemePreference, themeColors, themeStyles } from './core/resources/theme-source';
 import { workspaceThemeRegions } from '../shared/theme';
 import { desktopActionIds } from '../shared/core-plugins/windows-desktop';
 import { corePluginDefinition } from '../shared/core-plugins/catalog';
@@ -98,37 +94,37 @@ import { WindowsDesktopOperations } from './core-plugins/windows-desktop/operati
 import { registerWindowsDesktopTypes } from './core-plugins/windows-desktop/custom-types';
 import { registerSpaceWorkViewCommand } from './core-plugins/space/custom-command';
 import { mouseClickButton } from '../shared/mouse-click-commands';
-import { executionAuthorized, type ExecutionPermission } from './core/execution-permissions';
-import { ProcessLaunchService, ProcessLaunchError } from './core/process-launch';
+import { executionAuthorized, type ExecutionPermission } from './core/security/execution-permissions';
+import { ProcessLaunchService, ProcessLaunchError } from './platform/windows/process-launch';
 import { isDeepStrictEqual } from 'node:util';
 import type { ExtensionSnapshot } from '../shared/contracts';
 import type { SettingsPageDefinition, SettingsResetScope } from '../shared/settings-catalog';
 import type { SettingsPageAuxiliary } from '../shared/settings-page';
-import { GenerationPreviewRequests } from './core/generation-preview-requests';
+import { GenerationPreviewRequests } from './core-plugins/generation-ai/generation-preview-requests';
 import type { AppletPackagePreviewResult } from '../shared/applet-packages';
-import { RibbonHost } from './core/ribbon-host';
-import { WindowBarHost } from './core/window-bar-host';
-import { WindowBars } from './core/window-bars';
-import { OverlayHost } from './core/overlay-host';
-import { HostModalLayer } from './core/host-modal-layer';
-import { HostPages } from './core/host-pages';
-import type { NavigationPlace } from './core/navigation-history';
+import { RibbonHost } from './core/workspace/ribbon-host';
+import { WindowBarHost } from './core/workspace/window-bar-host';
+import { WindowBars } from './core/workspace/window-bars';
+import { OverlayHost } from './core/workspace/overlay-host';
+import { HostModalLayer } from './core/workspace/host-modal-layer';
+import { HostPages } from './core/workspace/host-pages';
+import type { NavigationPlace } from './core/workspace/navigation-history';
 import { defaultNavigation, navigationCommands } from '../shared/navigation';
 import { isManagementSettingsRequest, isTriggerWorkspace } from '../shared/settings-page';
 import { startPageState } from '../shared/start-page';
-import { CommandCenterState } from './core/command-center-state';
+import { CommandCenterState } from './core/commands/command-center-state';
 import {
   defaultGestureAssignmentLayout,
   validGestureAssignmentLayout,
 } from '../shared/gesture-assignment-layout';
-import { originalImageSources } from './core/image-file-source';
+import { originalImageSources } from './core/media/image-file-source';
 import {
   NotificationCenterController,
   type NotificationCenterPosition,
-} from './core/notification-center';
+} from './core/notifications/notification-center';
 import { ManagementVisits } from '../shared/management-visits';
-import { JobCenterController } from './core/job-center';
-import { CenterLayoutState } from './core/center-layout-state';
+import { JobCenterController } from './core/jobs/job-center';
+import { CenterLayoutState } from './core/workspace/center-layout-state';
 import {
   defaultManagementLayout,
   isManagementGestureMethodTarget,
@@ -139,11 +135,11 @@ import {
 } from '../shared/system-management';
 import { defaultCenterLayout } from '../shared/center-layout';
 import { validJobCenterLayout, type JobCenterLayout } from '../shared/job-center';
-import { NotificationCenterState } from './core/notification-center-state';
-import { publishUpdateResult } from './core/update-result-notification';
-import { LogPagePosition, LogPageSession, LogPageState } from './core/log-page';
-import { LogFiles } from './core/log-files';
-import { CommandPaletteSession } from './core/command-palette';
+import { NotificationCenterState } from './core/notifications/notification-center-state';
+import { publishUpdateResult } from './platform/windows/updates/update-result-notification';
+import { LogPagePosition, LogPageSession, LogPageState } from './core/logging/log-page';
+import { LogFiles } from './core/logging/log-files';
+import { CommandPaletteSession } from './core/commands/command-palette';
 import type { CommandPaletteRequest } from '../shared/overlays';
 import { validSettingsPaletteRequest } from '../shared/overlays';
 import {
@@ -152,7 +148,7 @@ import {
   commandTextPlain,
   definitionCommandTexts,
 } from '../shared/command-text';
-import { NavigationCoordinator, UiPresentation } from './core/ui-presentation';
+import { NavigationCoordinator, UiPresentation } from './core/workspace/ui-presentation';
 import {
   pageLinkIds,
   pageLinkKey,
@@ -161,8 +157,8 @@ import {
 } from '../shared/description-text';
 import { pageReferences } from '../shared/page-links';
 import { hostDescriptionTexts } from '../shared/settings-descriptions';
-import { RibbonCatalogCache } from './core/ribbon-catalog-cache';
-import { NativeInput } from './core/native-input';
+import { RibbonCatalogCache } from './core/workspace/ribbon-catalog-cache';
+import { NativeInput } from './platform/windows/input/native-input';
 import {
   app,
   BrowserWindow,
@@ -193,9 +189,9 @@ import {
   isObject,
   settingsCredentialFiles,
   type SettingsScope,
-} from './core/settings';
-import { DeviceSettingsStore } from './core/device-settings-store';
-import { readDeviceCollections, readDeviceManifests } from './core/device-settings';
+} from './core/settings/settings';
+import { DeviceSettingsStore } from './core/settings/device-settings-store';
+import { readDeviceCollections, readDeviceManifests } from './core/settings/device-settings';
 import { isHostPageSettingsId, canSwitchHostPageSettings } from '../shared/host-page-settings';
 import { restoreSettingsCollections } from '../shared/settings-storage';
 import {
@@ -204,51 +200,55 @@ import {
   settingsResetPaths,
   appletSettingsPageId,
 } from '../shared/settings-catalog';
-import { recoverSettingsAtStartup, type SettingsRecoveryUi } from './core/settings-recovery';
+import { recoverSettingsAtStartup, type SettingsRecoveryUi } from './core/settings/settings-recovery';
 import {
   SettingsHealthNotifications,
   settingsRestartReason,
-} from './core/settings-health-notifications';
-import { SettingsCommands } from './core/settings-commands';
-import { SettingsInputSession } from './core/settings-input-session';
-import { CustomCommandError, CustomCommandService } from './core/custom-commands';
-import type { InputInvocation } from './core/command-contexts';
+} from './core/settings/settings-health-notifications';
+import { SettingsCommands } from './core/settings/settings-commands';
+import { SettingsInputSession } from './core/settings/settings-input-session';
+import { CustomCommandError, CustomCommandService } from './core/commands/custom-commands';
+import type { InputInvocation } from './core/commands/command-contexts';
 import { customItems } from '../shared/custom-commands';
 import { triggerStacks, inheritedTriggerExecutionMode } from '../shared/trigger-stacks';
 import { lazyCommandCatalog } from '../shared/command-execution';
-import { projectSettingsIndex, SettingsPageSession } from './core/settings-page';
-import { SettingsPageHost } from './core/settings-page-host';
-import { SettingsJsonTransferSession } from './core/settings-json-transfer';
-import { logDirectories } from './core/data-paths';
+import { projectSettingsIndex, SettingsPageSession } from './core/settings/settings-page';
+import { SettingsPageHost } from './core/settings/settings-page-host';
+import { SettingsJsonTransferSession } from './core/settings/settings-json-transfer';
+import { logDirectories } from './core/storage/data-paths';
 import {
   baseDirectory,
+  configRoot,
+  catalogSeedRoot,
+  nativePaths,
   dataFolder,
   paths,
   smoke,
   smokeDirectory,
   testDirectory,
   validationWithoutGlobalInput,
-} from './core/startup-context';
-import { loadStartupSettingsDefaults, startupCorePluginDefaults } from './core/settings-defaults-source';
-import { localStateInstanceId } from './core/local-state-migration';
-import { decodeRegisteredImage } from './core/registered-image-decoder';
-import { stopRegisteredImageDecoder } from './core/registered-image-decoder';
-import { decodeRegisteredImageFile } from './core/image-file-decoder';
-import { spaceImageOptions } from './core/image-file';
-import { WindowsLaunch } from './core/windows-launch';
-import { ElevatedProcesses } from './core/elevated-processes';
-import { WindowStateStore, windowMinimum, restoreWindowBounds } from './core/window-state';
-import { ExtensionManager } from './core/extensions';
-import { PortableUpdates, type UpdateTarget } from './core/portable-updates';
-import { recoverNativeUpdate } from './core/native-messages';
-import { HostLog } from './core/log';
-import { createHostApi } from './core/host-api';
+} from './platform/startup-context';
+import { loadStartupSettingsDefaults, startupCorePluginDefaults } from './core/settings/settings-defaults-source';
+import { localStateInstanceId } from './core/storage/local-state-migration';
+import { decodeRegisteredImage } from './core/media/registered-image-decoder';
+import { stopRegisteredImageDecoder } from './core/media/registered-image-decoder';
+import { decodeRegisteredImageFile } from './core/media/image-file-decoder';
+import { spaceImageOptions } from './core/media/image-file';
+import { platformServices } from './platform/services';
+import { WindowsLaunch } from './platform/windows/launch';
+import { ElevatedProcesses } from './platform/windows/elevated-processes';
+import { WindowStateStore, windowMinimum, restoreWindowBounds } from './core/workspace/window-state';
+import { ExtensionManager } from './core/extensions/extensions';
+import { PortableUpdates, type UpdateTarget } from './platform/windows/updates/portable-updates';
+import { recoverNativeUpdate } from './platform/windows/native-messages';
+import { HostLog } from './core/logging/log';
+import { createHostApi } from './core/extensions/host-api';
 import { speechArchiveOptions } from '../shared/tts-sequences';
-import { RibbonState } from './core/ribbon-state';
-import { RibbonHover } from './core/ribbon-hover';
-import { RibbonBadges } from './core/ribbon-badges';
-import { RibbonGroupSession } from './core/ribbon-group-session';
-import { RibbonCommands } from './core/ribbon-commands';
+import { RibbonState } from './core/workspace/ribbon-state';
+import { RibbonHover } from './core/workspace/ribbon-hover';
+import { RibbonBadges } from './core/workspace/ribbon-badges';
+import { RibbonGroupSession } from './core/workspace/ribbon-group-session';
+import { RibbonCommands } from './core/commands/ribbon-commands';
 import { validateAppletSettings } from '../shared/setting-definitions';
 import { parseSettings } from '../shared/settings-schema';
 import {
@@ -261,10 +261,10 @@ import {
   type ShortcutContext,
 } from '../shared/keybindings';
 import { inputRows } from '../shared/settings-indexes';
-import { CommandDispatcher } from './core/command-dispatcher';
-import { shortcutCommandCatalog } from './core/shortcut-command-catalog';
+import { CommandDispatcher } from './core/commands/command-dispatcher';
+import { shortcutCommandCatalog } from './core/commands/shortcut-command-catalog';
 import type { CommandBatchPlan } from '../shared/command-execution';
-import { GestureManager, type ShortcutPress } from './core/gestures';
+import { GestureManager, type ShortcutPress } from './platform/windows/input/gestures';
 import { initializeGestureDefaults } from '../shared/gestures';
 import { getCommandTriggerOptions } from '../shared/command-trigger-options';
 import {
@@ -273,20 +273,20 @@ import {
   shortcutKeysFromEvent,
   normalizeShortcutInput,
 } from '../shared/commands';
-import { InputPaletteHost } from './core/input-palette-host';
+import { InputPaletteHost } from './core/workspace/input-palette-host';
 import { activeCommandTriggers, commandTriggerEnablement } from '../shared/command-triggers';
 import { corePluginForSettingsPage, pluginSettingsPages } from '../shared/core-plugins/catalog';
 import { aiToolForCommand, settingsPageForCommand } from '../shared/settings-navigation';
 import { updateCommands } from '../shared/update-commands';
-import { AppletManagement } from './core/applet-management';
-import { AppletCatalog, readAppletRoster } from './core/applet-catalog';
+import { AppletManagement } from './core/extensions/applet-management';
+import { AppletCatalog, readAppletRoster } from './core/extensions/applet-catalog';
 import {
   appletManagementCommands,
   managedApplets,
   reorderManagedApplets,
 } from '../shared/applet-management';
-import type { GlobalHotKeyManager } from './core/global-hotkeys';
-import { withoutMissingSamples } from './core/tray-commands';
+import type { GlobalHotKeyManager } from './platform/windows/input/global-hotkeys';
+import { withoutMissingSamples } from './core/commands/tray-commands';
 import {
   getTrayMenu,
   resolveTrayMenu,
@@ -294,8 +294,13 @@ import {
   type ResolvedTrayItem,
 } from '../shared/tray-menu';
 import type { DockApi, HostSnapshot, Settings } from '../shared/contracts';
-import { trayIdentity } from './core/tray-identity';
-import { configureNotifications, activateNotification } from './core/notifications';
+import {
+  configureDesktopMenu,
+  createDesktopTray,
+  registerDockActivation,
+  setDesktopTrayMenu,
+} from './platform/electron/desktop';
+import { configureNotifications, activateNotification } from './platform/electron/notifications';
 import {
   activeShortcutPage,
   setAppletPageBlur,
@@ -303,60 +308,61 @@ import {
   updatePageViewport,
   refreshPageDisplays,
   localPageSource,
-} from './core/applet-pages';
+} from './core/extensions/applet-pages';
 import { pageDisplay, pageKey } from '../shared/applet-pages';
 import { hostShortcutPage, shortcutPageChoices, shortcutSubpage } from '../shared/shortcut-pages';
-import { PageCollectionManager } from './core/page-collections';
-import { contained } from './core/extensions';
-import { openLocalPage, pageHostShortcut } from './core/applet-pages';
+import { PageCollectionManager } from './core/extensions/page-collections';
+import { contained } from './core/extensions/extensions';
+import { openLocalPage, pageHostShortcut } from './core/extensions/applet-pages';
 import { orderApplets } from '../shared/applet-order';
-import { TypedNotifications } from './core/typed-notifications';
+import { TypedNotifications } from './core/notifications/typed-notifications';
 import {
   notificationCatalog,
   validateNotificationPreferenceChanges,
 } from '../shared/notification-types';
-import { NotificationService } from './core/notification-service';
-import { NotificationSurfaceHost } from './core/notification-surface-host';
-import { NotificationDesktopHost } from './core/notification-desktop-host';
-import { NotificationWindowsAdapter } from './core/notification-windows-adapter';
-import { NotificationSurfaceController } from './core/notification-surface-controller';
-import { OperationFeedbackReporter } from './core/operation-feedback';
+import { NotificationService } from './core/notifications/notification-service';
+import { NotificationSurfaceHost } from './core/notifications/notification-surface-host';
+import { NotificationDesktopHost } from './core/notifications/notification-desktop-host';
+import { NotificationWindowsAdapter } from './platform/windows/notification-windows-adapter';
+import { NotificationSurfaceController } from './core/notifications/notification-surface-controller';
+import { OperationFeedbackReporter } from './core/notifications/operation-feedback';
 import { operationFeedbackChannels } from '../shared/operation-feedback';
-import { AppDockApi, AutomationError } from './core/appdock-api';
-import type { GenerationAi } from './core-plugins/generation-ai';
-import { GenerationStore } from './core/generation-store';
-import { GenerationJobs } from './core/generation-jobs';
-import { BackgroundJobs } from './core/background-jobs';
-import { rescueGeneration } from './core/generation-rescue';
-import { ImageAiSettingsController } from './core/image-ai-settings';
+import { AppDockApi, AutomationError } from './core/automation/appdock-api';
+import type { GenerationAi } from './core-plugins/generation-ai/index';
+import { GenerationStore } from './core-plugins/generation-ai/generation-store';
+import { GenerationJobs } from './core-plugins/generation-ai/generation-jobs';
+import { BackgroundJobs } from './core/jobs/background-jobs';
+import { rescueGeneration } from './core-plugins/generation-ai/generation-rescue';
+import { ImageAiSettingsController } from './core-plugins/generation-ai/image-ai-settings';
 import { defaultImageAiSettings } from '../shared/image-ai';
-import { AiSecrets } from './core/ai-secrets';
-import { AiSettingsController } from './core/ai-settings';
-import { ErrorReporter } from './core/error-reporter';
-import { WarningReporter } from './core/warning-reporter';
-import { FileWatchAssistance } from './core/file-watch-assistance';
-import { KvCache } from './core/kv-cache';
-import { NativeDirectoryWatchService, useDirectoryWatchService } from './core/directory-watch';
-import { shouldNotifyFileWatchFailure } from './core/file-watch-errors';
-import { configureHostLanguage } from './core/host-translation-source';
+import { AppletSecrets } from './core/security/applet-secrets';
+import { AiSecrets } from './core/security/ai-secrets';
+import { AiSettingsController } from './core-plugins/generation-ai/ai-settings';
+import { ErrorReporter } from './core/notifications/error-reporter';
+import { WarningReporter } from './core/notifications/warning-reporter';
+import { FileWatchAssistance } from './core/storage/file-watch-assistance';
+import { KvCache } from './core/storage/kv-cache';
+import { platformDirectoryWatch, useDirectoryWatchService } from './platform/directory-watch';
+import { shouldNotifyFileWatchFailure } from './core/storage/file-watch-errors';
+import { configureHostLanguage } from './core/resources/host-translation-source';
 import { effectiveHostLanguage } from '../shared/host-language';
 import { refreshTranslationMetadata } from '../shared/translation-metadata';
-import { appletTranslations } from './core/applet-localization';
+import { appletTranslations } from './core/extensions/applet-localization';
 import { defaultAiSettings } from '../shared/ai';
-import { TtsSecrets } from './core/tts-secrets';
-import { audioPlayback } from './core/audio-service';
-import { notificationSounds } from './core/sounds';
-import { resolveHostRendererFile } from './core/host-protocol';
-import { appletIconResponse } from './core/applet-icon-image';
-import { HostSession } from './core/host-session';
-import { NotificationAvailability } from './core/notification-availability';
-import { NotificationSpeechService } from './core/notification-speech';
-import { NotificationToneService } from './core/notification-tone';
+import { TtsSecrets } from './core/security/tts-secrets';
+import { audioPlayback } from './core/media/audio-service';
+import { notificationSounds } from './core/media/sounds';
+import { resolveHostRendererFile } from './platform/electron/host-protocol';
+import { appletIconResponse } from './core/extensions/applet-icon-image';
+import { HostSession } from './core/runtime/host-session';
+import { NotificationAvailability } from './core/notifications/notification-availability';
+import { NotificationSpeechService } from './core/notifications/notification-speech';
+import { NotificationToneService } from './core/notifications/notification-tone';
 import { resolveNotificationSpeech } from '../shared/notification-types';
 import { ttsServerId, speechGenerationReady } from '../shared/tts';
-import { TtsSettingsController } from './core/tts-settings';
-import { AppletApiAccess, callAppletApi } from './core/applet-api-access';
-import { automationApplets, automationCommands } from './core/automation-commands';
+import { TtsSettingsController } from './core-plugins/generation-ai/tts-settings';
+import { AppletApiAccess, callAppletApi } from './core/security/applet-api-access';
+import { automationApplets, automationCommands } from './core/automation/automation-commands';
 import type { AutomationAction } from '../shared/automation';
 
 protocol.registerSchemesAsPrivileged([
@@ -391,7 +397,8 @@ let pendingNotificationArgs: string[] | undefined;
 const dataDirectory = paths.local;
 const sharedDirectory = paths.shared;
 const settingsRecoveryRoot = dataFolder.recoveryRoot();
-app.setAppUserModelId('at365.appdock');
+const services = platformServices(process.platform);
+if (process.platform === 'win32') app.setAppUserModelId('at365.appdock');
 configureNotifications(
   app.isPackaged ? process.env.PORTABLE_EXECUTABLE_FILE || app.getPath('exe') : app.getPath('exe'),
   baseDirectory,
@@ -406,9 +413,7 @@ const deviceManifestRoots = () => [path.join(baseDirectory, 'extensions')];
 const deviceCollections = () => readDeviceCollections(deviceManifestRoots());
 const settingsDefaultsProblem = loadStartupSettingsDefaults(
   path.join(
-    app.isPackaged || testDirectory || (smoke && smokeDirectory)
-      ? baseDirectory
-      : path.join(baseDirectory, 'resources'),
+    configRoot,
     'configs',
     'settings.defaults.json',
   ),
@@ -429,7 +434,7 @@ const launch = new WindowsLaunch(
   app.isPackaged ? process.env.PORTABLE_EXECUTABLE_FILE || app.getPath('exe') : '',
   baseDirectory,
   testDirectory ? [`--test-profile=${baseDirectory}`] : [],
-  smoke || process.argv.includes('--test-no-windows-launch') ? false : undefined,
+  !services.windowsLaunch || smoke || process.argv.includes('--test-no-windows-launch') ? false : undefined,
   undefined,
   {
     failed: () => settings.health.set('launch', 'launch-save-failed'),
@@ -574,7 +579,7 @@ let primaryWindowCreated = false;
 const startupUi = new StartupUiBarrier(() => !!ribbonHost?.isReady && !!windowBarHost?.isReady);
 const updateStartupSignal = takeUpdateStartupSignal();
 function notifyUpdatedWindowShown() {
-  if (!updateStartupSignal.pending) return;
+  if (!services.portableUpdates || !updateStartupSignal.pending) return;
   updateStartupSignal.notify(
     !quitting && !!window && !window.isDestroyed() && window.isVisible() && startupUi.ready,
   );
@@ -708,18 +713,15 @@ function validHistoryPlace(place: NavigationPlace) {
 async function openExistingPage(
   extensionId: string,
   pageId: string,
-  presentation: import('./core/applet-pages').PageOpenOptions,
+  presentation: import('./core/extensions/applet-pages').PageOpenOptions,
 ) {
   const collectionPage = pageId === 'main' && pageCollections.find(extensionId);
   if (collectionPage) await pageCollections.open(collectionPage, presentation);
   else {
     const extension = manager.items.get(extensionId)!;
-    const page = [...(extension.manifest.pages ?? []), ...(extension.dynamicPages ?? [])].find(
-      (page) => page.id === pageId,
-    )!;
     await manager.api(
       extension,
-      page.source === 'web-accounts' ? 'host.webAccounts.open' : 'host.pages.open',
+      'host.pages.open',
       { id: pageId },
       false,
       presentation,
@@ -880,17 +882,11 @@ const allApplets = () =>
   settingsReads.once('applets', () => [...parentApplets(), ...(pageCollections?.snapshot() ?? [])]);
 // Isolated GUI tests use local catalog fixtures instead of public network requests.
 const appletCatalog = new AppletCatalog(app.getVersion(), {
+  platform: process.platform,
   repositories: () =>
     readAppletRoster(
-      path.join(
-        !app.isPackaged && !testDirectory && !(smoke && smokeDirectory)
-          ? path.join(app.getAppPath(), 'resources')
-          : baseDirectory,
-        'configs/applets.json',
-      ),
-      app.isPackaged
-        ? path.join(path.dirname(process.execPath), 'configs/applets.json')
-        : path.join(app.getAppPath(), 'resources/configs/applets.json'),
+      path.join(configRoot, 'configs/applets.json'),
+      path.join(catalogSeedRoot, 'configs/applets.json'),
     ),
   file: path.join(dataDirectory, 'applet-catalog-cache.json'),
   fetcher: testDirectory || smoke ? async () => Response.error() : undefined,
@@ -1088,13 +1084,9 @@ let quitQueued = false;
 let shutdownFinished = false;
 let shutdownStarted = false;
 let notifyTimer: ReturnType<typeof setTimeout> | undefined;
-const directoryWatching = new NativeDirectoryWatchService(
-  path.join(
-    app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), '.artifacts'),
-    'dotnet-host',
-    'file-watch',
-    'AppDock.FileWatchHost.exe',
-  ),
+const directoryWatching = platformDirectoryWatch(
+  process.platform,
+  nativePaths.fileWatch,
   (error, context) => {
     const diagnostic = error as NodeJS.ErrnoException & { nativeCode?: number };
     log.write(
@@ -1176,6 +1168,7 @@ const folderSourceRegistry = new FolderSourceRegistry(settings, {
     log.write('debug', 'folder-sources', error instanceof Error ? error.message : String(error)),
 });
 let updater: PortableUpdates;
+let macPackages: import('./platform/macos/applet-packages').MacAppletPackages | undefined;
 let gestureIndicatorHost: GestureIndicatorHost | undefined;
 const gestureHtmlFiles = new GestureHtmlFiles(gestureHtmlDirectory(), () => {
   errors.report({
@@ -1225,10 +1218,12 @@ const externalUiPermissions = (id?: string) =>
       : {}
     : { execute: false, write: false };
 let nativeInput: NativeInput | undefined;
+const credentials = createCredentialCipher(safeStorage);
 const ttsSecrets = new TtsSecrets(
   dataDirectory,
   'tts-keys',
-  createBase64SafeStorageCipher(safeStorage, 'key'),
+  createCredentialCipher(safeStorage, 'key'),
+  () => changed(),
 );
 const ttsSettings = new TtsSettingsController(settings, ttsSecrets, (keyChanged = false) => {
   notificationSpeech?.reconcile(keyChanged);
@@ -1238,7 +1233,8 @@ const ttsSettings = new TtsSettingsController(settings, ttsSecrets, (keyChanged 
 const aiSecrets = new AiSecrets(
   dataDirectory,
   'ai-keys',
-  createBase64SafeStorageCipher(safeStorage, 'credential'),
+  credentials,
+  () => changed(),
 );
 const aiSettings = new AiSettingsController(settings, aiSecrets, (id) => {
   generationAi?.ai.reconcile(id ?? false);
@@ -1247,7 +1243,8 @@ const aiSettings = new AiSettingsController(settings, aiSecrets, (id) => {
 const imageAiSecrets = new AiSecrets(
   dataDirectory,
   'image-ai-keys',
-  createBase64SafeStorageCipher(safeStorage, 'credential'),
+  credentials,
+  () => changed(),
 );
 const imageAiSettings = new ImageAiSettingsController(settings, imageAiSecrets, (id) => {
   generationJobs.reconcile(id);
@@ -1316,7 +1313,7 @@ function requireGenerationAi() {
   return generationAi;
 }
 async function startGeneration() {
-  const { startGenerationAi } = await import('./core-plugins/generation-ai.js');
+  const { startGenerationAi } = await import('./core-plugins/generation-ai/index.js');
   return startGenerationAi({
     fetcher: imageFetch,
     imageConfiguration: (id) => imageAiSettings.previewConfiguration(id),
@@ -1497,7 +1494,7 @@ const appletProviders = new AppletProviders({
   settings,
   root: dataDirectory,
   fetcher: (input, init) => net.fetch(input instanceof Request ? input.url : String(input), init),
-  encryption: createBufferSafeStorageCipher(safeStorage, 'credential'),
+  encryption: credentials,
   changed: () => {
     if (manager) manager.emit('changed');
     else changed();
@@ -1561,7 +1558,7 @@ function executeProviderCommand(id: string, context: InputInvocation = {}) {
 let customCommandWarning: ReturnType<WarningReporter['episode']> | undefined;
 function customExecutionAllowed(
   permission: ExecutionPermission,
-  context: import('./core/command-contexts').InputInvocation,
+  context: import('./core/commands/command-contexts').InputInvocation,
 ) {
   return (
     !quitting &&
@@ -1651,15 +1648,7 @@ const setCatalog = new CommandSetCatalog({
   openCenter: (id, commandId) => openCommandCenter('set:' + id, commandId),
   openDirectory: openManagementDirectory,
 });
-const processLauncher = new ProcessLaunchService(
-  processAppDirectory,
-  path.join(
-    app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), '.artifacts'),
-    'dotnet-host',
-    'process',
-    'AppDock.ProcessHost.exe',
-  ),
-);
+const processLauncher = new ProcessLaunchService(processAppDirectory, nativePaths.processHost);
 const customCommands = new CustomCommandService({
   settings,
   settingsCommands,
@@ -1718,10 +1707,7 @@ function createWindowsDesktop() {
   return new WindowsDesktopOperations({
     inputCapture: () => gestures,
     syncHotKeys,
-    nativeHostDirectory: path.join(
-      app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), '.artifacts'),
-      'dotnet-host',
-    ),
+    nativeHostDirectory: nativePaths.dotnetHost,
     settings: () => settings.value.host,
     idleSeconds: () => powerMonitor.getSystemIdleTime(),
     send: async (method, params, context) => {
@@ -1753,16 +1739,7 @@ const operationApi = new AppDockApi({
         ? customCommands.descriptors().map((type) => [type.id, type.typeRevision])
         : undefined,
     ]),
-  serviceSettingsTargets: () => [
-    ...serviceSettings.targets(),
-    ...webAccountSettingsTargets({
-      applets: parentApplets(),
-      localRoot: dataDirectory,
-      sharedRoot: sharedDirectory,
-      checkRevision: (revision) => settingsCommands.checkRevision(revision),
-      changed,
-    }),
-  ],
+  serviceSettingsTargets: () => serviceSettings.targets(),
   mcpAuthorized,
   handlers: {
     'generation.jobs.create': async (params, id, context) => ({
@@ -1804,11 +1781,12 @@ const operationApi = new AppDockApi({
               settings.value.extensions[id]?.settings,
             )
           : undefined;
-      const receipt = requireGenerationAi().tts.speakSequence(
+      const receipt = await requireGenerationAi().tts.speakSequence(
         sequenceOwner(id, context),
         params,
         context.inputRequestId,
         recording,
+        () => context.mcpPreparation?.validate(),
       );
       if (context.mcpPreparation) context.mcpPreparation.accepted = receipt;
       return receipt;
@@ -1830,7 +1808,7 @@ const operationApi = new AppDockApi({
     'ui.ribbon.get': async (params, id, context) => {
       const permissions = externalUiPermissions(id);
       const published = (await operationApi.call('commands.list', {}, id, context))
-        .commands as import('./core/automation-commands').AutomationCommand[];
+        .commands as import('./core/automation/automation-commands').AutomationCommand[];
       return {
         ...presentation.get(
           (action) =>
@@ -2089,7 +2067,7 @@ function trayMenu() {
     },
     { label: hostText('services.index.quit'), click: () => runTrayCommand('appdock.quit') },
   ]);
-  tray.setContextMenu(menu);
+  setDesktopTrayMenu(tray, menu);
 }
 function temporaryResumeMenu(): Electron.MenuItemConstructorOptions[] {
   const submenu: Electron.MenuItemConstructorOptions[] = inputPauseKinds
@@ -2142,7 +2120,7 @@ async function showGenerationQuitMessage(options: Electron.MessageBoxOptions) {
 async function providerResultsSaved(): Promise<boolean> {
   for (const item of appletProviders.jobs.pending()) {
     try {
-      appletProviders.jobs.retry(item.provider, item.jobId);
+      await appletProviders.jobs.retry(item.provider, item.jobId);
     } catch {
       /* Keep the received result in host memory. */
     }
@@ -2195,23 +2173,26 @@ async function prepareGenerationQuit(): Promise<boolean> {
   generationQuitApproved = await providerResultsSaved();
   return generationQuitApproved;
 }
-async function quitHost(restart = false, beforeRelaunch?: () => void) {
+async function quitHost(restart = false, beforeRelaunch?: () => void | Promise<void>) {
   if (quitting || quitQueued) return false;
-  if (restart && settingsOperationBusy()) throw Error(hostText('services.index.restartDuringSave'));
+  if ((restart || beforeRelaunch) && settingsOperationBusy()) throw Error(hostText('services.index.restartDuringSave'));
   await launch.whenIdle();
   if (!(await prepareHostQuit())) return false;
   await launch.whenIdle();
   if (quitting || quitQueued) return false;
-  if (restart) {
+  if (beforeRelaunch) {
     try {
-      beforeRelaunch?.();
+      const started = beforeRelaunch();
+      if (started) await started;
     } catch (error) {
       generationQuitApproved = spaceQuitApproved = false;
       backgroundJobs.resume();
       spacePlugin?.resume();
       throw error;
     }
-    const portableExecutable = app.isPackaged && process.env.PORTABLE_EXECUTABLE_FILE;
+  }
+  if (restart) {
+    const portableExecutable = services.portableUpdates && app.isPackaged && process.env.PORTABLE_EXECUTABLE_FILE;
     if (portableExecutable) {
       // Relaunch the original EXE; its gate protects extraction and final cleanup.
       process.chdir(path.dirname(portableExecutable));
@@ -2274,6 +2255,7 @@ function commandReferenceCatalog() {
   return references;
 }
 function hostCommandAvailable(id: string) {
+  if (!services.supportsCommand(id)) return false;
   const pageId = id.startsWith('appdock.settings.') && id.endsWith('.open')
     ? id.slice('appdock.settings.'.length, -'.open'.length) : undefined;
   return (!pageId || settingsPageVisible(aiToolForCommand(id) ? 'ai-tools' : pageId)) && corePlugins.commandAvailable(id);
@@ -2440,6 +2422,7 @@ async function executeCommand(id: string, invocation?: InputInvocation) {
 }
 async function executeCommandCore(id: string, invocation?: InputInvocation) {
   if (quitting) return;
+  if (!services.supportsCommand(id)) throw Error(hostText('corePlugins.unavailable'));
   const pluginCommand = corePlugins.commandPlugin(id);
   if (pluginCommand) {
     if (!corePlugins.active(pluginCommand.plugin)) throw Error(hostText('corePlugins.unavailable'));
@@ -2543,10 +2526,7 @@ async function executeCommandCore(id: string, invocation?: InputInvocation) {
   }
   const split = id.lastIndexOf('.');
   const page = pageCollections.findCommandPage(id.slice(0, split));
-  if (page) {
-    const action = id.slice(split + 1);
-    return action === 'open' ? pageCollections.open(page) : pageCollections.navigate(page, action);
-  }
+  if (page && id.slice(split + 1) === 'open') return pageCollections.open(page);
   return manager.execute(id, invocation);
 }
 async function executeHostAction(id: string, invocation?: InputInvocation) {
@@ -2798,7 +2778,6 @@ function snapshotCore(): Omit<HostSnapshot, 'revision'> {
       recovered: settings.recovered,
     },
     extensions: allApplets(),
-    webPages: pageCollections.states(),
     version: app.getVersion(),
     runtime: {
       electron: process.versions.electron,
@@ -2823,7 +2802,6 @@ function applySettings() {
   try {
     refreshDisplayZoom();
     pageCollections?.reconcile();
-    pageCollections?.cleanupSiteAccounts();
     nativeTheme.themeSource = nativeThemePreference(settings.value.host.theme);
     refreshWindowTheme();
     refreshPageDisplays();
@@ -2879,6 +2857,7 @@ function assertSettingsWritable() {
 }
 async function repairLaunchSettings() {
   if (settingsOperationBusy() || quitting) throw Error(hostText('settings.index.restartBusy'));
+  if (!services.windowsLaunch) throw Error(hostText('corePlugins.unavailable'));
   await launch.repair(settings.value.host);
   changed();
   // Recreate workers with the repaired privilege choice through the normal restart path.
@@ -3010,7 +2989,7 @@ function commitSettings(
   resetPage?: SettingsPageDefinition,
   rewrite: SettingsScope[] = [],
   resetScope: SettingsResetScope = 'page',
-  providerAsset?: import('./core/settings').SettingsAsset,
+  providerAsset?: import('./core/settings/settings').SettingsAsset,
 ) {
   assertSettingsWritable();
   settings.assertRevision(revision);
@@ -3539,7 +3518,7 @@ function initializeInputServices(executable: string, operations: ElevatedProcess
 }
 
 async function createTouchpadBridge(capture: GestureManager) {
-  const { TouchpadBridgeManager } = await import('./core/touchpad-bridge.js');
+  const { TouchpadBridgeManager } = await import('./platform/windows/input/touchpad-bridge.js');
   capture.touchpadCallbacks = {
     changed: () => touchpad?.windowsChanged(),
     failed: () => touchpad?.inputFailed(),
@@ -3673,16 +3652,15 @@ async function initialize() {
       .filter((row) => row.kind === 'group')
       .map((row) => row.id),
   );
-  const helperPath = app.isPackaged
-    ? path.join(process.resourcesPath, 'updater', 'AppDock.Updater.exe')
-    : path.join(app.getAppPath(), '.artifacts', 'updater', 'AppDock.Updater.exe');
+  const helperPath = nativePaths.updater;
   let recovery: ReturnType<typeof recoverNativeUpdate>;
   const journal = path.join(dataDirectory, 'update-transaction.json');
   const external = path.join(baseDirectory, 'extensions');
   const transactions = path.join(external, '.transactions');
   const recovering = fs.existsSync(journal);
   try {
-    if (recovering || (fs.existsSync(transactions) && fs.readdirSync(transactions).length > 0))
+    if (services.portableUpdates &&
+        (recovering || (fs.existsSync(transactions) && fs.readdirSync(transactions).length > 0)))
       recovery = recoverNativeUpdate(helperPath, baseDirectory, dataDirectory);
   } catch (error) {
     if (recovering || fs.existsSync(journal)) {
@@ -3712,7 +3690,7 @@ async function initialize() {
   };
   const operations = (elevatedProcesses = new ElevatedProcesses(
     launch,
-    settings.value.host.runAsAdministrator && !smoke,
+    services.windowsLaunch && settings.value.host.runAsAdministrator && !smoke,
     reportOperationsFailure,
   ));
   const operationsReady = operations.start().catch(reportOperationsFailure);
@@ -3729,9 +3707,7 @@ async function initialize() {
     settings,
     nodeExecutable: process.execPath,
     nodeWorker: path.join(__dirname, 'node-worker.js'),
-    dotnetHost: app.isPackaged
-      ? path.join(process.resourcesPath, 'dotnet-host')
-      : path.join(app.getAppPath(), '.artifacts', 'dotnet-host'),
+    dotnetHost: nativePaths.dotnetHost,
     api: createHostApi(
       settings,
       dataDirectory,
@@ -3806,10 +3782,17 @@ async function initialize() {
         },
       },
       kvCache,
+      new AppletSecrets(dataDirectory, createCredentialCipher(safeStorage, 'applet')),
     ),
     log: log.write,
   });
+  if (process.platform === 'darwin' && app.isPackaged && !smoke) {
+    const { MacAppletPackages } = await import('./platform/macos/applet-packages.js');
+    macPackages = new MacAppletPackages(baseDirectory, dataDirectory, path.join(process.resourcesPath, 'AppDockUpdate'));
+  }
   updater = new PortableUpdates({
+    appletPackages: macPackages,
+    supported: services.portableUpdates,
     targets: (): UpdateTarget[] => [
       {
         id: 'host',
@@ -3903,7 +3886,7 @@ async function initialize() {
               label: hostText('services.index.openUpdates'),
               opensPage: true,
               run: async () => {
-                await executeCommand('appdock.updates.open');
+                await executeCommand(macPackages ? 'appdock.applets.open' : 'appdock.updates.open');
               },
             },
           ],
@@ -3956,22 +3939,12 @@ async function initialize() {
     },
     log: (message) => log.write('warn', 'updates', message),
   });
-  const inputExecutable = path.join(
-    app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), '.artifacts'),
-    'dotnet-host', 'input', 'AppDock.InputHost.exe',
-  );
+  const inputExecutable = nativePaths.input;
   pageCollections = new PageCollectionManager({
     settings: () => settings.value,
     parents: parentApplets,
     parentManifest: (id) => manager.items.get(id)?.manifest,
-    localRoot: dataDirectory,
-    sources: () => settings.confirmedAppletSources(),
-    windowState: (id) => settings.uiStateStorage('windows', `collection:${id}`),
-    changed: () => {
-      ribbonCatalog.invalidate();
-      changed();
-    },
-    failed: (error) => log.write('error', 'web-site-accounts', error.message),
+    failed: (error) => log.write('error', 'page-collections', error.message),
     openLocal: async (page, presentation) => {
       const parent = manager.items.get(page.binding.owner);
       if (!parent || parent.state !== 'running')
@@ -3981,12 +3954,11 @@ async function initialize() {
           appletId: page.id,
           key: pageKey(page.id, 'main'),
           title: page.item.name,
-          url: pathToFileURL(contained(parent.manifest.folder, page.definition.ui!)).href,
+          url: pathToFileURL(contained(parent.manifest.folder, page.definition.ui)).href,
           preload: path.join(__dirname, 'applet-page-preload.js'),
           stateFile: settings.uiStateStorage('windows', `collection:${page.id}`),
           defaultDisplay: page.item.display,
           partition: 'applet-page-' + page.id,
-          onLayout: () => {},
           onCreated: (contents) =>
             contents.on('before-input-event', (event, input) => {
               if (safePageShortcut(input) && pageHostShortcut(input, page.id))
@@ -4020,7 +3992,7 @@ async function initialize() {
       );
     },
   });
-  if (!operations.requested) initializeInputServices(inputExecutable, operations);
+  if (services.nativeInput && !operations.requested) initializeInputServices(inputExecutable, operations);
   manager.on('changed', () => {
     inputPalette?.reconcile();
     appletProviders.reconcile();
@@ -4120,7 +4092,15 @@ async function initialize() {
   session.defaultSession.setSpellCheckerEnabled(false);
   session.defaultSession.setPermissionRequestHandler((_, __, callback) => callback(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
-  Menu.setApplicationMenu(null);
+  configureDesktopMenu(!!testDirectory || smoke, () => {
+    errors.report({
+      eventId: randomUUID(),
+      source: 'launch',
+      title: hostText('general.startAtLogon.label'),
+      code: 'LOGIN_ITEM_FAILED',
+      message: hostText('general.macLoginItemFailed'),
+    });
+  });
   windowState = new WindowStateStore(settings.uiStateStorage('windows', 'host'), (error) =>
     log.write(
       'error',
@@ -4136,7 +4116,7 @@ async function initialize() {
   const savedWindow = windowState.load(displays.map((display) => display.workArea));
   restoreMaximized = savedWindow?.maximized ?? false;
   const windowIcon = app.isPackaged
-    ? path.join(process.resourcesPath, 'icon.ico')
+    ? path.join(process.resourcesPath, services.windowIcon)
     : path.join(app.getAppPath(), 'assets', 'icon.ico');
   const endWindow = hostStartupTiming.begin('window');
   window = new BrowserWindow({
@@ -5142,14 +5122,10 @@ async function initialize() {
   onHostNavigation(() => updatePageViewport(null, null));
   registerIpc();
   const icon = nativeImage.createFromPath(path.join(app.getAppPath(), 'assets', 'icon.png'));
-  tray = new Tray(
-    icon.resize({ width: 20, height: 20 }),
-    process.platform === 'win32' ? trayIdentity(app.getPath('exe'), baseDirectory) : undefined,
-  );
-  tray.setToolTip('AppDock.at365');
-  tray.on('click', () => {
+  tray = createDesktopTray(icon.resize({ width: 20, height: 20 }), baseDirectory, () => {
     if (!quitting) runTrayCommand(settings.value.host.trayClickCommand);
   });
+  tray.setToolTip('AppDock.at365');
   trayMenu();
   await hostStartupTiming.phaseAsync('document', () => window!.loadURL(hostDocumentUrl));
   if (quitting || window.isDestroyed()) return;
@@ -5187,7 +5163,7 @@ async function initialize() {
   ribbonHost?.refresh();
   windowBarHost?.refresh();
   if (corePlugins.startupEnabled('mouse-gestures') || corePlugins.startupEnabled('touchpad-gestures')) {
-    const { GestureIndicatorHost } = await import('./core/gesture-indicator-host.js');
+    const { GestureIndicatorHost } = await import('./core-plugins/gestures/gesture-indicator-host.js');
     gestureIndicatorHost = new GestureIndicatorHost({
       templates: gestureHtmlFiles,
       url: pathToFileURL(path.join(app.getAppPath(), 'out/renderer/gesture-indicator.html')).href,
@@ -5219,6 +5195,7 @@ async function initialize() {
   });
   const inputPreparation = Promise.all([
     (async () => {
+      if (!services.nativeInput) return;
       if (operations.requested) {
         await operationsReady;
         if (quitting || startupWindow.isDestroyed()) return;
@@ -5244,7 +5221,7 @@ async function initialize() {
       await corePlugins.start(
         'key-gestures',
         async () => {
-          const { GlobalHotKeyManager, InputCaptureHotKeyBackend } = await import('./core/global-hotkeys.js');
+          const { GlobalHotKeyManager, InputCaptureHotKeyBackend } = await import('./platform/windows/input/global-hotkeys.js');
           hotKeys = new GlobalHotKeyManager(
             new InputCaptureHotKeyBackend(() => gestures),
             (key, press) => dispatchShortcut(key, true, press),
@@ -5294,9 +5271,32 @@ async function initialize() {
   // Finish their projection before reporting readiness, without focusing the window.
   await syncHotKeys();
   // Input failures already update the existing error/status callbacks; keep startup usable.
-  await gestures!.refresh().catch(() => {});
+  await gestures?.refresh().catch(() => {});
   if (quitting) return;
   startupReady = true;
+  if (process.platform === 'darwin' && app.isPackaged && !smoke) {
+    const report = (stage: string) => errors.report({
+      eventId: randomUUID(),
+      source: 'updates',
+      title: hostText('macUpdate.title'),
+      code: 'MAC_UPDATE_' + stage.toUpperCase(),
+      message: hostText(
+        stage === 'rollback' ? 'macUpdate.rollback' :
+        stage === 'missing' ? 'macUpdate.missing' :
+        stage === 'network' ? 'macUpdate.network' : 'macUpdate.failed',
+      ),
+    });
+    void import('./platform/macos/update-menu.js')
+      .then(({ configureUpdates }) => configureUpdates({
+        trial: testDirectory,
+        local: paths.local,
+        quit: (start) => quitHost(false, start),
+        report,
+      }))
+      .catch(() => report('init'));
+  }
+  // Register after the initial activation, preserving the saved startup display mode.
+  registerDockActivation(() => void showWindow());
   commandSets.reportProblem();
   if (generationPresetProblems.length)
     warnings.episode().update({
@@ -5377,7 +5377,7 @@ async function initialize() {
   notificationSpeech?.reconcile();
   notificationTone?.reconcile();
   await corePlugins.start('mcp-integration', async () => {
-    const { McpIntegration } = await import('./core-plugins/mcp-integration.js');
+    const { McpIntegration } = await import('./core-plugins/mcp-integration/index.js');
     mcpIntegration = new McpIntegration(manager, settings, {
       localDirectory: dataDirectory,
       baseDirectory,
@@ -5389,7 +5389,7 @@ async function initialize() {
           return settings.saveMcpServer(value, previous);
         },
       },
-      ...createBase64SafeStorageCipher(safeStorage, 'credential'),
+      ...credentials,
       changed: () => {
         generationAi?.ai.reconcile();
         generationJobs.reconcile();
@@ -5479,7 +5479,17 @@ async function initialize() {
       ],
     });
   }
-  if (recovery?.kind !== 'pending' && fs.existsSync(updateResultFile)) {
+  if (macPackages) {
+    const result = await macPackages.result().catch(() => undefined);
+    if (result) {
+      updater.recordPackageResult(result);
+      updater.state.phase = result.message;
+      if (result.ok) operationFeedback.report('updates', hostText('services.index.updateNotice'), result.message);
+      else errors.report({ eventId: randomUUID(), source: 'updates', code: 'MAC_APPLET_FAILED',
+        title: hostText('services.index.updateApplyTitle'), message: result.message });
+    }
+  }
+  if (services.portableUpdates && recovery?.kind !== 'pending' && fs.existsSync(updateResultFile)) {
     try {
       const resultBytes = fs.readFileSync(updateResultFile, 'utf8');
       const result = JSON.parse(resultBytes);
@@ -5635,7 +5645,7 @@ app.on('before-quit', (event) => {
   quitting = true;
   gestures?.requestRefresh();
   fileWatchAssistance.dispose();
-  directoryWatching.close();
+  directoryWatching?.close();
   startupUi.cancel();
   completeInitialWindowPreparation!();
   completeStartup!();
@@ -5668,6 +5678,7 @@ app.on('before-quit', (event) => {
   settingsPageHost?.dispose();
   shutdownTrace('surfaces', 'completed');
   void (async () => {
+    let appletsStopped = false;
     for (const [stage, stop] of [
       ['space', () => spacePlugin?.close()],
       ['kv-cache', () => kvCache.close()],
@@ -5685,19 +5696,28 @@ app.on('before-quit', (event) => {
       ['native-input', () => nativeInput?.close()],
       ['process-launcher', () => processLauncher.close()],
       ['hotkeys', () => hotKeys?.close()],
-      ['page-collections', () => pageCollections.close()],
       ['applets', () => manager.shutdown()],
     ] as const) {
       const started = performance.now();
       shutdownTrace(stage, 'started');
       try {
         await stop();
+        if (stage === 'applets') appletsStopped = true;
         shutdownTrace(stage, 'completed', Math.round(performance.now() - started));
       } catch (error) {
         shutdownTrace(stage, 'failed', Math.round(performance.now() - started));
         logFailureDiagnostic('host', 'shutdown', error, { operation: stage });
         log.write('error', 'host', hostText('services.index.shutdownFailed'));
       }
+    }
+    if (macPackages?.queued) {
+      try {
+        await macPackages.finish(appletsStopped);
+      } catch (error) {
+        logFailureDiagnostic('host', 'shutdown', error, { operation: 'mac-applet' });
+      }
+      app.relaunch({ args: ['--restore-view', ...process.argv.slice(1).filter((arg) =>
+        arg.startsWith('--test-profile=') || arg.startsWith('--test-local-state=') || arg === '--test-no-global-input')] });
     }
   })().finally(() => {
     shutdownTrace('finalize', 'started');

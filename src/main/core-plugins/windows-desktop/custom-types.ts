@@ -5,16 +5,16 @@ import {
   processWindowProblem,
 } from '../../../shared/core-plugins/windows-desktop';
 import { processCommandType } from '../../../shared/process-launch';
-import { AutomationError } from '../../core/appdock-api';
-import { CustomCommandError, type CustomCommandService } from '../../core/custom-commands';
-import type { InputInvocation } from '../../core/command-contexts';
-import type { ExecutionPermission } from '../../core/execution-permissions';
-import type { NativeInput } from '../../core/native-input';
+import { AutomationError } from '../../core/automation/appdock-api';
+import { CustomCommandError, type CustomCommandService } from '../../core/commands/custom-commands';
+import type { InputInvocation } from '../../core/commands/command-contexts';
+import type { ExecutionPermission } from '../../core/security/execution-permissions';
+import type { NativeInput } from '../../platform/windows/input/native-input';
 import {
   ProcessLaunchError,
   processLaunchSpec,
   type ProcessLaunchService,
-} from '../../core/process-launch';
+} from '../../platform/windows/process-launch';
 import type { CorePlugins } from '../core-plugins';
 
 export function registerWindowsDesktopTypes(options: {

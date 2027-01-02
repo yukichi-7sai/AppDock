@@ -1,7 +1,7 @@
 import { hostText } from '../../../shared/i18n';
 import { spaceWorkViewName, type SpaceWorkViewDefinition } from '../../../shared/space';
-import type { InputInvocation } from '../../core/command-contexts';
-import type { CustomCommandService } from '../../core/custom-commands';
+import type { InputInvocation } from '../../core/commands/command-contexts';
+import type { CustomCommandService } from '../../core/commands/custom-commands';
 import type { CorePlugins } from '../core-plugins';
 
 export function registerSpaceWorkViewCommand(

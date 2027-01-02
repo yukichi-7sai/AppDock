@@ -11,7 +11,7 @@ export interface CatalogEdition {
 export interface CatalogRelease extends CatalogEdition {
   source: string;
   minimumHostVersion?: string;
-  unavailable?: 'package' | 'host';
+  unavailable?: 'package' | 'host' | 'platform';
 }
 
 export interface AppletCatalogEntry {

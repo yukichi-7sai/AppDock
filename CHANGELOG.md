@@ -2,6 +2,24 @@
 
 公開日は日本時間です。各バージョンのリンクから、その時点のソースコードを確認できます。配布を終了した版も、当時のリリースノートを掲載しています。
 
+## [v2.8.1](https://github.com/yukichi-7sai/AppDock/tree/v2.8.1)　2027-01-02
+
+### Mac版を追加しました
+
+Apple Silicon向けの本体をWindows版と同じReleaseから配布します。Macでは必要なAppletを導入後に追加できます。Mac対応のNode.js Appletが対象です。Windows専用の機能やAppletは利用できません。
+
+#### Macでの導入と更新
+
+- `AppDock.at365-2.8.1-mac-arm64.zip` を展開して `AppDock.at365.app` をホームの `~/Applications` に移動します。Mac版にスターターはありません。
+- 最低OS設定はmacOS 13.0です。本体と更新プログラムの両方に適用しました。実機で確認したのはmacOS 27.3です。macOS 13実機は未確認で、Intel Macは対象外です。
+- アドホック署名のため、ダウンロード後に起動がブロックされることがあります。Developer ID署名とAppleの公証は行っていません。入手元を確認し、[Appleの安全な起動の案内](https://support.apple.com/ja-jp/102445)を参照してください。
+- 通常版2.8.0からは「AppDock.at365 → 本体の更新」で「GitHub Releases を使用」を選び、「更新を確認…」を実行します。起動時の自動確認も選べます。更新情報の署名を検証し、利用者の承認後に更新して再起動します。`AppDock.at365-mac-arm64.json` は更新用です。
+- 2.7.1以前のPreview版からは手動導入してください。通常版の保存先は `~/Library/Application Support/at365/AppDock` です。Previewのデータは自動移行しません。
+
+#### Windowsでの導入と更新
+
+Windows x64 と .NET 10 Desktop Runtime（x64）が必要です。初めて使う場合は `AppDock.at365-starter-2.8.1.zip` を展開し、`AppDock.at365.exe` を起動してください。Palette、Watch、Frame、Speakを同梱しています。1.0.0以降はアプリ内から更新できます。`update.json` と `update.zip` はWindows本体の更新用です。
+
 ## [v1.15.1](https://github.com/yukichi-7sai/AppDock/tree/v1.15.1)　2026-12-31
 
 ### 変更点

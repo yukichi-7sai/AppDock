@@ -90,7 +90,7 @@ const internalSources = new Set([
   'touchpad',
   'tray',
   'updates',
-  'web-site-accounts',
+  'page-collections',
   'notifications',
   'window-bar',
   'ribbon',

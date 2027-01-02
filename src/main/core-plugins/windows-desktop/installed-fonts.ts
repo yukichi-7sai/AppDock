@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { validFontFamily, type InstalledFontFamily } from '../../../shared/display-fonts';
-import { observeNativeStderr } from '../../core/failure-diagnostics';
+import { observeNativeStderr } from '../../core/logging/failure-diagnostics';
 
 export function readInstalledFonts(executable: string, signal: AbortSignal) {
   return new Promise<InstalledFontFamily[]>((resolve, reject) => {

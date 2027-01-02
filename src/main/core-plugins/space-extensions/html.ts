@@ -7,7 +7,7 @@ import {
 } from '../../../shared/core-plugins/space-extensions';
 import { sameSpaceLocation, spacePreviewVisible, validSpaceLocation, type SpaceEntry } from '../../../shared/space';
 import { isSpaceHtmlName } from '../../../shared/space-extensions';
-import { spaceHtmlSources } from '../../core/space-html-source';
+import { spaceHtmlSources } from '../space/space-html-source';
 import type { ExtensionDefinition } from './registry';
 
 export const htmlPreview: ExtensionDefinition = {

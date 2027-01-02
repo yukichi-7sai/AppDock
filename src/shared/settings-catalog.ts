@@ -7,6 +7,7 @@ import { hostSettingDefinitions } from './host-settings';
 import {
   hostPageSettingsPaths,
   deviceOnlyHostKeys,
+  updateSettingKeys,
   isHostPageSettingsId,
 } from './host-page-settings';
 import { appletCommonDefinitions, appletCommonKeys } from './applet-common-settings';
@@ -565,10 +566,14 @@ function definitionTerms(definition: SettingDefinition): string[] {
     ]),
   ];
 }
+const windowsAboutItems = new Set<string>([
+  'launch', 'startAtLogon', 'runAsAdministrator', 'updateActions', 'updates', ...updateSettingKeys,
+]);
 export function settingsCatalog(
   applets: ExtensionSnapshot[],
   current: Settings,
   references: readonly CommandReference[] = [],
+  platform: string = 'win32',
 ): SettingsPageDefinition[] {
   const t = getHostTranslator(current.host.language);
   const ttsPageKeys = ['connections', 'defaultConnectionId', 'preview'];
@@ -587,6 +592,7 @@ export function settingsCatalog(
             )
           : []),
         ...hostRows(id, current.host.language)
+          .filter(([key]) => platform === 'win32' || id !== 'about' || !windowsAboutItems.has(key))
           .filter(([key]) => id !== 'tts' || ttsPageKeys.includes(key))
           .map(([key, title, description]) => ({
             ...item(
@@ -648,7 +654,7 @@ export function settingsCatalog(
         collection: a.collection,
         json: true,
         items: [
-          ...(!a.collection
+          ...(platform === 'win32' && !a.collection
             ? [
                 item(
                   id,

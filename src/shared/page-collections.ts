@@ -9,16 +9,14 @@ import type {
 import { validPageId } from './applet-pages';
 import { type RegisteredImageRef } from './registered-images';
 import { parseSettingDefinitions } from './setting-definitions';
-import { webUrl } from './web-content';
-import { assetFilename } from './asset-names';
-import { webAccountGroupId, webAccountId } from './web-accounts';
 
-type CollectionAction = 'open' | 'back' | 'forward' | 'reload' | 'home';
+type CollectionAction = 'open';
+export const collectionActions: readonly CollectionAction[] = ['open'];
 export const maxCollectionPageIdLength = 100;
 export interface PageCollectionDefinition {
   key: string;
-  source: 'local' | 'remote';
-  ui?: string;
+  source: 'local';
+  ui: string;
   fields: SettingDefinition[];
   shortcutDefaultsKey?: string;
   automation?: CollectionAction[];
@@ -33,9 +31,6 @@ export interface CollectionRecord {
   name: string;
   enabled: boolean;
   display: 'page' | 'window';
-  url?: string;
-  navigation?: 'none' | 'same-origin' | 'any';
-  allowedOrigins?: string[];
   image?: RegisteredImageRef | null;
   [key: string]: unknown;
 }
@@ -45,12 +40,6 @@ export interface CollectionPage {
   definition: PageCollectionDefinition;
   item: CollectionRecord;
   parent: ExtensionSnapshot;
-}
-
-export function collectionActions(
-  source: PageCollectionDefinition['source'],
-): readonly CollectionAction[] {
-  return source === 'remote' ? ['open', 'back', 'forward', 'reload', 'home'] : ['open'];
 }
 
 export function parsePageCollections(manifest: ExtensionManifest): PageCollectionDefinition[] {
@@ -69,12 +58,11 @@ export function parsePageCollections(manifest: ExtensionManifest): PageCollectio
       !raw ||
       !validPageId(raw.key) ||
       keys.has(raw.key) ||
-      !['local', 'remote'].includes(raw.source) ||
+      raw.source !== 'local' ||
       !manifest.settings?.some(
         (setting) => setting.key === raw.key && setting.type === 'object-list',
       ) ||
-      (raw.source === 'remote' && (!webAccountGroupId(manifest.id) || !assetFilename(raw.key))) ||
-      (raw.source === 'local' && (typeof raw.ui !== 'string' || !/\.html$/i.test(raw.ui))) ||
+      (typeof raw.ui !== 'string' || !/\.html$/i.test(raw.ui)) ||
       (raw.shortcutDefaultsKey !== undefined &&
         !manifest.settings?.some(
           (setting) => setting.key === raw.shortcutDefaultsKey && setting.type === 'object-list',
@@ -82,7 +70,7 @@ export function parsePageCollections(manifest: ExtensionManifest): PageCollectio
       (raw.automation !== undefined &&
         (!Array.isArray(raw.automation) ||
           new Set(raw.automation).size !== raw.automation.length ||
-          raw.automation.some((action) => !collectionActions(raw.source).includes(action))))
+          raw.automation.some((action) => !collectionActions.includes(action))))
     )
       throw Error(hostText('services.sharedPageCollections.settingRequired'));
     keys.add(raw.key);
@@ -99,10 +87,7 @@ export function collectionRecord(settings: Settings, binding: CollectionBinding)
 export function collectionIdentity(owner: string, key: string, id: string) {
   return `${owner}.${key}.${id}`;
 }
-export function validateCollectionRecords(
-  definition: PageCollectionDefinition,
-  value: unknown,
-): CollectionRecord[] {
+export function validateCollectionRecords(value: unknown): CollectionRecord[] {
   if (!Array.isArray(value)) throw Error(hostText('services.sharedPageCollections.countLimit'));
   const ids = new Set<string>();
   return value.map((item) => {
@@ -119,18 +104,6 @@ export function validateCollectionRecords(
       !['page', 'window'].includes(item.display)
     )
       throw Error(hostText('services.sharedPageCollections.invalidPage'));
-    if (definition.source === 'remote') {
-      webUrl(item.url);
-      if (
-        !webAccountId(item.id) ||
-        !['none', 'same-origin', 'any'].includes(item.navigation) ||
-        !Array.isArray(item.allowedOrigins)
-      )
-        throw Error(hostText('services.sharedPageCollections.invalidNavigation'));
-      for (const origin of item.allowedOrigins)
-        if (typeof origin !== 'string' || new URL(webUrl(origin)).origin !== origin)
-          throw Error(hostText('services.sharedPageCollections.invalidOrigin'));
-    }
     if (item.image != null && !imageReference(item.image))
       throw Error(hostText('services.sharedPageCollections.invalidImage'));
     ids.add(item.id);
@@ -146,7 +119,7 @@ export function collectionPages(
   return parents.flatMap((parent) => {
     return (parent.pageCollections ?? []).flatMap((definition) => {
       const rows = settings.extensions[parent.id]?.settings[definition.key] ?? [];
-      return validateCollectionRecords(definition, rows).map((item) => {
+      return validateCollectionRecords(rows).map((item) => {
         const id = collectionIdentity(parent.id, definition.key, item.id);
         if (id.length > maxCollectionPageIdLength || ids.has(id))
           throw Error(hostText('services.sharedPageCollections.invalidIds'));

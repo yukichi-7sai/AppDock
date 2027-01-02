@@ -1,7 +1,7 @@
 import { hostText } from '../shared/i18n';
 import { isAppletAudioKind, type AppletAudioKind } from '../shared/audio-formats';
 import { OperationIssueError, throwOperationIssue } from '../shared/operation-issue';
-import { configureHostLanguage } from './core/host-translation-source';
+import { configureHostLanguage } from './core/resources/host-translation-source';
 import { effectiveHostLanguage } from '../shared/host-language';
 import { refreshTranslationMetadata } from '../shared/translation-metadata';
 import {
@@ -11,11 +11,10 @@ import {
 } from '../shared/applet-localization';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createAppDockClient, type AppDockClient } from '../shared/appdock-api';
-import { JsonLinePeer } from './core/rpc';
-import { scheduleEvery } from './core/applet-scheduler';
+import { JsonLinePeer } from './core/extensions/rpc';
+import { scheduleEvery } from './core/extensions/applet-scheduler';
 import type { ProviderHostApi, ProviderRequest } from '../shared/providers';
 import { ProviderError } from '../shared/providers';
-import { webAccountReader, type AccountRead } from './core/web-account-read';
 import type { Command, TrayItem, SettingOption } from '../shared/contracts';
 refreshTranslationMetadata(effectiveHostLanguage());
 export interface NodeCommandInvocation {
@@ -71,8 +70,8 @@ export interface NodeExtensionContext {
     notifyChanged(id: string): Promise<{ accepted: true; delivered: boolean }>;
     registerImages(
       id: string,
-      files: import('./core/page-images').PageImageFile[],
-    ): Promise<{ images: import('./core/page-images').PageImageReference[] }>;
+      files: import('./core/extensions/page-images').PageImageFile[],
+    ): Promise<{ images: import('./core/extensions/page-images').PageImageReference[] }>;
     releaseImages(id: string, imageIds: string[]): Promise<unknown>;
     list(): Promise<{
       revision: number;
@@ -84,14 +83,6 @@ export interface NodeExtensionContext {
     ): Promise<{ revision: number }>;
   };
   images: { normalize(bytes: number[]): Promise<string> };
-  webAccounts: {
-    start(): Promise<unknown>;
-    open(): Promise<unknown>;
-    cycle(direction: 1 | -1): Promise<unknown>;
-    navigate(action: 'back' | 'forward' | 'reload' | 'inbox'): Promise<unknown>;
-    read(): Promise<AccountRead>;
-    report(id: string, status: string, attention: boolean, data?: unknown): Promise<unknown>;
-  };
   commands: {
     register(
       id: string,
@@ -378,7 +369,7 @@ const peer = new JsonLinePeer(process.stdin, process.stdout, async (method, rawP
             }>,
           registerImages: (id, files) =>
             peer.request('host.pages.images.register', { id, files }) as Promise<{
-              images: import('./core/page-images').PageImageReference[];
+              images: import('./core/extensions/page-images').PageImageReference[];
             }>,
           releaseImages: (id, imageIds) =>
             peer.request('host.pages.images.release', { id, imageIds }),
@@ -396,20 +387,6 @@ const peer = new JsonLinePeer(process.stdin, process.stdout, async (method, rawP
         },
         ribbon: {
           setBadge: (target, badge) => peer.request('host.ribbon.setBadge', { target, badge }),
-        },
-        webAccounts: {
-          start: () => peer.request('host.webAccounts.start', {}),
-          open: () => peer.request('host.webAccounts.open', {}),
-          cycle: (direction) => peer.request('host.webAccounts.cycle', { direction }),
-          navigate: (action) => peer.request('host.webAccounts.navigate', { action }),
-          read: webAccountReader(
-            (query) =>
-              peer.request('host.webAccounts.readPart', query) as ReturnType<
-                Parameters<typeof webAccountReader>[0]
-              >,
-          ),
-          report: (id, status, attention, data) =>
-            peer.request('host.webAccounts.report', { id, status, attention, data }),
         },
         commands: {
           register: (id, title, handler, metadata) => {

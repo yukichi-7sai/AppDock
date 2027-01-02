@@ -1,13 +1,13 @@
 import { screen, shell, type BrowserWindow, type Point } from 'electron';
 import { hostText } from '../../../shared/i18n';
-import type { InputCaptureManager } from '../../core/gestures';
+import type { InputCaptureManager } from '../../platform/windows/input/gestures';
 import type {
   InputPaletteEvents,
   InputPalettePlatform,
   PaletteContent,
   PaletteHistory,
   PasteResult,
-} from '../../core/input-palette-platform';
+} from '../../core/workspace/input-palette-platform';
 
 export class WindowsInputPalette implements InputPalettePlatform {
   constructor(private readonly input: () => InputCaptureManager | undefined) {}

@@ -7,7 +7,6 @@ import { viewportReporter } from './viewport-reporter';
 import { createDeferredPage } from './pages/DeferredPage';
 import { Icon } from './Icon';
 import { OperationFeedbackHost } from './operation-feedback/OperationFeedbackHost';
-import { buttonGroupProps } from './ui/item-navigation/ButtonGroupNavigation';
 import { corePluginForSettingsPage } from '../shared/core-plugins/catalog';
 import { hostText } from '../shared/i18n';
 import { useHostTranslation } from './HostTranslation';
@@ -460,40 +459,6 @@ function App() {
                   {restoringPage && (
                     <div className="loading">{hostText('renderer.startup.restoringApplet')}</div>
                   )}
-                  {snapshot.extensions
-                    .filter((a) => !!snapshot.webPages[a.id] && `page:${a.id}:main` === page)
-                    .map((a) => (
-                      <div className="web-page-toolbar" {...buttonGroupProps()} key={a.id}>
-                        <strong>{a.name}</strong>
-                        <button
-                          disabled={!snapshot.webPages[a.id]?.canGoBack}
-                          onClick={() => void action(() => window.dock.webNavigate(a.id, 'back'))}
-                        >
-                          {t('navigation.back')}
-                        </button>
-                        <button
-                          disabled={!snapshot.webPages[a.id]?.canGoForward}
-                          onClick={() => void action(() => window.dock.webNavigate(a.id, 'forward'))}
-                        >
-                          {t('navigation.forward')}
-                        </button>
-                        <button
-                          onClick={() => void action(() => window.dock.webNavigate(a.id, 'reload'))}
-                        >
-                          {t('services.pageCollections.reload')}
-                        </button>
-                        <button
-                          onClick={() => void action(() => window.dock.webNavigate(a.id, 'home'))}
-                        >
-                          {t('services.pageCollections.home')}
-                        </button>
-                        <span>
-                          {snapshot.webPages[a.id]?.loading
-                            ? t('workspace.loading')
-                            : snapshot.webPages[a.id]?.error || snapshot.webPages[a.id]?.origin}
-                        </span>
-                      </div>
-                    ))}
                   <div
                     className="applet-page-viewport"
                     ref={appletPageRef}

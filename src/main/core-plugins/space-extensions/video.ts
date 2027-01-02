@@ -1,7 +1,7 @@
 import { spaceExtensionCatalog } from '../../../shared/core-plugins/space-extensions';
 import { sameSpaceLocation, spacePreviewVisible, validSpaceLocation, type SpaceEntry } from '../../../shared/space';
 import { canPreviewSpaceVideo, type SpaceVideoModel } from '../../../shared/space-extensions';
-import { openSpaceVideo } from '../../core/space-video-file';
+import { openSpaceVideo } from '../space/space-video-file';
 import type { ExtensionDefinition } from './registry';
 
 type VideoRead = SpaceVideoModel & {

@@ -75,7 +75,7 @@ export function AboutInformationPanel({
   };
   const autoCheckedOnOpen = useRef(false);
   useEffect(() => {
-    if (autoCheckedOnOpen.current || !controls.checkHostOnAboutOpen) return;
+    if (runtime.platform !== 'win32' || autoCheckedOnOpen.current || !controls.checkHostOnAboutOpen) return;
     autoCheckedOnOpen.current = true;
     if (!settings.updates.checkHostOnAboutOpen) return;
     let active = true;
@@ -85,7 +85,7 @@ export function AboutInformationPanel({
     return () => {
       active = false;
     };
-  }, [controls, settings.updates.checkHostOnAboutOpen]);
+  }, [controls, runtime.platform, settings.updates.checkHostOnAboutOpen]);
   const applets = extensions.filter((extension) => !extension.collection);
   const running = applets.filter((extension) => extension.state === 'running').length;
   const count = (value?: number) =>
@@ -102,25 +102,27 @@ export function AboutInformationPanel({
           versionTestId="about-version"
         >
           <VersionDisplay version={version} result={hostUpdate} />
-          <ActionButton
-            icon
-            className="about-update-check"
-            title={checkLabel}
-            aria-label={checkLabel}
-            pending={checking}
-            disabled={changing}
-            onClick={() => {
-              setError('');
-              setErrorTarget(checkLabel);
-              setChecking(true);
-              void controls
-                .checkUpdates()
-                .catch((reason) => setError(updateError(reason)))
-                .finally(() => setChecking(false));
-            }}
-          >
-            <Icon name="refresh" size={16} />
-          </ActionButton>
+          {runtime.platform === 'win32' && (
+            <ActionButton
+              icon
+              className="about-update-check"
+              title={checkLabel}
+              aria-label={checkLabel}
+              pending={checking}
+              disabled={changing}
+              onClick={() => {
+                setError('');
+                setErrorTarget(checkLabel);
+                setChecking(true);
+                void controls
+                  .checkUpdates()
+                  .catch((reason) => setError(updateError(reason)))
+                  .finally(() => setChecking(false));
+              }}
+            >
+              <Icon name="refresh" size={16} />
+            </ActionButton>
+          )}
           <UpdateCheckTime checkedAt={hostUpdate?.checkedAt} />
         </SettingsAppIdentity>
         <div className="about-statistics">
@@ -181,8 +183,12 @@ export function AboutInformationPanel({
           </ActionButton>
         }
       >
-        <UpdateActions appletCount={applets.length} disabled={changing} embedded />
-        <VersionCheck disabled={changing} embedded labelPriority={2} />
+        {runtime.platform === 'win32' && (
+          <UpdateActions appletCount={applets.length} disabled={changing} embedded />
+        )}
+        {runtime.platform === 'win32' && (
+          <VersionCheck disabled={changing} embedded labelPriority={2} />
+        )}
         <ActionButton
           icon
           data-testid="about-restart"
@@ -226,9 +232,9 @@ export function AboutSettings({
         busy={busy}
         invoke={invoke}
       />
-      <UpdateSettings settings={settings} edit={edit} />
+      {auxiliary.updates?.supported !== false && <UpdateSettings settings={settings} edit={edit} />}
       <AboutAdvancedSettings settings={settings} edit={edit} busy={busy} />
-      <UpdateDeveloperSettings settings={settings} edit={edit} />
+      {auxiliary.updates?.supported !== false && <UpdateDeveloperSettings settings={settings} edit={edit} />}
       <HostStartupTimingPanel timing={auxiliary.hostStartupTiming} />
       <GraphicsDetailsPanel
         graphics={auxiliary.graphics}

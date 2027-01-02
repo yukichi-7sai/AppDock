@@ -89,7 +89,6 @@ for (const name of [
   'command-palette-preload',
   'notification-surface-preload',
   'applet-page-preload',
-  'web-account-preload',
   'gesture-indicator-preload',
   'input-palette-preload',
   'space-image-preload',

@@ -1,15 +1,15 @@
 import type { BrowserWindow } from 'electron';
 import { defaultJobMode, jobModeKeys, sameSpaceLocation, spaceLocationContains, spaceWorkViewIncludesRoot, type SpaceLocation } from '../../../shared/space';
-import { rescueGeneration } from '../../core/generation-rescue';
-import { openSpaceWindow } from '../../core/space-window';
-import { SpaceHost } from '../../core/space-host';
+import { rescueGeneration } from '../generation-ai/generation-rescue';
+import { openSpaceWindow } from './space-window';
+import { SpaceHost } from './space-host';
 import { spaceExtensions } from '../space-extensions/builtins';
 import { spaceExtensionCatalog } from '../../../shared/core-plugins/space-extensions';
-import { logFailureDiagnostic } from '../../core/failure-diagnostics';
+import { logFailureDiagnostic } from '../../core/logging/failure-diagnostics';
 import { hostText } from '../../../shared/i18n';
-import { CustomCommandError } from '../../core/custom-commands';
-import type { InputInvocation } from '../../core/command-contexts';
-import type { GenerationJobs } from '../../core/generation-jobs';
+import { CustomCommandError } from '../../core/commands/custom-commands';
+import type { InputInvocation } from '../../core/commands/command-contexts';
+import type { GenerationJobs } from '../generation-ai/generation-jobs';
 import type { SpacePageRequest } from '../../../shared/space-page';
 import type { SpaceGenerationKind } from '../../../shared/space-generation';
 

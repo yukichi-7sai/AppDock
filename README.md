@@ -2,182 +2,70 @@
 
 **自分の道具は、自分でつくる。**
 
-毎日のちょっとした不便を解消するためにつくってきた道具を、ひとつにまとめました。
-使う人が「こんな機能が欲しい」と思ったとき、AIと一緒にその場で作って、すぐに足せる場所を目指しています。
+AppDockは、よく使うファイルや操作をひとつの場所にまとめて、必要な機能をAppletで追加できるデスクトップアプリです。
+
+- **スペース**で、よく使うフォルダーを開き、画像をプレビューしながらファイルを整理できます。
+- **Applet**で、文章を音声で読み上げる「Speak」などの機能を追加できます。MCPサーバーを通じて、AIから読み上げを頼むこともできます。
+- **Windowsのジェスチャー**では、キーやマウス、タッチパッドに操作を割り当てられます。たとえば、ブラウザーでマウスの右ボタンを押しながら左に動かすと「戻る」、右に動かすと「進む」といった使い方ができます。
 
 [更新履歴](CHANGELOG.md)
 
-## 起動とビルド（Windows x64）
+## はじめて使うとき
 
-**起動**　.NET 10 Desktop Runtimeをインストールし、配布ZIPを展開して `AppDock.at365.exe` を起動します。
+### macOS（Apple Silicon）
 
-**ビルド**　.NET 10 SDKを用意し、リポジトリのルートで次のコマンドを実行します。
+1. `AppDock.at365-<バージョン>-mac-arm64.zip` をダブルクリックして展開します。
+2. Finderで **⇧ Shift + ⌘ Command + G** を押し、`~/Applications` と入力してReturnキーを押します。
+3. 展開した **`AppDock.at365.app`** を、名前を変えずにこのフォルダーへ移動します。
+4. 移動したアプリをダブルクリックして起動します。
+
+> **自動更新を使うには、自分のホーム内の「アプリケーション」に置いてください。**
+>
+> `~` は自分のホームフォルダーです。`~/Applications` が見つからない場合は、Finderで **⇧ Shift + ⌘ Command + H** を押してホームを開き、`Applications` という名前のフォルダーを作成してください。
+
+Mac版には本体だけが入っています。必要な機能は、起動後に「Applet」からMac対応のAppletを追加してください。
+
+最低OS設定はmacOS 13.0です。macOS 27.3で動作を確認しました。macOS 13実機は未確認で、Intel Macは対象外です。
+
+Mac版はアドホック署名で、Developer ID署名とAppleの公証は行っていません。初回起動がブロックされた場合は、入手元を確認し、[Appleの「Macでアプリを安全に開く」](https://support.apple.com/ja-jp/102445)をご覧ください。
+
+### Windows（x64）
+
+1. .NET 10 Desktop Runtime（x64）をインストールします。
+2. `AppDock.at365-starter-<バージョン>.zip` を使いたい場所に展開します。
+3. 展開したフォルダーの **`AppDock.at365.exe`** を起動します。
+
+スターターには、Palette、Watch、Frame、Speakの4つのAppletが入っています。
+
+## アップデート
+
+**Mac** では、メニューバーの「AppDock.at365」→「本体の更新」で「GitHub Releases を使用」を選びます。「起動時に更新を確認」をオンにすると、新しい版が見つかったときにお知らせします。更新情報の署名をアプリが検証し、確認画面で更新を選ぶと本体を入れ替えて再起動します。
+
+2.7.1以前のPreview版をお使いの場合は、初回だけ上の手順で通常版を手動で導入してください。Preview版のデータは自動移行されません。
+
+**Windows** では、1.0.0以降はアプリ内から更新できます。`update.json` と `update.zip` は本体の更新用です。
+
+## ソースからビルドする
+
+リポジトリのルートで、OSに合ったコマンドを実行します。
+
+### macOS
+
+Command Line Toolsを用意します。
+
+```bash
+bash setup-tools.sh
+bash dev.sh install --frozen-lockfile
+bash build-local.sh
+```
+
+初回ビルド時にローカル用の更新署名鍵が作成されます。自分でビルドしたアプリの更新には、同じ鍵で署名した更新情報を使用してください。公式配布版とは鍵が異なります。
+
+### Windows
+
+.NET 10 SDKを用意します。
 
 ```powershell
 .\setup-tools.bat
 .\build-local.bat
 ```
-
-## ジェスチャー（コアプラグイン）
-
-キーボード・マウス・タッチパッドのジェスチャーに、よく使う操作を割り当てられます。「いつ・どこで」の設定で、同じジェスチャーでもアプリごとに動作を変えられます。
-
-- どのアプリでも共通の操作を使うなら「Windows全体」
-- ブラウザーで使うなら「Webブラウザ」
-- 特定のアプリだけで使うなら「指定したexe」
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/1d.TriggerWhen.png">
-  <img src="screenshots/1.TriggerWhen.png" alt="「いつ・どこで」で、マウスの左移動に割り当てたコマンドの実行条件を選ぶ画面">
-</picture>
-<details>
-<summary>別のテーマを見る</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/1.TriggerWhen.png">
-  <img src="screenshots/1d.TriggerWhen.png" alt="「いつ・どこで」で、マウスの左移動に割り当てたコマンドの実行条件を選ぶ画面">
-</picture>
-
-</details>
-
-### キージェスチャー
-
-単独のキーや、Ctrl・Shiftなどと組み合わせたショートカットにコマンドを割り当てられます。CapsLockの動作を止めたいときは、そのキーに「何もしない」を割り当て、「元のキー入力をブロックする」をオンにします。
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/2d.GestureList.png">
-  <img src="screenshots/2.GestureList.png" alt="キーボードのキーやショートカットに割り当てたコマンドの一覧">
-</picture>
-<details>
-<summary>別のテーマを見る</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/2.GestureList.png">
-  <img src="screenshots/2d.GestureList.png" alt="キーボードのキーやショートカットに割り当てたコマンドの一覧">
-</picture>
-
-</details>
-
-### マウスジェスチャー
-
-右ボタンを押したままマウスを動かし、離すと操作が実行されます。ブラウザーでは、左に動かして「戻る」、右に動かして「進む」といった使い方ができます。
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/3d.CommandList.png">
-  <img src="screenshots/3.CommandList.png" alt="コマンド一覧で、マウスの移動方向ごとに割り当てた操作を確認する画面">
-</picture>
-<details>
-<summary>別のテーマを見る</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/3.CommandList.png">
-  <img src="screenshots/3d.CommandList.png" alt="コマンド一覧で、マウスの移動方向ごとに割り当てた操作を確認する画面">
-</picture>
-
-</details>
-
-### タッチパッドジェスチャー
-
-3本指・4本指のタップやスワイプに対応しています。たとえば、4本指の左右スワイプにブラウザーのタブ切り替えを割り当てられます。
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/4d.TouchPadGesture.png">
-  <img src="screenshots/4.TouchPadGesture.png" alt="タッチパッドのジェスチャーで4本指の右スワイプを選ぶ画面">
-</picture>
-<details>
-<summary>別のテーマを見る</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/4.TouchPadGesture.png">
-  <img src="screenshots/4d.TouchPadGesture.png" alt="タッチパッドのジェスチャーで4本指の右スワイプを選ぶ画面">
-</picture>
-
-</details>
-
-## スペース エクスプローラー（コアプラグイン）
-
-よく使うフォルダーを登録して、AppDockの中でファイルを整理できます。一覧で画像を選ぶと、同じ画面にプレビューが表示されます。
-
-Windowsのエクスプローラーとの間では、コピーと貼り付けやドラッグ＆ドロップでファイルをやり取りできます。「元に戻す」の履歴も共通です。
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/5d.SpaceExplorer.png">
-  <img src="screenshots/5.SpaceExplorer.png" alt="スペース エクスプローラーのファイル一覧と、選択したファイルのプレビュー">
-</picture>
-<details>
-<summary>別のテーマを見る</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/5.SpaceExplorer.png">
-  <img src="screenshots/5d.SpaceExplorer.png" alt="スペース エクスプローラーのファイル一覧と、選択したファイルのプレビュー">
-</picture>
-
-</details>
-
-スペースは、拡張機能でプレビューの種類を増やせる設計です。同梱の画像・動画プレビューや音声試聴は、「拡張機能の管理」で個別に切り替えられます。
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/6d.SpaceExtensions.png">
-  <img src="screenshots/6.SpaceExtensions.png" alt="スペースの「拡張機能の管理」で、画像・動画のプレビューや音声試聴を切り替える画面">
-</picture>
-<details>
-<summary>別のテーマを見る</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/6.SpaceExtensions.png">
-  <img src="screenshots/6d.SpaceExtensions.png" alt="スペースの「拡張機能の管理」で、画像・動画のプレビューや音声試聴を切り替える画面">
-</picture>
-
-</details>
-
-## Applet（外部拡張機能）
-
-必要な機能をApplet（アプレット）としてAppDockに追加できます。
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/7d.AppletManagements.png">
-  <img src="screenshots/7.AppletManagements.png" alt="導入済みのAppletのバージョンと実行状態が並ぶ管理画面">
-</picture>
-<details>
-<summary>別のテーマを見る</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/7.AppletManagements.png">
-  <img src="screenshots/7d.AppletManagements.png" alt="導入済みのAppletのバージョンと実行状態が並ぶ管理画面">
-</picture>
-
-</details>
-
-たとえば「Palette」は、ほかのアプリで文字を入力しているときにも呼び出せるパレットです。登録した定型文やWindowsのクリップボード履歴から文章を選び、そのまま入力欄に貼り付けられます。
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/8d.Palette.png">
-  <img src="screenshots/8.Palette.png" alt="Paletteの動作設定。「クリップボード履歴」の「パレットを使う」がオンになっている">
-</picture>
-<details>
-<summary>別のテーマを見る</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/8.Palette.png">
-  <img src="screenshots/8d.Palette.png" alt="Paletteのクリップボード履歴の設定画面">
-</picture>
-
-</details>
-
-## MCPサーバー
-
-MCP対応のAIアプリをAppDockに接続すると、本体やAppletが公開するツールを呼び出せます。たとえば「Speak」の「読み上げツール」は、AIから受け取った文章を合成音声で読み上げます。
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/9d.Speak.png">
-  <img src="screenshots/9.Speak.png" alt="Speakの設定で「読み上げツール」がオンになっている画面">
-</picture>
-<details>
-<summary>別のテーマを見る</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/9.Speak.png">
-  <img src="screenshots/9d.Speak.png" alt="Speakの設定で「読み上げツール」がオンになっている画面">
-</picture>
-
-</details>

@@ -12,8 +12,8 @@ export interface AppletPageDefinition {
   id: string;
   title: string;
   icon?: 'mail' | 'clock' | 'image' | 'folder' | 'extensions';
-  source: 'local' | 'web-accounts';
-  ui?: string;
+  source: 'local';
+  ui: string;
   openCommand: string;
   defaultDisplay?: PageDisplay;
 }
@@ -52,7 +52,6 @@ export function parseAppletPages(manifest: ExtensionManifest): AppletPageDefinit
   if (!Array.isArray(pages) || pages.length > 10 || !manifest.capabilities?.includes('pages'))
     throw Error(hostText('settings.applet-pages.pageLimit'));
   const ids = new Set<string>();
-  let web = false;
   return pages.map((page) => {
     if (
       !page ||
@@ -62,7 +61,7 @@ export function parseAppletPages(manifest: ExtensionManifest): AppletPageDefinit
       !page.title.trim() ||
       page.title.length > 80 ||
       /[\x00-\x1f\x7f]/.test(page.title) ||
-      !['local', 'web-accounts'].includes(page.source) ||
+      page.source !== 'local' ||
       (page.icon !== undefined &&
         !['mail', 'clock', 'image', 'folder', 'extensions'].includes(page.icon)) ||
       (page.defaultDisplay !== undefined && !['page', 'window'].includes(page.defaultDisplay)) ||
@@ -71,21 +70,8 @@ export function parseAppletPages(manifest: ExtensionManifest): AppletPageDefinit
       )
     )
       throw Error(hostText('settings.applet-pages.pageDefinition'));
-    if (
-      page.source === 'local' &&
-      (typeof page.ui !== 'string' || !page.ui || !/\.html$/i.test(page.ui))
-    )
+    if (typeof page.ui !== 'string' || !page.ui || !/\.html$/i.test(page.ui))
       throw Error(hostText('settings.applet-pages.html'));
-    if (page.source === 'web-accounts') {
-      if (
-        web ||
-        !manifest.webAccounts ||
-        !manifest.capabilities?.includes('web-accounts') ||
-        page.ui !== undefined
-      )
-        throw Error(hostText('settings.applet-pages.webAccountPage'));
-      web = true;
-    }
     ids.add(page.id);
     return { ...page, title: page.title.trim() };
   });

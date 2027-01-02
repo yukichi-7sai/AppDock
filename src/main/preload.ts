@@ -160,7 +160,6 @@ const api: DockApi = {
     return () => ipcRenderer.removeListener('dock:flushSettingsInputs', listener);
   },
 
-  webNavigate: (id, action) => ipcRenderer.invoke('dock:webNavigate', id, action),
   cancelUpdates: () => ipcRenderer.invoke('dock:cancelUpdates'),
   onAppletPage: (callback) => {
     const handler = (_: Electron.IpcRendererEvent, key: string | null) => callback(key);

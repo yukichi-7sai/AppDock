@@ -1,7 +1,7 @@
 import type { BrowserWindow } from 'electron';
 import type { DockApi } from '../../../shared/contracts';
 import { hostText } from '../../../shared/i18n';
-import type { InputCaptureManager } from '../../core/gestures';
+import type { InputCaptureManager } from '../../platform/windows/input/gestures';
 
 /** Reuse the input worker that owns the hooks. A send-key field reads DOM events instead. */
 export class WindowsKeyRecording {

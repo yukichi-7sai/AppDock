@@ -8,35 +8,35 @@ import { hostText } from '../shared/i18n';
 import { operationFeedbackChannels } from '../shared/operation-feedback';
 import type { CommandPaletteRequest } from '../shared/overlays';
 import { startPageState } from '../shared/start-page';
-import { AutomationError } from './core/appdock-api';
-import { localPageSource, updatePageViewport } from './core/applet-pages';
-import type { AppletManagement } from './core/applet-management';
-import { auditCall } from './core/audit-log';
-import type { CommandPaletteSession } from './core/command-palette';
-import type { DeviceSettingsStore } from './core/device-settings-store';
-import type { ExtensionManager } from './core/extensions';
-import type { GestureHtmlFiles } from './core/gesture-html-files';
-import type { GestureIndicatorHost } from './core/gesture-indicator-host';
-import type { GestureManager } from './core/gestures';
-import type { HostModalLayer } from './core/host-modal-layer';
-import type { HostPages } from './core/host-pages';
-import type { hostStartupTiming } from './core/host-startup-timing';
-import type { HostLog } from './core/log';
-import type { OperationFeedbackReporter } from './core/operation-feedback';
-import type { OverlayHost } from './core/overlay-host';
-import type { PageCollectionManager } from './core/page-collections';
-import type { PortableUpdates } from './core/portable-updates';
-import type { RibbonHost } from './core/ribbon-host';
-import type { SettingImageAssets } from './core/setting-image-assets';
-import { SettingsConflictError } from './core/settings';
-import type { SettingsInputSession } from './core/settings-input-session';
-import { projectSettingsIndex } from './core/settings-page';
-import type { SettingsPageHost } from './core/settings-page-host';
-import type { SettingsReadScope } from './core/settings-read-scope';
-import type { StartupUiBarrier } from './core/startup';
-import type { NavigationCoordinator } from './core/ui-presentation';
-import type { WindowBarHost } from './core/window-bar-host';
-import type { WindowsLaunch } from './core/windows-launch';
+import { AutomationError } from './core/automation/appdock-api';
+import { localPageSource, updatePageViewport } from './core/extensions/applet-pages';
+import type { AppletManagement } from './core/extensions/applet-management';
+import { auditCall } from './core/logging/audit-log';
+import type { CommandPaletteSession } from './core/commands/command-palette';
+import type { DeviceSettingsStore } from './core/settings/device-settings-store';
+import type { ExtensionManager } from './core/extensions/extensions';
+import type { GestureHtmlFiles } from './core-plugins/gestures/gesture-html-files';
+import type { GestureIndicatorHost } from './core-plugins/gestures/gesture-indicator-host';
+import type { GestureManager } from './platform/windows/input/gestures';
+import type { HostModalLayer } from './core/workspace/host-modal-layer';
+import type { HostPages } from './core/workspace/host-pages';
+import type { hostStartupTiming } from './core/logging/host-startup-timing';
+import type { HostLog } from './core/logging/log';
+import type { OperationFeedbackReporter } from './core/notifications/operation-feedback';
+import type { OverlayHost } from './core/workspace/overlay-host';
+import type { PageCollectionManager } from './core/extensions/page-collections';
+import type { PortableUpdates } from './platform/windows/updates/portable-updates';
+import type { RibbonHost } from './core/workspace/ribbon-host';
+import type { SettingImageAssets } from './core/settings/setting-image-assets';
+import { SettingsConflictError } from './core/settings/settings';
+import type { SettingsInputSession } from './core/settings/settings-input-session';
+import { projectSettingsIndex } from './core/settings/settings-page';
+import type { SettingsPageHost } from './core/settings/settings-page-host';
+import type { SettingsReadScope } from './core/settings/settings-read-scope';
+import type { StartupUiBarrier } from './core/runtime/startup';
+import type { NavigationCoordinator } from './core/workspace/ui-presentation';
+import type { WindowBarHost } from './core/workspace/window-bar-host';
+import type { WindowsLaunch } from './platform/windows/launch';
 
 export interface HostIpcContext {
   baseDirectory: string;
@@ -370,9 +370,6 @@ export function registerHostIpc(context: HostIpcContext): void {
   );
   handle('dock:pageViewport', updatePageViewport);
 
-  handle('dock:webNavigate', (id: string, action: string) =>
-    pageCollections.navigate(pageCollections.find(id), action),
-  );
   ipcMain.handle('applet-page:snapshot', (event) => localPageSource(event).snapshot());
   ipcMain.handle('applet-page:execute', (event, id: unknown) => localPageSource(event).execute(id));
   ipcMain.handle('applet-page:call', (event, operation: unknown, input: unknown) => {

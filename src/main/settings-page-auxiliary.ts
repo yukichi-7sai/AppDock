@@ -12,24 +12,24 @@ import { notificationCatalog } from '../shared/notification-types';
 import { startPageOptions } from '../shared/start-page';
 import { defaultTouchpadGestures, touchpadTriggerEnablement } from '../shared/touchpad-gestures';
 import { speechGenerationReady } from '../shared/tts';
-import type { AiSecrets } from './core/ai-secrets';
-import type { AiService } from './core/ai-service';
-import type { AppletCatalog } from './core/applet-catalog';
-import type { AutomationService } from './core/automation';
-import type { CommandSetService } from './core/command-sets';
-import type { CustomCommandService } from './core/custom-commands';
-import type { DeviceSettingsStore } from './core/device-settings-store';
-import type { ExtensionManager } from './core/extensions';
-import type { GraphicsDiagnosticsService } from './core/graphics';
-import type { hostStartupTiming } from './core/host-startup-timing';
-import type { McpToolModuleRegistry } from './core/mcp-tool-modules';
-import type { PortableUpdates } from './core/portable-updates';
-import type { SettingSoundAssets } from './core/setting-sound-assets';
-import type { SettingsCommands } from './core/settings-commands';
-import type { TouchpadBridgeManager } from './core/touchpad-bridge';
-import type { TtsSecrets } from './core/tts-secrets';
-import type { TtsService } from './core/tts-service';
-import type { WindowsLaunch } from './core/windows-launch';
+import type { AiSecrets } from './core/security/ai-secrets';
+import type { AiService } from './core-plugins/generation-ai/ai-service';
+import type { AppletCatalog } from './core/extensions/applet-catalog';
+import type { AutomationService } from './core-plugins/mcp-integration/automation';
+import type { CommandSetService } from './core/commands/command-sets';
+import type { CustomCommandService } from './core/commands/custom-commands';
+import type { DeviceSettingsStore } from './core/settings/device-settings-store';
+import type { ExtensionManager } from './core/extensions/extensions';
+import type { GraphicsDiagnosticsService } from './platform/electron/graphics';
+import type { hostStartupTiming } from './core/logging/host-startup-timing';
+import type { McpToolModuleRegistry } from './core-plugins/mcp-integration/mcp-tool-modules';
+import type { PortableUpdates } from './platform/windows/updates/portable-updates';
+import type { SettingSoundAssets } from './core/settings/setting-sound-assets';
+import type { SettingsCommands } from './core/settings/settings-commands';
+import type { TouchpadBridgeManager } from './platform/windows/input/touchpad-bridge';
+import type { TtsSecrets } from './core/security/tts-secrets';
+import type { TtsService } from './core-plugins/generation-ai/tts-service';
+import type { WindowsLaunch } from './platform/windows/launch';
 
 export interface SettingsPageAuxiliaryContext {
   settings: DeviceSettingsStore;
@@ -184,7 +184,7 @@ export function buildSettingsPageAuxiliaryContent(
   if (id === 'applets')
     return {
       applets: managedApplets(applets, settings.value.appletOrder).map(summary),
-      updates: updater.state,
+      updates: updater.appletState ?? updater.state,
       appletManagement: {
         assignments: context.settingsAppletAssignments(),
         packagesAvailable: updater.packagesAvailable,
@@ -232,7 +232,7 @@ export function buildSettingsPageAuxiliaryContent(
           }
         : undefined,
       updates: !page.collection
-        ? { ...updater.state, results: updater.state.results.filter((row) => row.id === a.id) }
+        ? { ...(updater.appletState ?? updater.state), results: updater.state.results.filter((row) => row.id === a.id) }
         : undefined,
       applets: [
         {

@@ -1,6 +1,6 @@
 {
   "name": "appdock-at365",
-  "version": "1.15.1",
+  "version": "2.8.1",
   "private": true,
   "description": "AppDock.at365",
   "author": "at365",
@@ -9,23 +9,23 @@
   "imports": {
     "#generation-presets": {
       "browser": "./src/renderer/generation-preset-source.ts",
-      "default": "./out/main/main/core/generation-preset-source.js"
+      "default": "./out/main/main/core-plugins/generation-ai/generation-preset-source.js"
     },
     "#accent-colors": {
       "browser": "./src/renderer/accent-color-source.ts",
-      "default": "./out/main/main/core/accent-color-source.js"
+      "default": "./out/main/main/core/resources/accent-color-source.js"
     },
     "#accent-color-defaults": {
       "browser": "./src/renderer/accent-color-defaults.ts",
-      "default": "./out/main/main/core/accent-color-defaults.js"
+      "default": "./out/main/main/core/resources/accent-color-defaults.js"
     },
     "#theme-defaults": {
       "browser": "./src/renderer/theme-defaults.ts",
-      "default": "./out/main/main/core/theme-defaults.js"
+      "default": "./out/main/main/core/resources/theme-defaults.js"
     },
     "#host-translations": {
       "browser": "./src/renderer/host-translation-source.ts",
-      "default": "./out/main/main/core/host-translation-source.js"
+      "default": "./out/main/main/core/resources/host-translation-source.js"
     }
   },
   "scripts": {
@@ -124,6 +124,7 @@
     "iconv-lite": "0.7.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "smol-toml": "1.9.1"
+    "smol-toml": "1.9.1",
+    "unzipper": "0.12.5"
   }
 }

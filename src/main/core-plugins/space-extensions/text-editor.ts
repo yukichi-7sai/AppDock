@@ -4,10 +4,10 @@ import path from 'node:path';
 import { hostText } from '../../../shared/i18n';
 import type { SpaceEntry } from '../../../shared/space';
 import type { ExtensionCall } from '../../../shared/space-extensions';
-import { atomicReplaceSync } from '../../core/atomic-replace';
-import { spaceFileSignature } from '../../core/space-directory';
-import type { SpaceFiles } from '../../core/space-files';
-import { encodeSpaceText, spaceTextFile, spaceTextRevision } from '../../core/space-text-file';
+import { atomicReplaceSync } from '../../core/storage/atomic-replace';
+import { spaceFileSignature } from '../space/space-directory';
+import type { SpaceFiles } from '../space/space-files';
+import { encodeSpaceText, spaceTextFile, spaceTextRevision } from '../space/space-text-file';
 import type { ExtensionContext } from './registry';
 
 const stale = () => Object.assign(Error('STALE'), { code: 'STALE' });

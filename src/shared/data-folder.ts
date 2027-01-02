@@ -13,3 +13,8 @@ export interface DataFolderPlan {
   action: 'copy' | 'use' | 'same';
   backupPath?: string;
 }
+
+// The default data folder already lives in appData on non-Windows desktops.
+export function dataFolderModes(platform: string): readonly DataFolderMode[] {
+  return platform === 'win32' ? ['portable', 'roaming', 'custom'] : ['portable', 'custom'];
+}

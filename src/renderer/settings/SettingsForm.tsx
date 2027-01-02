@@ -147,7 +147,7 @@ export function SettingsForm({
           settings={settings}
           onChange={edit}
           commonFields={
-            !page.collection && (
+            !page.collection && aux.updates?.supported !== false && (
               <AppletUpdateSource
                 extension={extensions.find((a) => a.id === page.owner)!}
                 settings={settings}

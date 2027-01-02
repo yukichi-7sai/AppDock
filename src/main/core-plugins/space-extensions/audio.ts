@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { spaceExtensionCatalog } from '../../../shared/core-plugins/space-extensions';
 import { spaceLocationId, spacePreviewVisible, validSpaceLocation, type SpaceEntry } from '../../../shared/space';
 import type { SpaceAudioModel } from '../../../shared/space-extensions';
-import type { SpaceMedia } from '../../core/space-media';
+import type { SpaceMedia } from '../space/space-media';
 import type { ExtensionDefinition } from './registry';
 
 type AudioRead = {

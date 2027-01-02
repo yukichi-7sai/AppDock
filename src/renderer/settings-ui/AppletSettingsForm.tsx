@@ -216,11 +216,6 @@ export function AppletSettingsForm({
           }
           value={value}
           onOpen={collection && onListOpen ? (entry) => onListOpen(item.key, entry.id) : undefined}
-          deleteDetail={
-            collection?.source === 'remote'
-              ? translate('settings.objectListDialogSetting.deleteSiteLogin')
-              : undefined
-          }
           onCommit={(next, before) => onListCommit(item.key, next, before)}
         />
       ) : item.type === 'object-list' ? (

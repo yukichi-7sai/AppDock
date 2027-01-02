@@ -7,11 +7,11 @@ import {
   spaceGenerationKinds,
   type SpaceGenerationAction,
 } from '../../../shared/space-generation';
-import { AiError, ImageAiError } from '../../core/generation-errors';
-import { AutomationError } from '../../core/appdock-api';
-import { JobActionError } from '../../core/background-jobs';
-import { SpaceGenerationUserError } from '../../core/generation-store';
-import { TtsError } from '../../core/tts-error';
+import { AiError, ImageAiError } from '../generation-ai/generation-errors';
+import { AutomationError } from '../../core/automation/appdock-api';
+import { JobActionError } from '../../core/jobs/background-jobs';
+import { SpaceGenerationUserError } from '../generation-ai/generation-store';
+import { TtsError } from '../generation-ai/tts-error';
 import type { ExtensionDefinition } from './registry';
 
 function validAction(value: unknown): value is SpaceGenerationAction {

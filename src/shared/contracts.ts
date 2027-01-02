@@ -236,7 +236,7 @@ export interface ExtensionManifest extends Partial<
   requestAdministrator?: boolean;
   updateRepository?: string;
   description?: string;
-  runtime: 'node' | 'dotnet' | 'native' | 'web';
+  runtime: 'node' | 'dotnet' | 'native';
   icon?: import('./ribbon').RibbonBuiltinIcon;
   iconImage?: string;
   tagline?: string;
@@ -249,7 +249,6 @@ export interface ExtensionManifest extends Partial<
   settingsTabs?: import('./setting-tabs').AppletSettingsTab[];
   commands?: DeclaredCommand[];
   defaultKeybindings?: import('./keybindings').KeybindingDefault[];
-  webAccounts?: import('./web-accounts').WebAccountDefinition;
   pages?: import('./applet-pages').AppletPageDefinition[];
 }
 export type AppletStartupPhase = 'prepare' | 'process' | 'activate' | 'validate';
@@ -303,7 +302,6 @@ export interface HostSnapshot {
     error?: string;
   };
   launch: LaunchState;
-  webPages: Record<string, import('./web-content').WebPageState>;
   startupReady: boolean;
   uiReady: boolean;
   windowVisible: boolean;
@@ -368,7 +366,6 @@ export interface DockApi {
     key: string | readonly string[],
   ): Promise<{ executed: number; failed: number } | undefined>;
 
-  webNavigate(id: string, action: 'back' | 'forward' | 'reload' | 'home'): Promise<void>;
   cancelUpdates(): Promise<boolean>;
   checkAllUpdates(): Promise<UpdateState>;
   installUpdates(target: 'all' | 'host' | 'applets' | string): Promise<UpdateState>;
@@ -444,6 +441,7 @@ export interface UpdateSettings {
   allowSameVersion: boolean;
 }
 export interface UpdateState {
+  supported?: boolean;
   notice?: { id: string; kind: 'info' | 'available' | 'error'; message: string };
   completion?: { ok: boolean; message: string; operationId?: string };
   cancellable?: boolean;

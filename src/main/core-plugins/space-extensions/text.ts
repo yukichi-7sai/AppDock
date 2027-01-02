@@ -11,8 +11,8 @@ import {
 import { spaceFileSuffix } from '../../../shared/space-extensions';
 import { validSpaceCodeHighlight } from '../../../shared/space-code-highlight';
 import { spaceCodeLanguage } from '../../../shared/space-text-formats';
-import { readDetectedReference } from '../../core/text-reference';
-import { spaceTextRevision } from '../../core/space-text-file';
+import { readDetectedReference } from '../../core/media/text-reference';
+import { spaceTextRevision } from '../space/space-text-file';
 import type { ExtensionDefinition } from './registry';
 import { createTextSave } from './text-editor';
 

@@ -1,5 +1,10 @@
 import { useId, useState } from 'react';
-import type { DataFolderInfo, DataFolderMode, DataFolderPlan } from '../../shared/data-folder';
+import {
+  dataFolderModes,
+  type DataFolderInfo,
+  type DataFolderMode,
+  type DataFolderPlan,
+} from '../../shared/data-folder';
 import type { SettingsPageAuxiliary } from '../../shared/settings-page';
 import { useHostTranslation } from '../HostTranslation';
 import { SettingsDialog } from '../settings-ui/SettingsModal';
@@ -9,12 +14,20 @@ import './data-folder-settings.css';
 
 type Invoke = (name: string, args?: unknown[]) => Promise<unknown>;
 
+function folderModeKey(mode: DataFolderMode, platform: string) {
+  return platform !== 'win32' && mode !== 'custom'
+    ? 'dataFolder.mode.default'
+    : `dataFolder.mode.${mode}` as const;
+}
+
 function DataFolderDialog({
   current,
+  platform,
   invoke,
   close,
 }: {
   current: DataFolderInfo;
+  platform: string;
   invoke: Invoke;
   close(): void;
 }) {
@@ -64,7 +77,7 @@ function DataFolderDialog({
     >
       <fieldset className="data-folder-options" disabled={checking}>
         <legend>{t('dataFolder.location')}</legend>
-        {(['portable', 'roaming', 'custom'] as const).map((option) => (
+        {dataFolderModes(platform).map((option) => (
           <label key={option}>
             <input
               type="radio"
@@ -74,7 +87,7 @@ function DataFolderDialog({
               data-initial-focus={option === current.mode || undefined}
               onChange={() => select(option)}
             />
-            {t(`dataFolder.mode.${option}`)}
+            {t(folderModeKey(option, platform))}
           </label>
         ))}
         {mode === 'custom' && (
@@ -133,6 +146,7 @@ export function DataFolderSettings({
   invoke: Invoke;
 }) {
   const { t } = useHostTranslation();
+  const platform = auxiliary.runtime?.platform ?? 'win32';
   const [changing, setChanging] = useState(false);
   const { dataFolder, settingsHealth: health, settingsFiles: files = [] } = auxiliary;
   const blocked = busy || health?.busy;
@@ -153,9 +167,9 @@ export function DataFolderSettings({
         <SettingsField
           title={t('dataFolder.title')}
           description={t('dataFolder.scope')}
-          hint={t('dataFolder.hint')}
+          hint={t(platform === 'win32' ? 'dataFolder.hint' : 'dataFolder.userHint')}
         >
-          <span>{t(`dataFolder.mode.${dataFolder.mode}`)}</span>
+          <span>{t(folderModeKey(dataFolder.mode, platform))}</span>
           <span className="data-folder-path">{dataFolder.path}</span>
           <SettingsActions>
             <button
@@ -204,7 +218,12 @@ export function DataFolderSettings({
         </SettingsField>
       ))}
       {changing && dataFolder && (
-        <DataFolderDialog current={dataFolder} invoke={invoke} close={() => setChanging(false)} />
+        <DataFolderDialog
+          platform={platform}
+          current={dataFolder}
+          invoke={invoke}
+          close={() => setChanging(false)}
+        />
       )}
     </SettingsSection>
   );

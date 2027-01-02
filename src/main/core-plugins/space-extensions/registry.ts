@@ -8,10 +8,10 @@ import type {
   ExtensionDropTarget,
   ExtensionSnapshot,
 } from '../../../shared/space-extensions';
-import type { SpaceFiles } from '../../core/space-files';
-import type { SpaceMedia } from '../../core/space-media';
-import type { SpaceGenerationPanel } from '../../core/generation-jobs';
-import type { SpaceViewStateStore } from '../../core/space-view-state';
+import type { SpaceFiles } from '../space/space-files';
+import type { SpaceMedia } from '../space/space-media';
+import type { SpaceGenerationPanel } from '../generation-ai/generation-jobs';
+import type { SpaceViewStateStore } from '../space/space-view-state';
 import { associationEnabled, type CorePluginExtension, type SpaceAssociationKind } from '../../../shared/core-plugins/space-extensions';
 import { spaceFileSuffix } from '../../../shared/space-extensions';
 import { mountThumbnailReader, type ThumbnailRequest } from './thumbnails';
@@ -19,10 +19,10 @@ import { mountThumbnailReader, type ThumbnailRequest } from './thumbnails';
 export interface ExtensionContext {
   pageId: string;
   diagnostic(error: unknown): void;
-  showImages?: import('../../core/space-image-window').ShowSpaceImages;
+  showImages?: import('../space/space-image-window').ShowSpaceImages;
   files: SpaceFiles;
   media?: SpaceMedia;
-  kvCache?: import('../../core/kv-cache').KvCache;
+  kvCache?: import('../../core/storage/kv-cache').KvCache;
   generation?: SpaceGenerationPanel;
   view: SpaceViewStateStore;
   selected(): SpaceEntry[];

@@ -177,15 +177,3 @@ summary {
   height: 100%;
   min-height: 0;
 }
-.web-page-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--border);
-}
-.web-page-toolbar span {
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}

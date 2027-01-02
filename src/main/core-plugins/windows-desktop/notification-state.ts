@@ -1,6 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { JsonLinePeer } from '../../core/rpc';
-import { logFailureDiagnostic, observeNativeStderr } from '../../core/failure-diagnostics';
+import { JsonLinePeer } from '../../core/extensions/rpc';
+import { logFailureDiagnostic, observeNativeStderr } from '../../core/logging/failure-diagnostics';
 /** Lazy, hook-free query worker. It owns no notification content or lifetime. */
 export class WindowsNotificationState {
   private child?: ChildProcessWithoutNullStreams;

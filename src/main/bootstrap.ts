@@ -1,4 +1,4 @@
-import { hostStartupTiming } from './core/host-startup-timing';
+import { hostStartupTiming } from './core/logging/host-startup-timing';
 import { app, dialog } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,15 +8,15 @@ import {
   paths,
   legacyLocal,
   resolveDataFolder,
-} from './core/startup-context';
-import { recoverDataFolder } from './core/data-folder-startup';
+} from './platform/startup-context';
+import { recoverDataFolder } from './core/storage/data-folder-startup';
 import {
   localBootstrapName,
   migrateLocalState,
   LocalStateMigrationError,
-} from './core/local-state-migration';
+} from './core/storage/local-state-migration';
 import { hostText } from '../shared/i18n';
-import { configureWindowRendering } from './core/window-rendering';
+import { configureWindowRendering } from './platform/electron/window-rendering';
 
 // Configure Chromium before host services initialize native UI resources.
 configureWindowRendering(app);

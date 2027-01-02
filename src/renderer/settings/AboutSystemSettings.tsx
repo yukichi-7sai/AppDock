@@ -29,6 +29,7 @@ export function AboutSystemSettings({
   const defaults = useSettingsDefaults().host;
   const category = 'about';
   const launch = aux.launch!;
+  const windows = aux.runtime?.platform === 'win32';
   const needsOperationsSetup =
     settings.host.runAsAdministrator && (!launch.operationsRegistered || launch.taskElevated);
   const needsOperationsRestart =
@@ -47,79 +48,85 @@ export function AboutSystemSettings({
       <SettingsSection
         title={t('general.startup.section')}
         data-testid="about-startup-settings"
-        hint={t('general.startup.hint')}
+        hint={windows ? t('general.startup.hint') : undefined}
       >
-        <SettingsField
-          title={t('general.launch.statusTitle')}
-          {...settingAnchor(category, 'launch')}
-          error={launch.error}
-          refreshable={{
-            disabled: !launch.supported || busy,
-            onRefresh: async () => {
-              const state = (await invoke('refreshLaunchState')) as SettingsPageAuxiliary['launch'];
-              if (state?.error) throw Error(state.error);
-            },
-          }}
-        >
-          <SettingsStatusLabels
-            labels={
-              launch.supported
-                ? [
-                    t('general.launch.hostStatus', {
-                      value: t(
-                        launch.elevated ? 'general.launch.elevated' : 'general.launch.normal',
-                      ),
-                    }),
-                    t('general.launch.operationsStatus', {
-                      value: t(
-                        launch.operationsRunning
-                          ? 'general.launch.operationsRunning'
-                          : 'general.launch.operationsStopped',
-                      ),
-                    }),
-                    t('general.launch.registrationStatus', {
-                      value: t(
-                        launch.registered
-                          ? launch.taskElevated
-                            ? 'general.launch.registeredElevated'
-                            : 'general.launch.registeredNormal'
-                          : 'general.launch.notRegistered',
-                      ),
-                    }),
-                  ]
-                : [t('general.launch.unsupported')]
-            }
-          />
-          {aux.settingsHealth?.launchRecovery && (
-            <SettingsActions>
-              <button
-                type="button"
-                disabled={busy || aux.settingsHealth.busy}
-                onClick={() => void run(() => invoke('recoverLaunchSettings'))}
-              >
-                {t('general.files.recoverLaunch')}
-              </button>
-            </SettingsActions>
-          )}
-        </SettingsField>
-        <SettingRow pageId={category} itemKey="startAtLogon">
-          <Toggle
-            label={t('general.startAtLogon.label')}
-            checked={settings.host.startAtLogon}
-            disabled={!launch.supported}
-            onChange={(v) => edit({ ...settings, host: { ...settings.host, startAtLogon: v } })}
-          />
-        </SettingRow>
-        <SettingRow pageId={category} itemKey="runAsAdministrator">
-          <Toggle
-            label={t('general.runAsAdministrator.label')}
-            checked={settings.host.runAsAdministrator}
-            disabled={!launch.supported}
-            onChange={(v) =>
-              edit({ ...settings, host: { ...settings.host, runAsAdministrator: v } })
-            }
-          />
-        </SettingRow>
+        {windows && (
+          <>
+            <SettingsField
+              title={t('general.launch.statusTitle')}
+              {...settingAnchor(category, 'launch')}
+              error={launch.error}
+              refreshable={{
+                disabled: !launch.supported || busy,
+                onRefresh: async () => {
+                  const state = (await invoke(
+                    'refreshLaunchState',
+                  )) as SettingsPageAuxiliary['launch'];
+                  if (state?.error) throw Error(state.error);
+                },
+              }}
+            >
+              <SettingsStatusLabels
+                labels={
+                  launch.supported
+                    ? [
+                        t('general.launch.hostStatus', {
+                          value: t(
+                            launch.elevated ? 'general.launch.elevated' : 'general.launch.normal',
+                          ),
+                        }),
+                        t('general.launch.operationsStatus', {
+                          value: t(
+                            launch.operationsRunning
+                              ? 'general.launch.operationsRunning'
+                              : 'general.launch.operationsStopped',
+                          ),
+                        }),
+                        t('general.launch.registrationStatus', {
+                          value: t(
+                            launch.registered
+                              ? launch.taskElevated
+                                ? 'general.launch.registeredElevated'
+                                : 'general.launch.registeredNormal'
+                              : 'general.launch.notRegistered',
+                          ),
+                        }),
+                      ]
+                    : [t('general.launch.unsupported')]
+                }
+              />
+              {aux.settingsHealth?.launchRecovery && (
+                <SettingsActions>
+                  <button
+                    type="button"
+                    disabled={busy || aux.settingsHealth.busy}
+                    onClick={() => void run(() => invoke('recoverLaunchSettings'))}
+                  >
+                    {t('general.files.recoverLaunch')}
+                  </button>
+                </SettingsActions>
+              )}
+            </SettingsField>
+            <SettingRow pageId={category} itemKey="startAtLogon">
+              <Toggle
+                label={t('general.startAtLogon.label')}
+                checked={settings.host.startAtLogon}
+                disabled={!launch.supported}
+                onChange={(v) => edit({ ...settings, host: { ...settings.host, startAtLogon: v } })}
+              />
+            </SettingRow>
+            <SettingRow pageId={category} itemKey="runAsAdministrator">
+              <Toggle
+                label={t('general.runAsAdministrator.label')}
+                checked={settings.host.runAsAdministrator}
+                disabled={!launch.supported}
+                onChange={(v) =>
+                  edit({ ...settings, host: { ...settings.host, runAsAdministrator: v } })
+                }
+              />
+            </SettingRow>
+          </>
+        )}
         <SettingRow pageId={category} itemKey="hardwareAcceleration">
           <Toggle
             label={hostSettingItem(category, 'hardwareAcceleration', language).title}
@@ -161,7 +168,7 @@ export function AboutSystemSettings({
             ))}
           </select>
         </SettingRow>
-        {(needsOperationsSetup || launch.elevated || needsOperationsRestart) && (
+        {windows && (needsOperationsSetup || launch.elevated || needsOperationsRestart) && (
           <SettingsField title={t('general.launch.label')}>
             {needsOperationsSetup && (
               <SettingsActions>

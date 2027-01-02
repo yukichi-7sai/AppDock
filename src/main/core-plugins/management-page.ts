@@ -12,9 +12,9 @@ import {
 } from '../../shared/core-plugins/catalog';
 import type { HostPageAction } from '../../shared/host-pages';
 import { hostText } from '../../shared/i18n';
-import type { DeviceSettingsStore } from '../core/device-settings-store';
-import type { HostPageController } from '../core/host-page-controller';
-import { SettingsConflictError } from '../core/settings';
+import type { DeviceSettingsStore } from '../core/settings/device-settings-store';
+import type { HostPageController } from '../core/workspace/host-page-controller';
+import { SettingsConflictError } from '../core/settings/settings';
 import type { CorePlugins } from './core-plugins';
 
 const catalog: readonly (CorePluginDefinition & { id: CorePluginId })[] = corePluginCatalog;

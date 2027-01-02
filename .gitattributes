@@ -1,5 +1,6 @@
 * text=auto
 *.bat text eol=crlf
+*.sh text eol=lf
 *.cjs text eol=lf
 *.cs text eol=lf
 patches/*.patch text eol=lf

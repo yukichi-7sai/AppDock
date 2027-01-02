@@ -7,7 +7,7 @@ export interface AppletPackagePlan {
   runtime?: string;
   minimumHostVersion?: string;
   updateSource?: string;
-  siteCount?: number;
+  collectionPageCount?: number;
 }
 
 /** Preview failures belong to the install dialog, rather than the settings page. */

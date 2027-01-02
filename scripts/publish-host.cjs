@@ -16,10 +16,10 @@ function run(executable, args) {
 run(helper, ['--seal-host', staged, require('../package.json').version]);
 fs.mkdirSync(path.join(output, 'win-unpacked'), { recursive: true });
 run(helper, ['--deploy-host', staged, path.join(output, 'win-unpacked')]);
-require('../out/main/main/core/gesture-html-files').removeRetiredGestureHtml(
+require('../out/main/main/core-plugins/gestures/gesture-html-files').removeRetiredGestureHtml(
   path.join(output, 'win-unpacked/configs/gesture-indicators'),
 );
-require('../out/main/main/core/generation-preset-files').readGenerationPresetDirectory(
+require('../out/main/main/core-plugins/generation-ai/generation-preset-files').readGenerationPresetDirectory(
   path.join(output, 'win-unpacked/configs/generation-presets'),
   console.warn,
   true,

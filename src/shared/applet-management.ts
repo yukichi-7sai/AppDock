@@ -4,7 +4,7 @@ import type { ExtensionSnapshot } from './contracts';
 import { orderApplets } from './applet-order';
 import { platformRestriction } from './platform-support';
 
-/** Package rows exclude generated pages; the WebApplet provider remains a normal package. */
+/** Package rows exclude generated pages. */
 export function managedApplets(applets: ExtensionSnapshot[], order: string[] = []) {
   return orderApplets(
     applets.filter((a) => a.sourceKind !== 'builtin' && !a.collection),

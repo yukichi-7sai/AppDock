@@ -235,7 +235,7 @@ export function ManagedAppletsView({
     rowHeader: id === 'name',
     grow: id === 'name' ? 2 : undefined,
     filters:
-      id === 'version'
+      id === 'version' && updates?.supported !== false
         ? [
             {
               label: labels.version,
@@ -364,7 +364,7 @@ export function ManagedAppletsView({
   }
   return (
     <section className="navigation-page applet-workspace" data-testid="managed-applets">
-      {headerActions &&
+      {headerActions && updates?.supported !== false &&
         createPortal(
           <>
             <ActionButton
@@ -646,7 +646,9 @@ export function ManagedAppletsView({
                       {t(
                         release.unavailable === 'host'
                           ? 'settings.appletCatalog.needsHost'
-                          : 'settings.appletCatalog.packageUnavailable',
+                          : release.unavailable === 'platform'
+                            ? 'macApplet.unsupported'
+                            : 'settings.appletCatalog.packageUnavailable',
                       )}
                     </p>
                   )}
