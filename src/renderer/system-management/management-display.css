@@ -70,3 +70,8 @@
   margin: 0 0 8px;
   font-size: 16px;
 }
+
+[data-tree-item^='applet-management:'] .ad-tree-status {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}

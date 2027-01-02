@@ -1,5 +1,6 @@
 import { AssetReadCancelled } from '../storage/asset-read-errors';
 import {
+  isAppletListTarget,
   isManagementGestureMethodTarget,
   isManagementView,
   type ManagementAction,
@@ -103,6 +104,7 @@ export class HostPages {
             (a.type === 'select' &&
               isManagementView(a.view) &&
               (a.assignment === undefined ||
+                (a.view === 'applet-management' && isAppletListTarget(a.assignment)) ||
                 (a.view === 'gesture-assignments' &&
                   isManagementGestureMethodTarget(a.assignment))))
           )

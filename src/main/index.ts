@@ -127,6 +127,7 @@ import { JobCenterController } from './core/jobs/job-center';
 import { CenterLayoutState } from './core/workspace/center-layout-state';
 import {
   defaultManagementLayout,
+  isAppletListTarget,
   isManagementGestureMethodTarget,
   isManagementView,
   managementRoute,
@@ -4638,7 +4639,7 @@ async function initialize() {
                 appletManagement: {
                   ...auxiliary.appletManagement,
                   target: appletTarget?.view === 'applet-management' ? appletTarget : undefined,
-                  management: managementState.snapshot(),
+                  management: managementPresentation(),
                   history,
                 },
               }),
@@ -4647,7 +4648,7 @@ async function initialize() {
                 ? {
                     ...auxiliary.customCommands,
                     history,
-                    management: managementState.snapshot(),
+                    management: managementPresentation(),
                     target: assignment?.view === 'custom-commands' ? assignment : undefined,
                   }
                 : auxiliary.customCommands,
@@ -4659,7 +4660,7 @@ async function initialize() {
                     history,
                     target: assignment?.view === 'gesture-assignments' ? assignment : undefined,
                     fileIssues: settings.gestureFileIssues,
-                    ...(managed && { management: managementState.snapshot() }),
+                    ...(managed && { management: managementPresentation() }),
                   }
                 : undefined,
             touchpad:
@@ -4671,7 +4672,7 @@ async function initialize() {
                     history,
                     target: assignment?.view === 'commands' ? assignment : undefined,
                     ...(managed && {
-                      management: managementState.snapshot(),
+                      management: managementPresentation(),
                       gestureFileIssues: settings.gestureFileIssues.filter(
                         (issue) => issue.kind !== 'shortcuts',
                       ),
@@ -4709,7 +4710,7 @@ async function initialize() {
                       target.view !== view
                     )
                       throw Error(hostText('settings.index.invalidInput'));
-                    if (isManagementGestureMethodTarget(target)) {
+                    if (isManagementGestureMethodTarget(target) || isAppletListTarget(target)) {
                       await navigation.openManagementAssignment(target);
                       return;
                     }
@@ -4913,8 +4914,12 @@ async function initialize() {
   const notificationCenterState = new NotificationCenterState(
     settings.uiStateStorage('notificationCenter'),
   );
-  const centerPresentation = () => ({
+  const managementPresentation = () => ({
     ...managementState.snapshot(),
+    appletCounts: appletCatalog.counts(managedApplets(allApplets())),
+  });
+  const centerPresentation = () => ({
+    ...managementPresentation(),
     history: navigation.history.entryKeys(),
     target: navigation.state.centerTarget,
   });
@@ -4956,7 +4961,7 @@ async function initialize() {
         ? spacePlugin!.openPage(request)
         : request.kind === 'command-sets'
           ? setCatalog.open(request, () => ({
-              ...managementState.snapshot(),
+              ...managementPresentation(),
               history: navigation.history.entryKeys(),
             }))
           : request.kind === 'jobs'
@@ -5011,7 +5016,7 @@ async function initialize() {
                       if (target?.view === 'logs') position.filters.source = target.source;
                       return position;
                     }),
-                    management: () => managementState.snapshot(),
+                    management: managementPresentation,
                   }),
                   copyText: (text) => clipboard.writeText(text),
                   sources: () => allApplets().map((e) => ({ id: e.id, title: e.displayName })),

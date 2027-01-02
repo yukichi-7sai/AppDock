@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ExtensionSnapshot, UpdateState } from '../../shared/contracts';
 import type { AppletCatalogEntry, CatalogRelease } from '../../shared/applet-catalog';
@@ -8,6 +8,7 @@ import { settingsItemId } from '../../shared/settings-catalog';
 import type { SettingsPageAuxiliary } from '../../shared/settings-page';
 import {
   managementListMinimums,
+  type AppletListMode as View,
   type ManagementAssignmentTarget,
   type ManagementListColumn,
   type ManagementView,
@@ -15,6 +16,7 @@ import {
 import { useHostTranslation } from '../HostTranslation';
 import { Icon } from '../Icon';
 import { ManagementListPage, useManagementList } from '../ui/management-list/ManagementListPage';
+import { ManagementViewInteractive } from './ManagementViewInteractive';
 import { CatalogEditionDisplay, useAppletCatalog } from './AppletCatalog';
 import { AppletInstallDialog } from '../settings-ui/AppletInstallDialog';
 import {
@@ -53,7 +55,6 @@ import '../settings-ui/command-link.css';
 
 type Column = ManagementListColumn<'applet-management'>;
 const minimums = managementListMinimums['applet-management'].columns;
-type View = 'installed' | 'catalog';
 type Entry = {
   id: string;
   name: string;
@@ -107,7 +108,7 @@ export function ManagedAppletsView({
   const detailSplit = listLayout.list?.detailSplit ?? { pinned: true };
   const [visit] = useState(() => {
     const initial: Visit = {
-      mode: 'installed',
+      mode: data.target?.mode ?? (data.target?.appletId || applets.length ? 'installed' : 'catalog'),
       query: '',
       state: '',
       updatesOnly: false,
@@ -116,7 +117,9 @@ export function ManagedAppletsView({
     };
     return (
       visits.open(data.history, (prev) =>
-        prev && !data.target ? { ...prev, scroll: new Map(prev.scroll) } : initial,
+        prev && !data.target?.appletId
+          ? { ...prev, mode: data.target?.mode ?? prev.mode, scroll: new Map(prev.scroll) }
+          : initial,
       ) ?? initial
     );
   });
@@ -141,8 +144,9 @@ export function ManagedAppletsView({
   const [pending, setPending] = useState(false);
   const running = useRef(false);
   const busy = pending || data.busy || !!updates?.busy;
+  const catalog = useAppletCatalog(applets, query, data.catalogRevision ?? 0, invoke);
   useSettingsFeedback({
-    error: error || (management.error ? t(management.error) : ''),
+    error: error || catalog.rateLimit || (management.error ? t(management.error) : ''),
     message: !updates?.busy ? (updates?.completion?.message ?? updates?.phase ?? '') : '',
     target: t('settings.settings-navigation.applets'),
   });
@@ -163,8 +167,41 @@ export function ManagedAppletsView({
     }
   };
   const action = (name: string, ...args: unknown[]) => void run(() => invoke(name, args));
-  const catalog = useAppletCatalog(applets, query, data.catalogRevision ?? 0, invoke);
   const installed = mode === 'installed';
+  const interactive = useContext(ManagementViewInteractive);
+  const canCheck = interactive && updates?.supported !== false;
+  function checkUpdates() {
+    if (!canCheck || busy || install || removal) return;
+    void run(async () => {
+      await invoke('checkAppletUpdates');
+      catalog.setAttempt((n) => n + 1);
+      if (installed && !applets.length && !query) setMode('catalog');
+    });
+  }
+  useEffect(() => {
+    if (!canCheck || install || removal) return;
+    function keydown(event: KeyboardEvent) {
+      if (
+        event.key !== 'F5' ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.keyCode === 229 ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        !panes.current?.checkVisibility() ||
+        panes.current.closest('[inert], [aria-hidden="true"]') ||
+        document.querySelector('dialog[open], [aria-modal="true"], [role="menu"]') ||
+        (event.target instanceof HTMLElement &&
+          (event.target.isContentEditable || event.target.closest('input, textarea, select, [role="textbox"]')))
+      ) return;
+      event.preventDefault();
+      if (!event.repeat) checkUpdates();
+    }
+    document.addEventListener('keydown', keydown);
+    return () => document.removeEventListener('keydown', keydown);
+  });
   const results = new Map(updates?.results.map((result) => [result.id, result]));
   const findText = query.toLocaleLowerCase();
   const rows: Entry[] = installed
@@ -285,7 +322,16 @@ export function ManagedAppletsView({
   function cell(row: Entry, id: Column) {
     const item = row.applet;
     if (!item) {
-      if (id === 'name') return <strong>{row.name}<WindowsOnlyBadge platforms={row.platforms} /></strong>;
+      if (id === 'name')
+        return (
+          <div className="applet-name-cell">
+            <span className="applet-candidate-name">
+              <Icon name="extensions" size={18} />
+              <span>{row.name}</span>
+            </span>
+            <WindowsOnlyBadge platforms={row.platforms} />
+          </div>
+        );
       if (row.candidate && (id === 'release' || id === 'development'))
         return (
           <span className="applet-catalog-edition">
@@ -380,12 +426,8 @@ export function ManagedAppletsView({
               icon
               title={t('settings.appletManagementSettings.checkAll')}
               disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  await invoke('checkAppletUpdates');
-                  catalog.setAttempt((n) => n + 1);
-                })
-              }
+              aria-keyshortcuts="F5"
+              onClick={checkUpdates}
             >
               <Icon name="refresh" size={16} />
               {t('settings.aboutSettings.checkUpdates')}
@@ -397,7 +439,9 @@ export function ManagedAppletsView({
         list={list}
         viewportClass="applet-grid"
         element={panes}
-        additionalLeft={management.additionalPanes}
+        additionalLeft={management.additionalPanes.filter(
+          (pane) => installed || pane.id !== 'applet-management-source',
+        )}
         mainMinWidth={250}
         preserveLeftWidth
         left={{
@@ -409,21 +453,16 @@ export function ManagedAppletsView({
           children: (
             <ManagementNavigation
               management={management}
-              first={{
-                label: title,
-                children: (
-                  <TreeView
-                    label={title}
-                    items={[
-                      { id: 'installed', label: t('management.appletsInstalled') },
-                      { id: 'catalog', label: t('management.appletsCatalog') },
-                    ]}
-                    selectedId={mode}
-                    onSelect={(v) => setMode(v === 'catalog' ? 'catalog' : 'installed')}
-                    onExpandedChange={() => {}}
-                    expansionLabel={(n) => n.label}
-                  />
-                ),
+              appletNavigation={{
+                mode,
+                select: setMode,
+                counts: {
+                  installed: applets.length,
+                  catalog: !catalog.candidates.length &&
+                    (catalog.loading || catalog.failed || catalog.needsRefresh || catalog.hasUnresolved)
+                    ? undefined
+                    : catalog.candidates.length,
+                },
               }}
               second={
                 installed
@@ -693,9 +732,20 @@ export function ManagedAppletsView({
             'data-label': labels[id],
           }),
           renderCell: (index, id) => cell(rows[index], id),
-          empty: t(
+          empty: canCheck && !query && (installed ? !applets.length : !catalog.candidates.length &&
+            (catalog.needsRefresh || catalog.failed) && !catalog.loading) ? (
+            <div className="applet-empty">
+              {installed && <strong>{t('settings.appletManagementSettings.empty')}</strong>}
+              <span>{catalog.rateLimit || t(installed ? 'settings.appletCatalog.checkHint' : catalogEmpty)}</span>
+              <ActionButton icon disabled={busy} onClick={checkUpdates}
+                title={t('settings.appletManagementSettings.checkAll')}>
+                <Icon name="refresh" size={16} />
+                {t('settings.aboutSettings.checkUpdates')}
+              </ActionButton>
+            </div>
+          ) : t(
             installed
-              ? applets.length
+              ? applets.length || query
                 ? 'settings.appletManagementSettings.noMatches'
                 : 'settings.appletManagementSettings.empty'
               : catalogEmpty,

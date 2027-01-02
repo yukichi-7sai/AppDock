@@ -69,6 +69,7 @@ export function readAppletRoster(file: string, seed: string): string[] {
 export class AppletCatalog {
   private readonly pending = new Map<string, Promise<AppletCatalogEntry>>();
   private readonly pendingCollections = new Map<string, Promise<void>>();
+  private readonly rateLimits = new Map<string, string>();
   private readonly refreshFailures = new Set<string>();
   revision = 0;
   private readonly cache: AppletCatalogCache;
@@ -154,6 +155,7 @@ export class AppletCatalog {
 
   private async refreshCollection(repository: string, signal?: AbortSignal) {
     const key = repository.toLowerCase();
+    this.rateLimits.delete(key);
     try {
       const index = await readUpdateJson(
         `https://raw.githubusercontent.com/${repository}/HEAD/applets.json`,
@@ -177,8 +179,34 @@ export class AppletCatalog {
         this.refreshFailures.delete(key);
         return;
       }
+      if (error instanceof UpdateHttpError && error.status === 429)
+        this.rateLimits.set(key, error.message);
       this.refreshFailures.add(key);
     }
+  }
+
+  private lastCounts?: { key: string; catalog?: number };
+
+  // Other management pages need only totals. Never refresh the network on navigation.
+  counts(installed: Installed) {
+    const key = JSON.stringify([
+      this.revision,
+      installed.map(({ id, updateRepository }) => [id, updateRepository]),
+    ]);
+    if (this.lastCounts?.key !== key) {
+      try {
+        const { entries, needsRefresh } = this.snapshot(installed);
+        const available = entries.filter(
+          ({ release, development }) => typeof release === 'object' || typeof development === 'object',
+        ).length;
+        const unknown = !available && (needsRefresh || entries.length > 0);
+        this.lastCounts = { key, catalog: unknown ? undefined : available };
+      } catch {
+        // A broken roster must not prevent unrelated management pages from opening.
+        this.lastCounts = { key };
+      }
+    }
+    return { installed: installed.length, catalog: this.lastCounts.catalog };
   }
 
   snapshot(installed: Installed) {
@@ -197,7 +225,8 @@ export class AppletCatalog {
           ...(this.refreshFailures.has(key) ? { refreshFailed: true } : {}),
         });
     }
-    return { entries: distinctApplets(entries, installed), needsRefresh };
+    const rateLimit = this.rateLimits.values().next().value;
+    return { entries: distinctApplets(entries, installed), needsRefresh, ...(rateLimit && { rateLimit }) };
   }
 
   async list(installed: Installed = [], signal?: AbortSignal) {
@@ -241,6 +270,7 @@ export class AppletCatalog {
   private async refresh(repository: string, signal?: AbortSignal): Promise<AppletCatalogEntry> {
     const key = repository.toLowerCase();
     const record = this.cache.entries.get(key) ?? {};
+    this.rateLimits.delete(key);
     let refreshFailed = false;
     const read = async <T>(
       previous: Cached<T> | undefined,
@@ -258,8 +288,10 @@ export class AppletCatalog {
         }
         refreshFailed = true;
         return previous?.value ?? value;
-      } catch {
+      } catch (error) {
         signal?.throwIfAborted();
+        if (error instanceof UpdateHttpError && error.status === 429)
+          this.rateLimits.set(key, error.message);
         refreshFailed = true;
         return previous?.value;
       }

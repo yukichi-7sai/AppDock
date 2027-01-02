@@ -15,6 +15,7 @@ import {
   managementDefaultWidth,
   managementListMinimums,
   managementMinWidth,
+  type AppletListMode,
   type ManagementAction,
   type ManagementCollapseKey,
   type ManagementLayout,
@@ -35,7 +36,7 @@ import { triggerKindIcons } from './CommandAssignmentDetails';
 import { gestureMethodLabels } from './gesture-assignment-targets';
 import { ManagementViewInteractive } from './ManagementViewInteractive';
 import { useManagementDisplay } from '../ui/management-list/ManagementDisplay';
-import { TreeView, type TreeViewItem } from '../ui/tree-view/TreeView';
+import { TreeView, TreeViewCount, type TreeViewItem } from '../ui/tree-view/TreeView';
 import type { SectionScrollPositions } from '../ui/split-scroll/SectionScroll';
 export { useCenterListScroll, type CenterListPositions } from '../ui/management-list/useCenterListScroll';
 import type { DataGridFilter } from '../ui/data-grid/DataGridFilterButton';
@@ -72,7 +73,7 @@ const sidebarScroll: Record<ManagementView, SectionScrollPositions> = {
 
 type ManagementSelection = Extract<ManagementAction['action'], { type: 'select' }>;
 let focusDestination: ManagementSelection | undefined;
-let expandedBranches = new Set(['commands', 'gesture-assignments']);
+let expandedBranches = new Set(['commands', 'gesture-assignments', 'applet-management']);
 
 /** The active host page is the sole writer of system management presentation. */
 export function useManagementCenter(
@@ -189,6 +190,7 @@ export function useManagementCenter(
     layout,
     change,
     collapsedSections,
+    appletCounts: presentation?.appletCounts,
     changeSectionCollapse(key: ManagementCollapseKey, collapsed?: boolean) {
       change((current) => {
         const keys = new Set(current.collapsedSections);
@@ -274,11 +276,17 @@ export function ManagementNavigation({
   first,
   second,
   gestureNavigation,
+  appletNavigation,
   toolbarClassName = 'navigation-heading',
 }: {
   management: ManagementCenter;
   first?: SplitScrollPane;
   second?: SplitScrollPane;
+  appletNavigation?: {
+    mode: AppletListMode;
+    select(mode: AppletListMode): void;
+    counts: { installed: number; catalog?: number };
+  };
   gestureNavigation?: {
     method: GestureAssignmentMethod;
     select(method: GestureAssignmentMethod): void;
@@ -288,7 +296,9 @@ export function ManagementNavigation({
 }) {
   const { t } = useHostTranslation();
   const tree = useRef<HTMLDivElement>(null);
-  const [expanded, setExpanded] = useState(() => expandedBranches);
+  const [expanded, setExpanded] = useState(() =>
+    appletNavigation ? new Set(expandedBranches).add('applet-management') : expandedBranches,
+  );
   const { view, layout, active, interactive } = management;
   const sectionKeys = useMemo(
     () =>
@@ -331,7 +341,27 @@ export function ManagementNavigation({
     icon: <Icon name={triggerKindIcons[method]} />,
     activationDisabled: gestureNavigation?.disabled,
   }));
+  const appletRows = (['installed', 'catalog'] as const).map((mode) => ({
+    id: 'applet-management:' + mode,
+    mode,
+    label: t(mode === 'installed' ? 'management.appletsInstalled' : 'management.appletsCatalog'),
+    status: <TreeViewCount>{(appletNavigation?.counts ?? management.appletCounts)?.[mode] ?? '—'}</TreeViewCount>,
+  }));
+  const expand = (branch: string, open: boolean) => {
+    const next = new Set(expandedBranches);
+    if (open) next.add(branch);
+    else next.delete(branch);
+    expandedBranches = next;
+    setExpanded(next);
+  };
   const selectDestination = (id: string) => {
+    const child = appletRows.find((item) => item.id === id);
+    if (child) {
+      if (appletNavigation) appletNavigation.select(child.mode);
+      else void management.select('applet-management', { view: 'applet-management', mode: child.mode });
+      return;
+    }
+    if (id === 'applet-management') expand(id, true);
     const method =
       id === 'gesture-assignments' ? 'all' : gestureRows.find((row) => row.id === id)?.method;
     if (!method) {
@@ -342,8 +372,9 @@ export function ManagementNavigation({
       void management.select('gesture-assignments', { view: 'gesture-assignments', method });
     }
   };
-  const selected =
-    gestureNavigation && gestureNavigation.method !== 'all'
+  const selected = appletNavigation && expanded.has('applet-management')
+    ? 'applet-management:' + appletNavigation.mode
+    : gestureNavigation && gestureNavigation.method !== 'all'
       ? 'gesture-assignments:' + gestureNavigation.method
       : view;
   const destinations = (id: string, label: string, items: TreeViewItem[]) => ({
@@ -364,13 +395,7 @@ export function ManagementNavigation({
           selectedId={selected}
           items={items}
           onSelect={selectDestination}
-          onExpandedChange={(branch, open) => {
-            const next = new Set(expandedBranches);
-            if (open) next.add(branch);
-            else next.delete(branch);
-            expandedBranches = next;
-            setExpanded(next);
-          }}
+          onExpandedChange={expand}
           expansionLabel={(item) => item.label}
         />
       </div>
@@ -432,7 +457,11 @@ export function ManagementNavigation({
         destinations(
           'extensions',
           t('management.extensions'),
-          managementExtensions.map(destination),
+          managementExtensions.map((id) =>
+            id === 'applet-management'
+              ? { ...destination(id), expanded: expanded.has(id), children: appletRows }
+              : destination(id),
+          ),
         ),
         destinations('centers', t('management.centers'), managementCenters.map(destination)),
         ...(first ? [{ ...first, id: 'filters' }] : []),

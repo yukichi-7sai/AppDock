@@ -13,18 +13,33 @@
   min-height: 0;
   overflow: auto;
 }
+.applet-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 16px;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 .applet-name-cell {
   display: flex;
   align-items: center;
   gap: 4px;
   min-inline-size: 0;
 }
-.applet-name-cell > .command-link {
+.applet-name-cell > .command-link,
+.applet-name-cell > .applet-candidate-name {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-inline-size: 0;
 }
+.applet-candidate-name {
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.applet-name-cell > .applet-candidate-name > svg,
 .applet-name-cell > .command-link > svg {
   flex: none;
 }

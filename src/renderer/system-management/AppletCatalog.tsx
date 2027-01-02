@@ -46,6 +46,7 @@ export function useAppletCatalog(
   const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [rateLimit, setRateLimit] = useState<string>();
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const installedIds = JSON.stringify(applets.map((applet) => applet.id).sort());
   useEffect(() => {
@@ -55,7 +56,8 @@ export function useAppletCatalog(
     void invoke('readAppletCatalog')
       .then((raw) => {
         if (!active) return;
-        const cached = raw as { entries: AppletCatalogEntry[]; needsRefresh: boolean };
+        const cached = raw as { entries: AppletCatalogEntry[]; needsRefresh: boolean; rateLimit?: string };
+        setRateLimit(cached.rateLimit);
         setEntries(cached.entries);
         setNeedsRefresh(cached.needsRefresh);
       })
@@ -93,6 +95,7 @@ export function useAppletCatalog(
     loading,
     failed,
     needsRefresh,
+    rateLimit,
     hasUnresolved,
     candidates,
     visible,

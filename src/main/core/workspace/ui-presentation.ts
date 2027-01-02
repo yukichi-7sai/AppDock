@@ -166,6 +166,8 @@ export class NavigationCoordinator {
     });
   }
   openManagementAssignment(assignmentTarget: NonNullable<NavigationState['assignmentTarget']>) {
+    if (assignmentTarget.view === 'applet-management')
+      return this.openManagementCenter({ view: assignmentTarget.view, mode: assignmentTarget.mode });
     return this.transition({
       route: 'system-management',
       managementView: assignmentTarget.view,

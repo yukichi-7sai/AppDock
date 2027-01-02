@@ -47,9 +47,20 @@ interface Candidate {
   version: string;
 }
 const json = (bytes: Buffer) => JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''));
+function rateLimitMessage(headers?: Headers) {
+  const retry = headers?.get('retry-after')?.trim();
+  const reset = headers?.get('x-ratelimit-reset')?.trim();
+  const now = Date.now();
+  const at = retry && /^\d+$/.test(retry) ? now + Number(retry) * 1000 : Date.parse(retry ?? '');
+  const time = new Date(at > now ? at : reset && /^\d+$/.test(reset) ? Number(reset) * 1000 : NaN);
+  return time.getTime() > now
+    ? hostText('services.portableUpdates.rateLimitedUntil', { time: time.toLocaleString() })
+    : hostText('services.portableUpdates.rateLimited');
+}
+
 export class UpdateHttpError extends Error {
-  constructor(readonly status: number) {
-    super(hostText('services.portableUpdates.httpError', { status: String(status) }));
+  constructor(readonly status: number, headers?: Headers) {
+    super(status === 429 ? rateLimitMessage(headers) : hostText('services.portableUpdates.httpError', { status: String(status) }));
   }
 }
 class UnpublishedRelease extends Error {
@@ -126,7 +137,7 @@ export async function* readSource(
         signal: combined,
         redirect: 'follow',
       });
-      if (!response.ok) throw new UpdateHttpError(response.status);
+      if (!response.ok) throw new UpdateHttpError(response.status, response.headers);
       if (new URL(response.url || location).protocol !== new URL(location).protocol)
         throw Error(hostText('services.portableUpdates.protocolChanged'));
       if (!response.body) throw Error(hostText('services.portableUpdates.emptyPayload'));

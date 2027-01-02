@@ -2,6 +2,26 @@
 
 公開日は日本時間です。各バージョンのリンクから、その時点のソースコードを確認できます。配布を終了した版も、当時のリリースノートを掲載しています。
 
+## [v2.10.0](https://github.com/yukichi-7sai/AppDock/tree/v2.10.0)　2027-01-02
+
+### Appletを見つけやすくしました
+
+- 「システム管理 → 拡張機能 → Applet」の下に「導入済み」と「未インストール」を並べ、件数を表示します。初めて開いたときに導入済みが0件なら「未インストール」が開きます。
+- 件数が「—」のときは、一覧の「更新を確認」を押してください。Applet画面ではF5キーでも更新を確認できます。候補を選ぶと詳細とインストール操作が表示されます。
+- 「追加」にGitHubのフォルダーURLを貼り付けられるようになりました。たとえばSpeakには `https://github.com/yukichi-7sai/Applets/tree/main/speak` を指定できます。アクセス制限（HTTP 429）を受けた場合は、配布元から分かる範囲で再試行できる時刻を案内します。
+
+### Macでの導入と更新
+
+Apple Silicon向けです。通常版2.8.1からは「AppDock.at365 → 本体の更新」で「GitHub Releases を使用」を選び、「更新を確認…」を実行してください。
+
+初めて使う場合は `AppDock.at365-2.10.0-mac-arm64.zip` を展開し、`AppDock.at365.app` をホームの `~/Applications` に移動してください。Mac対応のAppletは起動後に追加できます。`AppDock.at365-mac-arm64.json` は自動更新用です。
+
+最低OS設定はmacOS 13.0で、実機確認はmacOS 27.3です。Developer ID署名とAppleの公証は行っていません。起動がブロックされた場合は入手元を確認し、[Appleの案内](https://support.apple.com/ja-jp/102445)を参照してください。
+
+### Windowsでの導入と更新
+
+Windows x64と.NET 10 Desktop Runtime（x64）が必要です。既存の1.0.0以降の本体はアプリ内から更新できます。初めて使う場合は `AppDock.at365-starter-2.10.0.zip` を展開し、`AppDock.at365.exe` を起動してください。Palette、Watch、Frame、Speakを同梱しています。`update.json` と `update.zip` は本体の更新用です。
+
 ## [v2.8.1](https://github.com/yukichi-7sai/AppDock/tree/v2.8.1)　2027-01-02
 
 ### Mac版を追加しました

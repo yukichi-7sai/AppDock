@@ -25,7 +25,7 @@ function samePlace(a: NavigationPlace, b: NavigationPlace) {
 
 function sameCenterTarget(a: NavigationPlace['centerTarget'], b: NavigationPlace['centerTarget']) {
   if (a?.view === 'core-plugins' && b?.view === a.view) return a.pluginId === b.pluginId;
-  if (a?.view === 'applet-management' && b?.view === a.view) return a.appletId === b.appletId;
+  if (a?.view === 'applet-management' && b?.view === a.view) return a.appletId === b.appletId && a.mode === b.mode;
   if (a?.view === 'jobs' && b?.view === 'jobs') return a.group === b.group;
   if (a?.view === 'logs' && b?.view === 'logs') return a.source === b.source;
   if (a?.view === 'notifications' && b?.view === 'notifications')

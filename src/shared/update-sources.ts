@@ -6,6 +6,13 @@ export function githubRepositorySource(source: string) {
     const repository = source.slice(7);
     return validAppletRepository(repository) ? { repository, tag: undefined } : undefined;
   }
+  const tree = source.match(
+    /^https:\/\/github\.com\/([^/?#]+\/[^/?#]+)\/tree\/(?:main|HEAD)\/([^/?#]+)\/?(?:\?[^#]*)?$/,
+  );
+  if (tree) {
+    const repository = tree[1] + '/' + tree[2];
+    return validAppletRepository(repository) ? { repository, tag: undefined } : undefined;
+  }
   const match = source.match(
     /^https:\/\/github\.com\/([A-Za-z0-9-]+\/[A-Za-z0-9._-]+)(?:\/releases(?:\/latest|\/tag\/([A-Za-z0-9._+-]+))?\/?)?$/i,
   );
@@ -43,6 +50,9 @@ export function validateUpdateSource(value: unknown, posix = false): asserts val
     const url = new URL(value);
     if (url.username || url.password || url.hash)
       throw Error(hostText('services.sharedUpdateSources.unsafeUrl'));
+    if (url.hostname === 'github.com' && /^\/[^/]+\/[^/]+\/tree\//i.test(url.pathname) &&
+        !githubRepositorySource(value))
+      throw Error(hostText('services.sharedUpdateSources.githubFolder'));
     return;
   }
   if (!/^[A-Za-z]:[\\/]/.test(value) && !/^\\\\[^\\/]+\\[^\\/]+/.test(value))

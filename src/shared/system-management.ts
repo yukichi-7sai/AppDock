@@ -21,12 +21,21 @@ export const managementRoute = (view: ManagementView) =>
   view === 'commands' ? 'command-center' : view;
 export const managementEntryView = (route: string) =>
   managementViews.find((view) => managementRoute(view) === route);
+export type AppletListMode = 'installed' | 'catalog';
+type AppletListTarget = { view: 'applet-management'; mode: AppletListMode };
+export function isAppletListTarget(value: unknown): value is AppletListTarget {
+  return (
+    !!value && typeof value === 'object' &&
+    'view' in value && value.view === 'applet-management' &&
+    'mode' in value && (value.mode === 'installed' || value.mode === 'catalog')
+  );
+}
 export type ManagementCenterTarget =
   | { view: 'core-plugins'; pluginId: import('./core-plugins/catalog').CorePluginId }
   | { view: 'jobs'; group: import('./job-center').JobGroup }
   | { view: 'notifications'; notificationId?: string }
   | { view: 'logs'; source: string }
-  | { view: 'applet-management'; appletId?: string };
+  | { view: 'applet-management'; appletId?: string; mode?: AppletListMode };
 export const assignmentMethodTitles = {
   shortcuts: 'settings.commandTriggers.keys',
   gestures: 'settings.commandTriggers.mouse',
@@ -51,6 +60,7 @@ export function isManagementGestureMethodTarget(
   );
 }
 export type ManagementAssignmentTarget =
+  | AppletListTarget
   | { view: 'custom-commands'; definitionId?: string }
   | { view: 'commands'; provider: string; commandId?: string }
   | ManagementGestureMethodTarget
@@ -100,8 +110,9 @@ export function managementSplitSections(
   includeLegacy = false,
 ): ManagementSplitSection[] {
   const sections: ManagementSplitSection[] = ['extensions', 'centers'];
-  // Existing layouts may still contain the former, separate input-method section.
-  if (view !== 'gesture-assignments' || includeLegacy) sections.push('filters');
+  // Accept saved input-method and Applet switcher sections without rendering empty columns.
+  if (includeLegacy || (view !== 'gesture-assignments' && view !== 'applet-management'))
+    sections.push('filters');
   if (view !== 'command-sets') sections.push(`${view}-source`);
   return sections;
 }
@@ -246,7 +257,11 @@ export function validManagementLayout(value: unknown): value is ManagementLayout
     )
   );
 }
-export type ManagementPresentation = { layout: ManagementLayout; layoutUnavailable: boolean };
+export type ManagementPresentation = {
+  layout: ManagementLayout;
+  layoutUnavailable: boolean;
+  appletCounts?: { installed: number; catalog?: number };
+};
 export type ManagementCenterPresentation = ManagementPresentation & {
   history: ManagementHistory;
   target?: ManagementCenterTarget;
@@ -256,5 +271,5 @@ export type ManagementAction = {
   type: 'management';
   action:
     | { type: 'layout'; layout: ManagementLayout }
-    | { type: 'select'; view: ManagementView; assignment?: ManagementGestureMethodTarget };
+    | { type: 'select'; view: ManagementView; assignment?: ManagementGestureMethodTarget | AppletListTarget };
 };
